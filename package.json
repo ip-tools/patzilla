@@ -40,12 +40,13 @@
     "@mui/material": "^5",
     "@mui/styles": "^5",
     "@neos21/bootstrap3-glyphicons": "^1",
+    "@popperjs/core": "^2",
     "autonumeric": "^2",
     "backbone": "^1",
     "backbone-relational": "^0.10",
     "blobjs": "^1",
-    "bootstrap": "^4",
-    "bootstrap-slider": "^9",
+    "bootstrap": "^5",
+    "bootstrap-slider": "^11",
     "classie": "^1",
     "clipboard": "^2",
     "css-element-queries": "^1",
@@ -67,7 +68,6 @@
     "material-design-icons-iconfont": "^5",
     "modernizr": "^3",
     "moment": "^2",
-    "popper.js": "^1",
     "promise": "^8",
     "react": "^17",
     "react-dom": "^17",
@@ -83,9 +83,6 @@
     "waypoints": "^4",
     "x-editable-bs4": "^1",
     "zeroclipboard": "^2"
-  },
-  "peerDependencies": {
-    "@popperjs/core": "^2"
   },
   "devDependencies": {
     "@babel/core": "^7",
