@@ -3,110 +3,88 @@
 import re
 import os
 import json
+import base64
+import binascii
 import logging
+from urllib.parse import parse_qs, urlencode, urlsplit
 
-from pkg_resources import resource_filename
+from fastapi import APIRouter, HTTPException, Request, Response
+from fastapi.responses import FileResponse, RedirectResponse
 from mongoengine.errors import NotUniqueError
-from pyramid.encode import urlencode
-from pyramid.httpexceptions import HTTPFound, HTTPNotFound
-from pyramid.response import FileResponse
-from pyramid.settings import asbool
-from pyramid.view import view_config
 
+from patzilla.util.config import asbool
 from patzilla.util.date import today_iso, parse_weekrange, date_iso, week_iso, month_iso, year
 from patzilla.util.render.phantomjs import render_pdf
 from patzilla.util.text.format import slugify
-from patzilla.util.web.identity.store import User
+from patzilla.util.web.identity.config import AuthSettings
+from patzilla.util.web.identity.magic_link import (
+    MagicLinkError,
+    consume_magic_link,
+    get_client_ip,
+    inspect_magic_link_token,
+    is_same_site_request,
+    record_login,
+    sanitize_redirect_url,
+    to_local_path,
+)
+from patzilla.util.web.identity.service import authenticate_password
+from patzilla.util.web.identity.session import (
+    clear_session_cookie,
+    create_session,
+    revoke_session,
+    set_session_cookie,
+)
+from patzilla.util.web.identity.store import User, UserHistory
+from patzilla.web.dependencies import CurrentUser, LenientBool, Params, State
+from patzilla.web.templating import PageRenderer
 
 log = logging.getLogger(__name__)
 
+TEMPLATE_STANDALONE = 'patzilla.navigator:templates/standalone.html'
+TEMPLATE_EMBEDDED = 'patzilla.navigator:templates/embedded.html'
+TEMPLATE_HELP = 'patzilla.navigator:templates/help.html'
+TEMPLATE_LOGIN = 'patzilla.navigator:templates/login.html'
+TEMPLATE_MAGIC_LINK_VERIFY = 'patzilla.navigator:templates/magic-link-verify.html'
+TEMPLATE_ADMIN_USER_CREATE = 'patzilla.navigator:templates/admin/user-create.html'
+TEMPLATE_PORTFOLIO_DEMO = 'patzilla.navigator:templates/portfolio-demo.mako'
 
-def includeme(config):
 
-    # serve favicon.ico
-    # http://docs.pylonsproject.org/projects/pyramid/en/latest/narr/assets.html#registering-a-view-callable-to-serve-a-static-asset
-    config.add_route('favicon', '/favicon.ico')
-    config.add_view('patzilla.navigator.views.favicon_view', route_name='favicon')
+def navigator_standalone(request: Request, page: PageRenderer, pdf: str = ''):
+    if pdf == 'true':
+        return opspdf(request)
+    return page.render(TEMPLATE_STANDALONE)
 
-    # serve admin page
-    config.add_route('admin-user-create', '/admin/user/create')
 
-    # serve login and auth pages
-    config.add_route('login', '/login')
-    config.add_route('auth', '/auth')
-    config.add_route('auth-magic-verify', '/auth/magic/verify')
-    config.add_route('logout', '/logout')
+def navigator_embedded(page: PageRenderer):
+    return page.render(TEMPLATE_EMBEDDED)
 
-    # serve help pages
-    config.add_route('help-hotkeys', '/help/hotkeys')
-    config.add_route('help-ificlaims', '/help/ificlaims')
 
-    # serve application
-    config.add_route('patentsearch', '/')
+def patentview(request: Request, page: PageRenderer, field: str, value: str):
 
-    # serve web components
-    config.add_route('embedded-item', '/embed/item')
-    config.add_route('embedded-list', '/embed/list')
-
-    # public
-    config.add_route('patentview',          '/view/{field}/{value}')
-
-    # vanity-/shortcut urls
-    config.add_route('patentsearch-vanity', '/{label}')
-    config.add_route('patentsearch-quick',  '/{field}/{value}')
-    config.add_route('patentsearch-quick2', '/{field}/{value}/{value2}', path_info=r'^(?!.*\.map).*$')
-
-    # Remark:
-    # At route "patentsearch-quick2", exclude access to javascript .map files. Otherwise, these would match.
-    #
-    # Example::
-    #
-    #   $ curl --silent -i http://localhost:6543/static/jquery/jquery.min.map | grep Location
-    #   Location: http://localhost:6543?query=static%3Djquery
-    #
-    # Negative lookahead to the rescue:
-    # http://stackoverflow.com/questions/1240275/how-to-negate-specific-word-in-regex/1240365#1240365
-
-@view_config(route_name='patentsearch', renderer='patzilla.navigator:templates/standalone.html')
-def navigator_standalone(request):
-    return {}
-
-@view_config(route_name='embedded-item', renderer='patzilla.navigator:templates/embedded.html')
-@view_config(route_name='embedded-list', renderer='patzilla.navigator:templates/embedded.html')
-def navigator_embedded(request):
-    return {}
-
-@view_config(route_name='patentview', renderer='patzilla.navigator:templates/embedded.html')
-def patentview(request):
-
-    matchdict = request.matchdict.copy()
-    params = request.params.copy()
-
+    params = dict(request.query_params)
     params['mode'] = 'liveview'
     params['context'] = 'viewer'
 
     payload = {
         'embed_options': json.dumps({
-            'matchdict': dict(matchdict),
-            'params': dict(params),
+            'matchdict': {'field': field, 'value': value},
+            'params': params,
         }),
     }
-    return payload
+    return page.render(TEMPLATE_EMBEDDED, payload)
 
-@view_config(route_name='patentsearch', request_param="pdf=true", renderer='pdf')
-def opspdf(request):
-    name = 'ip-navigator-' + (request.params.get('query') or 'default')
+
+def opspdf(request: Request):
+    name = 'ip-navigator-' + (request.query_params.get('query') or 'default')
     filename = slugify(name, strip_equals=False, lowercase=False)
-    suffix = '.pdf'
-    request.response.headers['Content-Disposition'] = 'inline; filename={filename}{suffix}'.format(**locals())
-    print_url = request.url.replace('pdf=true', 'mode=print')
+    print_url = str(request.url).replace('pdf=true', 'mode=print')
     if request.headers.get('Host') == 'patentsearch.elmyra.de':
         print_url = print_url.replace('ops/browser', '')
-    return render_pdf(print_url)
+    return Response(render_pdf(print_url), media_type='application/pdf',
+                    headers={'Content-Disposition': 'inline; filename={0}.pdf'.format(filename)})
 
-@view_config(route_name='patentsearch-vanity')
-def navigator_vanity(request):
-    label = request.matchdict.get('label')
+
+def navigator_vanity(request: Request, label: str):
 
     field = None
     value = None
@@ -135,19 +113,19 @@ def navigator_vanity(request):
 
     return get_redirect_query(request, query)
 
-@view_config(route_name='patentsearch-quick')
-@view_config(route_name='patentsearch-quick2')
-def navigator_quick(request):
-    field = request.matchdict.get('field')
-    value = request.matchdict.get('value')
-    value2 = request.matchdict.get('value2')
+
+def navigator_quick(request: Request, field: str, value: str, value2: str = None):
+
+    # Exclude access to JavaScript .map files, which would match otherwise.
+    if value2 is not None and '.map' in request.url.path:
+        raise HTTPException(404)
 
     # Compute query expression
-    expression = compute_expression(field, value, value2, parameters=request.params)
-    print('quick expression:', expression)
+    expression = compute_expression(field, value, value2, parameters=request.query_params)
+    log.info('quick expression: {}'.format(expression))
 
-    #return get_redirect_query(request, expression, query_args=query_args)
     return get_redirect_query(request, expression)
+
 
 def compute_expression(field, value, value2=None, **kwargs):
 
@@ -233,17 +211,14 @@ def compute_expression(field, value, value2=None, **kwargs):
 
     return query
 
+
 def get_redirect_query(request, expression=None, query_args=None):
 
     query_args = query_args or {}
 
-    # FIXME: does not work due reverse proxy anomalies, tune it to make it work!
-    #query = '{field}={value}'.format(**locals())
-    #return HTTPFound(location=request.route_url('patentsearch', _query={'query': query}))
-
     # FIXME: this is a hack
     path = '/'
-    host = request.headers.get('Host')
+    host = request.headers.get('Host', '')
 
     # TODO: at least look this up in development.ini
     if 'localhost:6543' in host:
@@ -256,21 +231,22 @@ def get_redirect_query(request, expression=None, query_args=None):
     if query_args:
         redirect_url += '?' + urlencode(query_args)
 
-    return HTTPFound(redirect_url)
+    return RedirectResponse(redirect_url, status_code=302)
 
 
-@view_config(route_name='admin-user-create', renderer='patzilla.navigator:templates/admin/user-create.html')
-def admin_user_create(request):
+def admin_user_create(request: Request, page: PageRenderer, params: Params):
 
     success = False
     success_message = ''
     error = False
     error_messages = []
+    fullname = ''
+    username = ''
 
     if request.method == 'POST':
-        fullname = request.params.get('fullname').strip()
-        username = request.params.get('username').strip().lower()
-        password = request.params.get('password')
+        fullname = params.get('fullname', '').strip()
+        username = params.get('username', '').strip().lower()
+        password = params.get('password')
 
         if not fullname:
             error = True
@@ -298,36 +274,351 @@ def admin_user_create(request):
                 error = True
                 error_messages.append('User already exists: %s' % ex)
 
-    tplvars = {
-        'username': '',
-        'fullname': '',
-        'success': success,
+    tplvars = dict(params)
+    tplvars.update({
+        'username': username,
+        'fullname': fullname,
+        'success': asbool(success),
         'success_message': success_message,
-        'error': error,
+        'error': asbool(error),
         'error_message': '<ul><li>' + '</li><li>'.join(error_messages) + '</li></ul>',
+    })
+    return page.render(TEMPLATE_ADMIN_USER_CREATE, tplvars)
+
+
+def basic_credentials(request: Request):
+    """Extract HTTP Basic credentials, returning `None` for missing or malformed input."""
+    header = request.headers.get('Authorization', '')
+    if not header.startswith('Basic '):
+        return None
+
+    try:
+        decoded = base64.b64decode(header[6:].strip(), validate=True).decode('utf-8')
+    except (binascii.Error, UnicodeDecodeError, ValueError):
+        return None
+
+    if ':' not in decoded:
+        return None
+
+    return decoded.split(':', 1)
+
+
+def basic_auth_challenge():
+    """Respond with an HTTP Basic challenge, mirroring the former nginx-auth behavior."""
+    return Response(
+        content='401 Unauthorized',
+        status_code=401,
+        media_type='text/plain',
+        headers={'WWW-Authenticate': 'Basic realm=""'},
+    )
+
+
+def login_came_from(request: Request, params: dict, auth_settings: AuthSettings):
+    """
+    Determine the safe post-login target from the form, the original request, or the referer.
+    """
+    came_from = None
+    if request.method == 'POST':
+        came_from = params.get('came_from')
+    if not came_from:
+        came_from = params.get('came_from')
+    if not came_from:
+        referer = request.headers.get('Referer')
+        if referer:
+            try:
+                values = parse_qs(urlsplit(referer).query).get('came_from')
+            except ValueError:
+                values = None
+            if values:
+                came_from = values[0]
+
+    return sanitize_redirect_url(to_local_path(came_from, request, auth_settings), default='/')
+
+
+def redirect_to_login(username, reason, came_from):
+    """Redirect back to the login form with an error reason."""
+    params = {'username': username or '', 'error': 'true', 'reason': reason}
+    if came_from and came_from != '/':
+        params['came_from'] = came_from
+    return RedirectResponse('/login?' + urlencode(params), status_code=302)
+
+
+def start_password_session(request, user, auth_settings, response):
+    """
+    Create a server-side session for a password login and attach the cookie.
+    Returns the response, or `None` when session creation failed.
+    """
+    try:
+        raw_session_token, _ = create_session(
+            user=user,
+            settings=auth_settings,
+            ip_address=get_client_ip(request, trusted_proxies=auth_settings.trusted_proxies),
+            user_agent=request.headers.get('User-Agent'),
+        )
+    except Exception:
+        log.exception('Creating session after password sign-in failed')
+        return None
+
+    # Record the login only after the session exists. A failing audit record
+    # must not invalidate an already created session.
+    try:
+        UserHistory(userid=user.userid, action='login').save()
+    except Exception:
+        log.exception('Failed to record password login in user history')
+
+    set_session_cookie(response, raw_session_token, auth_settings, request=request)
+    return response
+
+
+def login_page(request: Request, page: PageRenderer, state: State, username: str = '', came_from: str = '',
+               error: LenientBool = False, reason: str = ''):
+    auth_settings = AuthSettings.from_registry(state)
+    tplvars = {
+        'username': username,
+        'came_from': sanitize_redirect_url(to_local_path(came_from, request, auth_settings), default=''),
+        'error': error,
+        'reason': reason,
+        'magic_link_enabled': auth_settings.magic_link_enabled,
     }
-
-    tplvars.update(dict(request.params))
-    tplvars.update(**locals())
-
-    tplvars['success'] = asbool(tplvars['success'])
-    tplvars['error'] = asbool(tplvars['error'])
-    return tplvars
+    return page.render(TEMPLATE_LOGIN, tplvars)
 
 
-@view_config(route_name='help-hotkeys', renderer='patzilla.navigator:templates/help.html')
-@view_config(route_name='help-ificlaims', renderer='patzilla.navigator:templates/help.html')
-def help(request):
-    return {}
+def auth_view(request: Request, state: State, params: Params):
+    """
+    Password sign-in endpoint for the login form and HTTP Basic authentication.
 
-def favicon_view(request):
-    # http://docs.pylonsproject.org/projects/pyramid/en/latest/narr/assets.html#registering-a-view-callable-to-serve-a-static-asset
-    icon = resource_filename('patzilla.navigator', 'static/favicon.ico')
+    `nginx-auth` rewrites unauthenticated page requests to `/auth`. This view
+    decides whether to challenge for HTTP Basic credentials or redirect to the
+    login form, so the authentication mode lives in the application.
+    """
+    auth_settings = AuthSettings.from_registry(state)
+    form_login = (
+        request.method == 'POST'
+        and 'username' in params
+        and 'password' in params
+    )
+
+    if form_login:
+        username = params.get('username', '')
+        password = params.get('password', '')
+        came_from = login_came_from(request, params, auth_settings)
+
+        user, reason = authenticate_password(username, password)
+        if user is None:
+            return redirect_to_login(username, reason, came_from)
+
+        response = start_password_session(
+            request, user, auth_settings, RedirectResponse(came_from, status_code=302))
+        if response is None:
+            return redirect_to_login(username, 'session-failed', came_from)
+        return response
+
+    if auth_settings.basic_auth_enabled:
+        credentials = basic_credentials(request)
+        if credentials is None:
+            return basic_auth_challenge()
+
+        username, password = credentials
+        user, _ = authenticate_password(username, password)
+        if user is None:
+            return basic_auth_challenge()
+
+        response = Response(
+            content="<html><head><script>location.reload()</script></head></html>",
+            media_type='text/html',
+        )
+        response = start_password_session(request, user, auth_settings, response)
+        if response is None:
+            return Response(
+                content='Sign-in failed. Please try again later.',
+                status_code=503,
+                media_type='text/plain',
+            )
+        return response
+
+    if request.method == 'POST':
+        # A protected non-form request was rewritten to `/auth`; send the browser
+        # to the login form instead of treating the request body as credentials.
+        return redirect_to_login('', 'login-failed', login_came_from(request, params, auth_settings))
+
+    came_from = login_came_from(request, params, auth_settings)
+    location = '/login'
+    if came_from != '/':
+        location += '?' + urlencode({'came_from': came_from})
+    return RedirectResponse(location, status_code=302)
+
+
+def auth_magic_verify(request: Request, page: PageRenderer, state: State, params: Params):
+    """
+    Two-step magic-link verification endpoint protecting against email link scanners:
+    - GET: validates token read-only and renders a confirmation form.
+    - POST: atomically consumes the token, provisions/updates the user, creates a
+      server-side session, sets the HttpOnly cookie, and redirects.
+    """
+    auth_settings = AuthSettings.from_registry(state)
+
+    if request.method == 'POST':
+        raw_token = params.get('token', '').strip()
+
+        # Consuming a token logs the browser in. Refuse submissions initiated from other sites (CSRF).
+        if not is_same_site_request(request, auth_settings):
+            return page.render(TEMPLATE_MAGIC_LINK_VERIFY, {
+                'token': '',
+                'email': '',
+                'valid': False,
+                'error': True,
+                'error_code': 'cross-site-request',
+                'error_message': 'This sign-in request was rejected.',
+                'magic_link_enabled': auth_settings.magic_link_enabled,
+            })
+
+        try:
+            user, redirect_url = consume_magic_link(raw_token, auth_settings)
+        except MagicLinkError as ex:
+            return page.render(TEMPLATE_MAGIC_LINK_VERIFY, {
+                'token': '',
+                'email': '',
+                'valid': False,
+                'error': True,
+                'error_code': ex.code,
+                'error_message': ex.message,
+                'magic_link_enabled': auth_settings.magic_link_enabled,
+            })
+        except Exception:
+            # Persistence failed after the token was claimed. The token stays used, the user gets a new link.
+            log.exception('Consuming magic link failed')
+            return page.render(TEMPLATE_MAGIC_LINK_VERIFY, {
+                'token': '',
+                'email': '',
+                'valid': False,
+                'error': True,
+                'error_code': 'session-failed',
+                'error_message': 'Sign-in could not be completed. Please request a new sign-in link.',
+                'magic_link_enabled': auth_settings.magic_link_enabled,
+            })
+
+        # The token is claimed now. If the session cannot be created, it stays claimed,
+        # so the user needs a replacement link.
+        try:
+            raw_session_token, _ = create_session(
+                user=user,
+                settings=auth_settings,
+                ip_address=get_client_ip(request, trusted_proxies=auth_settings.trusted_proxies),
+                user_agent=request.headers.get('User-Agent'),
+            )
+        except Exception:
+            log.exception('Creating session after magic-link sign-in failed')
+            return page.render(TEMPLATE_MAGIC_LINK_VERIFY, {
+                'token': '',
+                'email': '',
+                'valid': False,
+                'error': True,
+                'error_code': 'session-failed',
+                'error_message': 'Sign-in could not be completed. Please request a new sign-in link.',
+                'magic_link_enabled': auth_settings.magic_link_enabled,
+            })
+
+        # Record the login only after the session exists.
+        record_login(user)
+
+        response = RedirectResponse(redirect_url, status_code=302)
+        set_session_cookie(response, raw_session_token, auth_settings, request=request)
+        return response
+
+    # GET: read-only inspection (does not consume the token).
+    raw_token = params.get('token', '').strip()
+    if not auth_settings.magic_link_enabled:
+        return page.render(TEMPLATE_MAGIC_LINK_VERIFY, {
+            'token': '',
+            'email': '',
+            'valid': False,
+            'error': True,
+            'error_code': 'magic-link-disabled',
+            'error_message': 'Magic-link authentication is currently disabled.',
+            'magic_link_enabled': False,
+        })
+
+    try:
+        token_doc = inspect_magic_link_token(raw_token)
+        return page.render(TEMPLATE_MAGIC_LINK_VERIFY, {
+            'token': raw_token,
+            'email': token_doc.email,
+            'valid': True,
+            'error': False,
+            'error_code': '',
+            'error_message': '',
+            'magic_link_enabled': True,
+        })
+    except MagicLinkError as ex:
+        return page.render(TEMPLATE_MAGIC_LINK_VERIFY, {
+            'token': '',
+            'email': '',
+            'valid': False,
+            'error': True,
+            'error_code': ex.code,
+            'error_message': ex.message,
+            'magic_link_enabled': True,
+        })
+
+
+def logout_view(request: Request, state: State, user: CurrentUser):
+    """
+    Revoke active session cookie and redirect to the login page.
+    """
+    auth_settings = AuthSettings.from_registry(state)
+    raw_token = request.cookies.get(auth_settings.session_cookie_name)
+
+    # A failing revocation is reported, it is not treated as a successful logout.
+    if raw_token:
+        revoke_session(raw_token)
+
+    # The audit record must not prevent the redirect and the cookie deletion.
+    if user is not None and user.is_authenticated:
+        try:
+            UserHistory(userid=user.userid, action='logout').save()
+        except Exception:
+            log.exception('Failed to record logout in user history')
+
+    response = RedirectResponse('/login', status_code=302)
+    clear_session_cookie(response, auth_settings, request=request)
+    return response
+
+
+def help(page: PageRenderer):
+    return page.render(TEMPLATE_HELP)
+
+
+def favicon_view():
+    icon = os.path.join(os.path.dirname(__file__), 'static', 'favicon.ico')
     if os.path.isfile(icon):
-        return FileResponse(icon, request=request)
-    else:
-        return HTTPNotFound()
+        return FileResponse(icon)
+    raise HTTPException(404)
 
-@view_config(name='portfolio-demo', renderer='patzilla.navigator:templates/portfolio-demo.mako')
-def portfolio(request):
-    return {}
+
+def portfolio(page: PageRenderer):
+    return page.render(TEMPLATE_PORTFOLIO_DEMO)
+
+
+# Routes of the navigator pages, in matching order.
+router = APIRouter(prefix='/navigator', include_in_schema=False)
+router.add_api_route('/favicon.ico', favicon_view, name='favicon')
+router.add_api_route('/admin/user/create', admin_user_create, methods=['GET', 'POST'], name='admin-user-create')
+router.add_api_route('/login', login_page, name='login')
+router.add_api_route('/auth', auth_view, methods=['GET', 'POST'], name='auth')
+router.add_api_route('/auth/magic/verify', auth_magic_verify, methods=['GET', 'POST'], name='auth-magic-verify')
+router.add_api_route('/logout', logout_view, name='logout')
+router.add_api_route('/help/hotkeys', help, name='help-hotkeys')
+router.add_api_route('/help/ificlaims', help, name='help-ificlaims')
+router.add_api_route('/', navigator_standalone, name='patentsearch')
+router.add_api_route('/embed/item', navigator_embedded, name='embedded-item')
+router.add_api_route('/embed/list', navigator_embedded, name='embedded-list')
+router.add_api_route('/view/{field}/{value}', patentview, name='patentview')
+router.add_api_route('/{label}', navigator_vanity, name='patentsearch-vanity')
+router.add_api_route('/{field}/{value}', navigator_quick, name='patentsearch-quick')
+router.add_api_route('/{field}/{value}/{value2}', navigator_quick, name='patentsearch-quick2')
+
+root_router = APIRouter(include_in_schema=False)
+root_router.add_api_route('/auth', auth_view, methods=['GET', 'POST'], name='auth-root')
+root_router.add_api_route('/auth/magic/verify', auth_magic_verify, methods=['GET', 'POST'], name='auth-magic-verify-root')
+root_router.add_api_route('/logout', logout_view, name='logout-root')
+root_router.add_api_route('/portfolio-demo', portfolio, name='portfolio-demo')
