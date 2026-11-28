@@ -931,6 +931,12 @@ def handle_error(response, location):
                 log.warning(message)
                 return response_json
 
+            if 'SERVER.NoExtendedFamily' in error_content:
+                ops_code = 'SERVER.NoExtendedFamily'
+                message = 'OPS API response ({status}, {ops_code}). url={url}'.format(status=status, ops_code=ops_code, url=url)
+                log.warning(message)
+                return response_json
+
             if 'OPS - 404' in error_content or 'Page not found' in error_content:
                 ops_code = '404 OPS Page not found'
                 message = 'OPS API response ({status}, {ops_code}). url={url}'.format(status=status, ops_code=ops_code, url=url)

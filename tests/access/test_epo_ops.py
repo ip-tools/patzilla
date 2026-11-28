@@ -93,9 +93,9 @@ def test_search_no_results(app_request):
     with pytest.raises(JSONError) as ex:
         ops_published_data_search(constituents="full-cycle", query="applicant=foobar", range="1-10")
 
-    assert_404_not_found(ex,
-                         location="ops-search",
-                         url="https://ops.epo.org/3.2/rest-services/published-data/search/full-cycle")
+    assert_404_entity_not_found(ex,
+                                location="ops-search",
+                                url="https://ops.epo.org/3.2/rest-services/published-data/search/full-cycle")
 
 
 def test_search_failure(app_request):
@@ -162,7 +162,7 @@ def test_crawl_no_results(app_request):
     """
     with pytest.raises(JSONError) as ex:
         ops_published_data_crawl(constituents="pub-number", query="pn=EP0", chunksize=25)
-    assert_404_not_found(
+    assert_404_entity_not_found(
         ex,
         location="ops-search",
         url="https://ops.epo.org/3.2/rest-services/published-data/search",
@@ -206,7 +206,7 @@ def test_biblio_data_json_failure(app_request):
     with pytest.raises(JSONError) as ex:
         ops_biblio_documents("EP0")
 
-    assert_404_not_found(
+    assert_404_entity_not_found(
         ex,
         location="ops-biblio",
         url="https://ops.epo.org/3.2/rest-services/published-data/publication/epodoc/biblio/full-cycle",
@@ -236,14 +236,14 @@ def test_document_kindcodes_failure(app_request):
     with pytest.raises(JSONError) as ex:
         ops_document_kindcodes("EP0")
 
-    assert_404_not_found(
+    assert_404_entity_not_found(
         ex,
         location="ops-biblio",
         url="https://ops.epo.org/3.2/rest-services/published-data/publication/epodoc/biblio/full-cycle",
     )
 
 
-def assert_404_not_found(ex, location=None, url=None):
+def assert_404_entity_not_found(ex, location=None, url=None):
     json_error = ex.value
     message = str(json_error)
 
@@ -254,7 +254,6 @@ def assert_404_not_found(ex, location=None, url=None):
     assert "<message>No results found</message>" in message
 
     error_data = json_error.json
-    print("error_data:", error_data)
     assert jpath('/status', error_data) == "error"
     assert jpath('/errors/0/name', error_data) == "http-response"
     assert jpath('/errors/0/location', error_data) == location
@@ -263,6 +262,17 @@ def assert_404_not_found(ex, location=None, url=None):
     assert jpath('/errors/0/description/url', error_data) == url
     assert jpath('/errors/0/description/headers/x-api', error_data) == "ops-v3.2"
     assert jpath('/errors/0/description/headers/content-type', error_data).startswith("application/xml")
+
+
+def assert_404_no_extended_family(ex, location=None, url=None):
+    json_error = ex.value
+    message = str(json_error)
+
+    # TODO: Maybe do XML parsing here? Or better within the core implementation?
+    assert "404 Not Found" in message
+    assert '<fault xmlns="http://ops.epo.org">' in message
+    assert "<code>SERVER.NoExtendedFamily</code>" in message
+    assert "<message>No extended family members found</message>" in message
 
 
 def test_family_members(app_request):
@@ -446,7 +456,7 @@ def test_description_failure(app_request):
     with pytest.raises(JSONError) as ex:
         ops_description("EP0")
 
-    assert_404_not_found(
+    assert_404_entity_not_found(
         ex,
         location="ops-description",
         url="https://ops.epo.org/3.2/rest-services/published-data/publication/epodoc/description",
@@ -496,7 +506,7 @@ def test_claims_failure(app_request):
     with pytest.raises(JSONError) as ex:
         ops_claims("EP0")
 
-    assert_404_not_found(
+    assert_404_entity_not_found(
         ex,
         location="ops-claims",
         url="https://ops.epo.org/3.2/rest-services/published-data/publication/epodoc/claims",
@@ -518,7 +528,7 @@ def test_family_members_invalid_number_failure(app_request):
 def test_family_members_not_found_failure(app_request):
     with pytest.raises(JSONError) as ex:
         ops_family_members("EP0000001A2")
-    assert_404_not_found(
+    assert_404_no_extended_family(
         ex,
         location="ops-family",
         url="https://ops.epo.org/3.2/rest-services/family/publication/docdb/(EP).(0000001).(A2)?(EP).(0000001).(A2)",
@@ -541,7 +551,7 @@ def test_family_docdb_xml_not_found_failure(app_request):
             document_number="EP0000001A2",
             constituents="biblio",
         )
-    assert_404_not_found(
+    assert_404_no_extended_family(
         ex,
         location="ops-family",
         url="https://ops.epo.org/3.2/rest-services/family/publication/docdb/(EP).(0000001).(A2)/biblio?(EP).(0000001).(A2)",
@@ -564,7 +574,7 @@ def test_register_xml_success(app_request):
 def test_register_not_found_failure(app_request):
     with pytest.raises(JSONError) as ex:
         ops_register(reference_type="publication", document_number="EP0A2")
-    assert_404_not_found(
+    assert_404_entity_not_found(
         ex,
         location="ops-register",
         url="https://ops.epo.org/3.2/rest-services/register/publication/epodoc/biblio,legal",
