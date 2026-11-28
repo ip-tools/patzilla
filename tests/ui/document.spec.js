@@ -20,6 +20,10 @@ async function waitForOpsResponse(page, pathnameMatches, action) {
 }
 
 test('navigates document details for EP666666', async ({ page }) => {
+
+  var ops_credentials_present = process.env.OPS_API_CONSUMER_KEY && process.env.OPS_API_CONSUMER_SECRET;
+  test.skip(!ops_credentials_present, 'No OPS credentials provided');
+
   test.setTimeout(30_000);
 
   const response = await page.goto('/navigator/');
