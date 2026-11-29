@@ -5,10 +5,13 @@ Typed configuration settings for authentication (magic links and sessions).
 """
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass
 from typing import Any, Mapping, Optional
 
 from patzilla.util.config import asbool, read_list
+
+log = logging.getLogger(__name__)
 
 
 DEFAULT_MAGIC_LINK_TTL_SECONDS = 900  # 15 minutes
@@ -24,7 +27,7 @@ class AuthSettings:
     Configuration container for the `[auth]` INI section.
     """
 
-    magic_link_enabled: bool = True
+    magic_link_enabled: bool = False
     magic_link_allow_signup: bool = True
     magic_link_ttl_seconds: int = DEFAULT_MAGIC_LINK_TTL_SECONDS
     magic_link_rate_limit_count: int = DEFAULT_MAGIC_LINK_RATE_LIMIT_COUNT
@@ -64,14 +67,24 @@ class AuthSettings:
         session_ttl_seconds = max(60, int(raw.get("session_ttl_seconds", DEFAULT_SESSION_TTL_SECONDS)))
         if "session_renewal_threshold_seconds" in raw:
             renewal_threshold = max(0, int(raw["session_renewal_threshold_seconds"]))
-            if renewal_threshold > session_ttl_seconds:
-                raise ValueError("session_renewal_threshold_seconds must not exceed session_ttl_seconds")
+            # Zero disables renewal. Otherwise the threshold must lie strictly below the lifetime, or a fresh
+            # session would qualify for renewal on every request.
+            if renewal_threshold and renewal_threshold >= session_ttl_seconds:
+                raise ValueError("session_renewal_threshold_seconds must be below session_ttl_seconds")
         else:
             # Derive the default from the effective lifetime, otherwise every request would renew a fresh session.
             renewal_threshold = min(DEFAULT_SESSION_RENEWAL_THRESHOLD_SECONDS, session_ttl_seconds // 2)
 
+        public_base_url = str(raw.get("public_base_url", "")).strip().rstrip("/")
+
+        # Magic-link sign-in stays off until its public URL is configured, links cannot be sent otherwise.
+        magic_link_enabled = asbool(raw.get("magic_link_enabled", False))
+        if magic_link_enabled and not public_base_url:
+            log.warning("[auth] magic_link_enabled requires public_base_url, magic-link sign-in stays disabled")
+            magic_link_enabled = False
+
         return cls(
-            magic_link_enabled=asbool(raw.get("magic_link_enabled", True)),
+            magic_link_enabled=magic_link_enabled,
             magic_link_allow_signup=asbool(raw.get("magic_link_allow_signup", True)),
             magic_link_ttl_seconds=max(
                 60, int(raw.get("magic_link_ttl_seconds", DEFAULT_MAGIC_LINK_TTL_SECONDS))
@@ -96,7 +109,7 @@ class AuthSettings:
             or "patzilla_session",
             session_cookie_secure=secure,
             session_cookie_samesite=samesite,
-            public_base_url=str(raw.get("public_base_url", "")).strip().rstrip("/"),
+            public_base_url=public_base_url,
             trusted_proxies=tuple(read_list(raw.get("trusted_proxies", ""))),
             log_magic_link_in_dev=asbool(raw.get("log_magic_link_in_dev", True)),
         )

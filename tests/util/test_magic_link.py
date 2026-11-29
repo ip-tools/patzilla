@@ -21,6 +21,7 @@ from webob import Response
 
 from patzilla.navigator.views import auth_magic_verify, login_page, logout_view
 from patzilla.util.web.identity.config import AuthSettings
+import patzilla.util.web.identity.magic_link as magic_link_module
 from patzilla.util.web.identity.magic_link import (
     ConsumedTokenError,
     ExpiredTokenError,
@@ -49,6 +50,7 @@ from patzilla.util.web.identity.service import (
     attach_user,
     identity_logout_handler,
     identity_magic_link_handler,
+    _extract_request_payload,
     identity_auth_handler,
     identity_session_handler,
 )
@@ -71,16 +73,31 @@ from patzilla.util.web.identity.store import (
 )
 
 
+def _enabled(**kwargs) -> AuthSettings:
+    """Settings with magic-link sign-in enabled and a public base URL, the production precondition."""
+    kwargs.setdefault("magic_link_enabled", True)
+    kwargs.setdefault("public_base_url", "http://localhost:6543")
+    return AuthSettings(**kwargs)
+
+
 # ------------------------------------------
 #   In-memory MongoEngine test harness
 # ------------------------------------------
 class _InMemoryQuerySet:
     """Minimal MongoEngine-compatible queryset over an in-memory list of documents."""
 
-    def __init__(self, store: list, filters: dict, q_obj=None):
+    def __init__(self, store: list, filters: dict, q_obj=None, limit=None):
         self._store = store
         self._filters = filters
         self._q_obj = q_obj
+        self._limit = limit
+
+    def limit(self, n: int) -> "_InMemoryQuerySet":
+        return _InMemoryQuerySet(self._store, self._filters, q_obj=self._q_obj, limit=n)
+
+    def __iter__(self):
+        matches = self._matched()
+        return iter(matches if self._limit is None else matches[: self._limit])
 
     @staticmethod
     def _match_field(doc, key: str, expected) -> bool:
@@ -225,7 +242,7 @@ def memory_db(monkeypatch):
 # ------------------------------------------
 def test_auth_settings_defaults():
     settings = AuthSettings()
-    assert settings.magic_link_enabled is True
+    assert settings.magic_link_enabled is False
     assert settings.magic_link_allow_signup is True
     assert settings.magic_link_ttl_seconds == 900
     assert settings.session_ttl_seconds == 14 * 24 * 60 * 60
@@ -310,7 +327,7 @@ def test_token_generation_and_hashing():
 #   Magic-link workflow tests
 # ------------------------------------------
 def test_request_and_consume_magic_link_provisions_new_user(memory_db):
-    settings = AuthSettings()
+    settings = _enabled()
     sent_emails = []
 
     def fake_send(**kwargs):
@@ -365,7 +382,7 @@ def test_request_and_consume_magic_link_provisions_new_user(memory_db):
 
 
 def test_consume_magic_link_existing_legacy_user(memory_db):
-    settings = AuthSettings()
+    settings = _enabled()
     legacy_user = User(
         username="existing@example.org",
         fullname="Existing User",
@@ -391,7 +408,7 @@ def test_consume_magic_link_existing_legacy_user(memory_db):
 
 
 def test_consume_magic_link_expired_and_invalid_tokens(memory_db):
-    settings = AuthSettings()
+    settings = _enabled()
 
     with pytest.raises(InvalidTokenError):
         consume_magic_link("nonexistent-token", settings)
@@ -411,7 +428,7 @@ def test_consume_magic_link_expired_and_invalid_tokens(memory_db):
 
 
 def test_consume_magic_link_blocks_disabled_user(memory_db):
-    settings = AuthSettings()
+    settings = _enabled()
     User(
         username="locked@example.org",
         email="locked@example.org",
@@ -431,7 +448,7 @@ def test_consume_magic_link_blocks_disabled_user(memory_db):
 
 
 def test_consume_magic_link_respects_allow_signup_false(memory_db):
-    settings = AuthSettings(magic_link_allow_signup=False)
+    settings = _enabled(magic_link_allow_signup=False)
     result = request_magic_link(
         email="stranger@example.org",
         settings=settings,
@@ -445,7 +462,7 @@ def test_consume_magic_link_respects_allow_signup_false(memory_db):
 
 
 def test_request_magic_link_rate_limit(memory_db):
-    settings = AuthSettings(magic_link_rate_limit_count=2, magic_link_rate_limit_window_seconds=900)
+    settings = _enabled(magic_link_rate_limit_count=2, magic_link_rate_limit_window_seconds=900)
 
     for _ in range(2):
         request_magic_link(
@@ -476,7 +493,7 @@ def test_request_magic_link_when_disabled(memory_db):
 
 
 def test_send_magic_link_email_logs_in_dev_when_smtp_unconfigured(caplog):
-    settings = AuthSettings(log_magic_link_in_dev=True)
+    settings = _enabled(log_magic_link_in_dev=True)
     verify_url = build_verify_url("dev-token", "http://localhost:6543")
     with caplog.at_level("WARNING"):
         delivered = send_magic_link_email(
@@ -494,7 +511,7 @@ def test_send_magic_link_email_logs_in_dev_when_smtp_unconfigured(caplog):
 #   Session & cookie tests
 # ------------------------------------------
 def test_session_lifecycle_renewal_and_revocation(memory_db):
-    settings = AuthSettings(
+    settings = _enabled(
         session_ttl_seconds=14 * 24 * 60 * 60,
         session_renewal_threshold_seconds=7 * 24 * 60 * 60,
     )
@@ -611,7 +628,7 @@ def test_development_mode_flag_is_parsed_as_boolean():
 
 
 def test_response_sets_session_cookie_detects_view_changes():
-    settings = AuthSettings()
+    settings = _enabled()
     response = Response()
     assert response_sets_session_cookie(response, settings) is False
     set_session_cookie(response, "token-value", settings)
@@ -619,7 +636,7 @@ def test_response_sets_session_cookie_detects_view_changes():
 
 
 def test_magic_link_record_is_kept_for_complete_rate_limit_window(memory_db):
-    settings = AuthSettings(magic_link_ttl_seconds=60, magic_link_rate_limit_window_seconds=900)
+    settings = _enabled(magic_link_ttl_seconds=60, magic_link_rate_limit_window_seconds=900)
     request_magic_link(
         email="window@example.org",
         settings=settings,
@@ -633,7 +650,7 @@ def test_magic_link_record_is_kept_for_complete_rate_limit_window(memory_db):
 
 
 def test_attach_user_cookie_and_nginx_coexistence(memory_db):
-    settings = AuthSettings()
+    settings = _enabled()
     cookie_user = User(username="cookie@example.org", email="cookie@example.org", email_verified=True)
     cookie_user.save()
     nginx_user = User(username="nginx@example.org", email="nginx@example.org")
@@ -670,7 +687,7 @@ def test_identity_api_and_verify_views_end_to_end(memory_db):
     assert len(memory_db.tokens.docs) == 1
 
     # Capture raw token by creating a controlled link for verify view test.
-    settings = AuthSettings()
+    settings = _enabled()
     captured = {}
     res = request_magic_link(
         email="founder2@example.org",
@@ -749,35 +766,60 @@ def test_password_sign_in_rejects_inactive_account(memory_db):
     assert request.errors.items[0][1] == "authentication-failed"
 
 
-def test_ambiguous_mailbox_is_not_signed_in(memory_db):
-    # A legacy username equal to the mailbox of another account.
-    User(username="shared@example.org", email="other@example.org", fullname="Legacy").save()
-    User(username="owner@example.org", email="shared@example.org", fullname="Owner").save()
-
-    captured = {}
+def _request_and_extract_token(email: str) -> str:
     res = request_magic_link(
-        email="shared@example.org",
-        settings=AuthSettings(),
+        email=email,
+        settings=_enabled(),
         base_url="http://localhost:6543",
-        send_mail_fn=lambda **kw: captured.update(kw) or True,
+        send_mail_fn=lambda **kw: True,
     )
-    raw_token = parse_qs(urlsplit(res.verify_url).query)["token"][0]
+    return parse_qs(urlsplit(res.verify_url).query)["token"][0]
+
+
+def test_legacy_username_does_not_override_explicit_email(memory_db):
+    # The legacy record uses the mailbox as username, but has another verified email.
+    legacy = User(username="shared@example.org", email="other@example.org", fullname="Legacy")
+    legacy.save()
+    owner = User(username="owner@example.org", email="shared@example.org", fullname="Owner")
+    owner.save()
+
+    user, _ = consume_magic_link(_request_and_extract_token("shared@example.org"), _enabled())
+    assert user.userid == owner.userid
+
+
+def test_duplicate_explicit_email_is_rejected(memory_db):
+    User(username="first@example.org", email="dup@example.org").save()
+    User(username="second@example.org", email="dup@example.org").save()
 
     with pytest.raises(AmbiguousAccountError):
-        consume_magic_link(raw_token, AuthSettings())
+        consume_magic_link(_request_and_extract_token("dup@example.org"), _enabled())
 
 
-def test_rejected_reservation_is_removed_again(memory_db):
-    settings = AuthSettings(magic_link_rate_limit_count=2, magic_link_rate_limit_window_seconds=900)
+def test_rejected_reservation_is_removed_again(memory_db, monkeypatch):
+    settings = _enabled(magic_link_rate_limit_count=2, magic_link_rate_limit_window_seconds=900)
     for _ in range(2):
         request_magic_link(email="quota@example.org", settings=settings, base_url="http://localhost:6543",
                            send_mail_fn=lambda **kwargs: True)
 
+    # Let the precheck pass, as if another request had not yet stored its reservation. The reserved count
+    # then decides, so the rejected request must remove its own record again.
+    original = magic_link_module.is_rate_limited
+
+    def precheck_passes(*args, **kwargs):
+        if kwargs.get("reserved"):
+            return original(*args, **kwargs)
+        return False
+
+    monkeypatch.setattr(magic_link_module, "is_rate_limited", precheck_passes)
+
+    def must_not_send(**kwargs):
+        raise AssertionError("no mail for a rejected request")
+
     with pytest.raises(RateLimitExceededError):
         request_magic_link(email="quota@example.org", settings=settings, base_url="http://localhost:6543",
-                           send_mail_fn=lambda **kwargs: True)
+                           send_mail_fn=must_not_send)
 
-    # Only the admitted links are stored.
+    # The two admitted records stay, the rejected reservation is gone.
     assert len(memory_db.tokens.docs) == 2
 
 
@@ -786,7 +828,7 @@ def test_delivery_failure_is_reported_as_magic_link_error(memory_db):
         raise RuntimeError("connection refused")
 
     with pytest.raises(MagicLinkError) as excinfo:
-        request_magic_link(email="smtp@example.org", settings=AuthSettings(),
+        request_magic_link(email="smtp@example.org", settings=_enabled(),
                            base_url="http://localhost:6543", send_mail_fn=failing_sender)
     assert excinfo.value.code == "email-delivery-failed"
 
@@ -813,3 +855,30 @@ def test_to_local_path_converts_same_origin_urls_only():
     foreign = "https://evil.example/navigator/"
     assert to_local_path(foreign, request, settings) == foreign
     assert sanitize_redirect_url(to_local_path("http://[::1", request, settings)) == "/"
+
+
+def test_base_url_must_be_absolute_http_url():
+    request = _make_request()
+    with pytest.raises(MagicLinkError) as excinfo:
+        resolve_base_url(request, _enabled(public_base_url="patzilla.example.org"))
+    assert excinfo.value.code == "base-url-invalid"
+    # A path prefix is valid.
+    assert resolve_base_url(request, _enabled(public_base_url="https://example.org/patzilla")) == \
+        "https://example.org/patzilla"
+
+
+def test_renewal_threshold_must_be_below_lifetime():
+    with pytest.raises(ValueError):
+        AuthSettings.from_mapping({"session_ttl_seconds": "3600", "session_renewal_threshold_seconds": "3600"})
+    assert AuthSettings.from_mapping({"session_ttl_seconds": "3600",
+                                      "session_renewal_threshold_seconds": "0"}).session_renewal_threshold_seconds == 0
+
+
+def test_magic_link_is_disabled_without_public_base_url():
+    settings = AuthSettings.from_mapping({"magic_link_enabled": "true"})
+    assert settings.magic_link_enabled is False
+
+
+def test_non_object_json_body_yields_empty_payload():
+    request = _make_request(content_type="application/json", json_body=[], params={"email": "a@example.org"})
+    assert _extract_request_payload(request) == {}

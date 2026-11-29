@@ -40,7 +40,8 @@ requires = [
     # Database and storage
     # Can't upgrade to pymongo-3.5.1 due to "from pymongo.connection import Connection"
     # usage in "mongodb_gridfs_beaker" module.
-    'pymongo<5',
+    # MongoEngine 0.20 uses `Cursor.count()`, which PyMongo 4 removed, so the quota and account lookups need PyMongo 3.
+    'pymongo<4',
     'mongodb_gridfs_beaker @ git+https://github.com/loucash/mongodb_gridfs_beaker@main',
     'mongoengine==0.20.0',      # 0.29.3
     'python-magic<1',

@@ -159,10 +159,18 @@ def resolve_base_url(request: Any, settings: AuthSettings) -> str:
     Requires `[auth] public_base_url`. The `Host` header is controlled by the client,
     so it must never be used to build links that are sent by email.
     """
-    if settings.public_base_url:
-        return settings.public_base_url
-    raise MagicLinkError("Sign-in links cannot be sent, the public base URL is not configured.",
-                         code="base-url-not-configured")
+    if not settings.public_base_url:
+        raise MagicLinkError("Sign-in links cannot be sent, the public base URL is not configured.",
+                             code="base-url-not-configured")
+    # Emailed links need an absolute URL, e.g. `https://patzilla.example.org/app` (a path prefix is allowed).
+    try:
+        parts = urlsplit(settings.public_base_url)
+    except ValueError:
+        parts = None
+    if parts is None or parts.scheme.lower() not in ("http", "https") or not parts.netloc:
+        raise MagicLinkError("Sign-in links cannot be sent, the public base URL is invalid.",
+                             code="base-url-invalid")
+    return settings.public_base_url
 
 
 def _origin_of(url: str) -> Optional[tuple[str, str]]:
@@ -435,12 +443,15 @@ def request_magic_link(
         raise MagicLinkError("Sign-in link could not be sent. Please try again later.",
                              code="email-delivery-failed")
 
+    # The link is sent at this point, so auditing must not turn a successful delivery into an error.
     try:
         existing_user = find_unique_user_by_email(normalized_email)
+        if existing_user is not None:
+            UserHistory(userid=existing_user.userid, action="magic-link-requested").save()
     except AmbiguousAccountError:
-        existing_user = None
-    if existing_user is not None:
-        UserHistory(userid=existing_user.userid, action="magic-link-requested").save()
+        pass
+    except Exception:
+        log.exception("Failed to record magic-link request in user history")
 
     return MagicLinkRequestResult(
         email=normalized_email,
@@ -450,34 +461,43 @@ def request_magic_link(
     )
 
 
-def find_user_by_email(email: str) -> Optional[User]:
+def _account_query(email: str):
     """
-    Find an existing user by normalized `email` or legacy `username`.
+    Accounts matching a normalized mailbox. The explicit `email` takes precedence. The legacy `username`
+    is only a fallback for records without an explicit email.
     """
     return User.objects(  # ty: ignore[unresolved-attribute]
-        Q(email__iexact=email) | Q(username__iexact=email)
-    ).first()
+        Q(email__iexact=email) | (Q(username__iexact=email) & (Q(email=None) | Q(email="")))
+    )
+
+
+def find_user_by_email(email: str) -> Optional[User]:
+    """
+    Find an existing user by normalized `email`, see `_account_query`.
+    """
+    return _account_query(email).first()
 
 
 def find_unique_user_by_email(email: str) -> Optional[User]:
     """
-    Resolve a mailbox to exactly one account. A legacy username can equal the mailbox of another account,
-    so conflicting matches are rejected instead of signing in whichever account is found first.
+    Resolve a mailbox to exactly one account. Two accounts matching the mailbox are rejected instead of
+    signing in whichever account is found first. Only a single read is used, so the result is consistent.
     """
-    query = User.objects(  # ty: ignore[unresolved-attribute]
-        Q(email__iexact=email) | Q(username__iexact=email)
-    )
-    count = query.count()
-    if count > 1:
+    matches = list(_account_query(email).limit(2))
+    if len(matches) > 1:
         raise AmbiguousAccountError("Sign-in is not possible for this email address, please contact support.")
-    return query.first()
+    return matches[0] if matches else None
 
 
 def record_login(user: User) -> None:
     """
     Record a successful magic-link sign-in. Call this only after the session has been created.
     """
-    UserHistory(userid=user.userid, action="magic-link-login").save()
+    try:
+        UserHistory(userid=user.userid, action="magic-link-login").save()
+    except Exception:
+        # The session exists already, a failing audit record must not block the sign-in.
+        log.exception("Failed to record magic-link login in user history")
 
 
 def inspect_magic_link_token(raw_token: Optional[str]) -> MagicLinkToken:

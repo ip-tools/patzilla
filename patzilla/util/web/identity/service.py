@@ -182,14 +182,15 @@ def _extract_request_payload(request) -> dict:
     """Read request parameters from JSON body or form data."""
     content_type = (request.content_type or "").lower()
     if "application/json" in content_type:
+        # A JSON body is authoritative. Malformed or non-object bodies yield an empty payload,
+        # never the query parameters.
         try:
             body = getattr(request, "json_body", None)
             if body is None:
                 body = request.json
-            if isinstance(body, dict):
-                return body
         except (ValueError, AttributeError):
             return {}
+        return body if isinstance(body, dict) else {}
     return dict(request.params)
 
 

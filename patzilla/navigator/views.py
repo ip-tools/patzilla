@@ -382,6 +382,18 @@ def auth_magic_verify(request):
                 'error_message': ex.message,
                 'magic_link_enabled': auth_settings.magic_link_enabled,
             }
+        except Exception:
+            # Persistence failed after the token was claimed. The token stays used, the user gets a new link.
+            log.exception('Consuming magic link failed')
+            return {
+                'token': '',
+                'email': '',
+                'valid': False,
+                'error': True,
+                'error_code': 'session-failed',
+                'error_message': 'Sign-in could not be completed. Please request a new sign-in link.',
+                'magic_link_enabled': auth_settings.magic_link_enabled,
+            }
 
         # The token is claimed now. If the session cannot be created, it stays claimed,
         # so the user needs a replacement link.
@@ -460,11 +472,16 @@ def logout_view(request):
     raw_token = request.cookies.get(auth_settings.session_cookie_name)
     user = getattr(request, 'user', None)
 
+    # A failing revocation is reported, it is not treated as a successful logout.
     if raw_token:
         revoke_session(raw_token)
 
+    # The audit record must not prevent the redirect and the cookie deletion.
     if user is not None and user.is_authenticated:
-        UserHistory(userid=user.userid, action='logout').save()
+        try:
+            UserHistory(userid=user.userid, action='logout').save()
+        except Exception:
+            log.exception('Failed to record logout in user history')
 
     response = HTTPFound(location='/login')
     clear_session_cookie(response, auth_settings, request=request)

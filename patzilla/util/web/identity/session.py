@@ -103,30 +103,42 @@ def authenticate_session(
         return None, None, False
 
     renewed = False
+    session_hash = session.session_hash
 
-    # Writes are conditional on the stored session still being active. Otherwise a session revoked or
-    # expired after the lookup would be written back (or resurrected) by this request.
-    active_filter = dict(session_hash=session.session_hash, revoked_at=None, expires_at__gt=now)
+    def active_filter() -> dict:
+        # Evaluated when the write runs, not when the session was read. A session that expired or was revoked
+        # in between must not be written back.
+        return dict(session_hash=session_hash, revoked_at=None, expires_at__gt=utcnow())
 
     if (
         settings.session_renewal_threshold_seconds > 0
         and remaining.total_seconds() <= settings.session_renewal_threshold_seconds
     ):
         new_expires_at = now + datetime.timedelta(seconds=settings.session_ttl_seconds)
-        updated = UserSession.objects(**active_filter).update(  # ty: ignore[unresolved-attribute]
-            set__expires_at=new_expires_at, set__last_seen_at=now)
-        if not updated:
-            return None, None, False
-        session.expires_at = new_expires_at
-        session.last_seen_at = now
-        renewed = True
+        # Monotonic: only ever lengthen the stored expiry, so an older request cannot shorten a newer renewal.
+        updated = UserSession.objects(  # ty: ignore[unresolved-attribute]
+            **active_filter(), expires_at__lt=new_expires_at,
+        ).update(set__expires_at=new_expires_at, set__last_seen_at=now)
+        if updated:
+            session.expires_at = new_expires_at
+            session.last_seen_at = now
+            renewed = True
+        else:
+            # Either a newer renewal is stored already, or the session is gone. Decide on the stored state.
+            session = get_active_session(raw_token)
+            if session is None:
+                return None, None, False
     elif session.last_seen_at is None or (now - ensure_utc_naive(session.last_seen_at)).total_seconds() >= 300:
         # Throttle `last_seen_at` writes to avoid a DB write on every static/API request.
-        updated = UserSession.objects(**active_filter).update(  # ty: ignore[unresolved-attribute]
-            set__last_seen_at=now)
-        if not updated:
-            return None, None, False
-        session.last_seen_at = now
+        updated = UserSession.objects(  # ty: ignore[unresolved-attribute]
+            **active_filter(), last_seen_at__lt=now,
+        ).update(set__last_seen_at=now)
+        if updated:
+            session.last_seen_at = now
+        else:
+            session = get_active_session(raw_token)
+            if session is None:
+                return None, None, False
 
     return user, session, renewed
 

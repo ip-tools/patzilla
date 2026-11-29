@@ -132,7 +132,8 @@ session_cookie_samesite              = Lax
 # Public base URL for links sent via email, required for magic-link authentication (e.g. https://patzilla.example.org)
 public_base_url                      =
 
-# Reverse proxies whose X-Forwarded-For header is trusted, comma separated IP addresses
+# Reverse proxies whose X-Forwarded-For header is trusted, comma separated IP addresses,
+# e.g. the address of nginx-auth, which sends the header with the client address (see nginx-auth/etc/nginx.conf)
 trusted_proxies                      =
 
 # Never log magic links in production
