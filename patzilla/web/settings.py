@@ -46,7 +46,7 @@ class WebSettings(BaseModel):
         if not path.exists():
             raise FileNotFoundError(f"Configuration file not found: {path}")
         parser = ConfigParser(defaults={"here": str(path.parent), "__file__": str(path)})
-        parser.optionxform = str  # type: ignore[assignment,method-assign]
+        parser.optionxform = str  # ty: ignore[invalid-assignment]
         parser.read(path)
 
         app = _section(parser, "app:main")
@@ -63,7 +63,7 @@ class WebSettings(BaseModel):
 
         return cls(
             configfile=path,
-            flavor=flavor,  # type: ignore[arg-type]
+            flavor=flavor,  # ty: ignore[invalid-argument-type]
             mongodb_uri=app.get("mongodb.patzilla.uri"),
             reload_templates=asbool(app.get("reload_templates", app.get("pyramid.reload_templates"))),
             api_docs=asbool(app.get("api.docs")),

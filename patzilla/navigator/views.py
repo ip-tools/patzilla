@@ -6,6 +6,7 @@ import json
 import base64
 import binascii
 import logging
+from typing import Optional
 from urllib.parse import parse_qs, urlencode, urlsplit
 
 from fastapi import APIRouter, HTTPException, Request, Response
@@ -114,7 +115,7 @@ def navigator_vanity(request: Request, label: str):
     return get_redirect_query(request, query)
 
 
-def navigator_quick(request: Request, field: str, value: str, value2: str = None):
+def navigator_quick(request: Request, field: str, value: str, value2: Optional[str] = None):
 
     # Exclude access to JavaScript .map files, which would match otherwise.
     if value2 is not None and '.map' in request.url.path:

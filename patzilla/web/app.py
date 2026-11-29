@@ -70,7 +70,7 @@ class NoSniffMiddleware:
 def create_app(settings: WebSettings) -> FastAPI:
 
     @contextlib.asynccontextmanager
-    async def lifespan(app: FastAPI) -> t.AsyncIterator[None]:
+    async def lifespan(app: FastAPI) -> t.AsyncGenerator[None]:
         if settings.server.threads:
             anyio.to_thread.current_default_thread_limiter().total_tokens = settings.server.threads
         app.state.patzilla = await run_in_threadpool(build_state, settings)

@@ -1,5 +1,7 @@
 # -*- coding: utf-8 -*-
 # (c) 2013-2026 Andreas Motl <andreas.motl@ip-tools.org>
+from typing import Optional
+
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import PlainTextResponse, RedirectResponse
 
@@ -9,7 +11,7 @@ router = APIRouter(include_in_schema=False)
 
 
 @router.get('/office/{office}/{service}/{document_type}/{document_number}', name='jump-office')
-def jump_office(office: str, service: str, document_type: str, document_number: str, redirect: str = None):
+def jump_office(office: str, service: str, document_type: str, document_number: str, redirect: Optional[str] = None):
     """Redirect to, or respond with, the URL of a document at a patent office or other service."""
 
     if document_number:

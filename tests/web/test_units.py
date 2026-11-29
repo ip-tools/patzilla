@@ -16,7 +16,7 @@ from patzilla.web.dependencies import prefers_xml
 ])
 def test_prefers_xml(accept, expected):
     request = SimpleNamespace(headers={"accept": accept})
-    assert prefers_xml(request) is expected
+    assert prefers_xml(request) is expected  # ty: ignore[invalid-argument-type]
 
 
 def test_client_cache_region_excludes_client_from_key():

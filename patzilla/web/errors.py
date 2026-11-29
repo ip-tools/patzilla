@@ -48,6 +48,6 @@ async def validation_error_handler(request: Request, exc: RequestValidationError
 
 
 def install_exception_handlers(app: FastAPI) -> None:
-    app.add_exception_handler(ServiceError, service_error_handler)  # type: ignore[arg-type]
-    app.add_exception_handler(HTTPException, http_error_handler)  # type: ignore[arg-type]
-    app.add_exception_handler(RequestValidationError, validation_error_handler)  # type: ignore[arg-type]
+    app.add_exception_handler(ServiceError, service_error_handler)  # ty: ignore[invalid-argument-type]
+    app.add_exception_handler(HTTPException, http_error_handler)  # ty: ignore[invalid-argument-type]
+    app.add_exception_handler(RequestValidationError, validation_error_handler)  # ty: ignore[invalid-argument-type]

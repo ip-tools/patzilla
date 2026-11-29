@@ -299,7 +299,10 @@ def export_util_handler(kind: str, format: str, params: Params, state: State, us
     elif output_kind == 'dossier':
 
         log.info('Starting dossier export to format "{format}"'.format(format=output_format))
-        data = munchify(json.loads(params.get('json')))
+        payload = params.get('json')
+        if payload is None:
+            raise HTTPException(400, 'Export data is empty.')
+        data = munchify(json.loads(payload))
 
         # Debugging
         #print 'dossier-data:'; pprint(data.toDict())

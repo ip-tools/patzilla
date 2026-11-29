@@ -45,5 +45,8 @@ def setup_environment(configfile=None, bootconfiguration=None):
     logger.setLevel(logging.DEBUG)
     logger.info("Logging configuration file:    {}".format(configfile_logging))
 
+    if configfile_application is None:
+        raise FileNotFoundError("No application configuration file defined")
+
     settings = WebSettings.from_ini(configfile_application)
     return {"settings": settings, "state": build_state(settings)}

@@ -77,11 +77,11 @@ def ificlaims_download_handler(resource: str, format: str, client: IfiClaimsClie
 def ificlaims_deliver_handler(kind: str, client: IfiClaimsClient, formats: str = '', numberlist: str = ''):
     """Deliver resources from IFI CLAIMS Direct in bulk"""
 
-    formats = list(map(str.strip, formats.lower().split(',')))
-    numberlist = [item for item in map(str.strip, re.split('[\n,]', numberlist)) if bool(item)]
+    formats_list = list(map(str.strip, formats.lower().split(',')))
+    numbers_list = [item for item in map(str.strip, re.split('[\n,]', numberlist)) if bool(item)]
 
     if kind == 'zip':
-        multi = ificlaims_download_multi(client, numberlist, formats)
+        multi = ificlaims_download_multi(client, numbers_list, formats_list)
 
         #for entry in multi['results']:
         #    print 'entry:', entry

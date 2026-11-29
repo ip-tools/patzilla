@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 # (c) 2013-2018 Andreas Motl <andreas.motl@ip-tools.org>
 import logging
+from typing import Optional
 
 from beaker.cache import cache_region
 from fastapi import APIRouter, HTTPException, Response
@@ -217,7 +218,7 @@ def depatisconnect_description_handler_real(patent):
 
 @router.get("/api/depatisconnect/{patent}/abstract", name="depatisconnect-abstract",
             summary="DEPATISconnect abstract interface")
-def depatisconnect_abstract_handler(patent: str, language: str = None):
+def depatisconnect_abstract_handler(patent: str, language: Optional[str] = None):
     # TODO: use jsonified error responses
     try:
         abstract = depatisconnect_abstracts(patent, language)
@@ -234,7 +235,7 @@ def depatisconnect_abstract_handler(patent: str, language: str = None):
 
 
 @router.get("/api/dpma/register/{type}/{document}", name="dpma-register", summary="DPMAregister interface")
-def dpma_register_handler(type: str, document: str, format: str = None, lang: str = 'en'):
+def dpma_register_handler(type: str, document: str, format: str, lang: Optional[str] = 'en'):
 
     language = lang
 
