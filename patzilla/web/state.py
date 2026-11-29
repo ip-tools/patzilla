@@ -22,7 +22,7 @@ class AppState:
     settings: WebSettings
     global_settings: GlobalSettings
     signer: t.Any
-    metrics: UserMetricsManager
+    metrics: t.Optional[UserMetricsManager]
     pools: t.Dict[str, t.Any]
     templates: t.Any = None
 
@@ -49,7 +49,10 @@ def build_state(settings: WebSettings) -> AppState:
     from patzilla.util.web.identity.store import provision_users, setup_mongoengine
 
     global_settings = GlobalSettings(str(settings.configfile))
-    metrics = UserMetricsManager()
+
+    # Per-user usage accounting needs the identity database, so it is only available
+    # in the web flavor. Minimal flavor (CLI, tests) measures nothing, like before.
+    metrics = UserMetricsManager() if settings.flavor == "web" else None
     state = AppState(
         settings=settings,
         global_settings=global_settings,
