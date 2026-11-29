@@ -78,7 +78,7 @@ requires = [
     'html2text', 
 
     # XML
-    'lxml>=4.6.5,<7',
+    'lxml>=4.6.5,<7,!=6.2.1',
     'xmljson<1',
 
     # JSON
