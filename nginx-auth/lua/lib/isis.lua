@@ -195,7 +195,7 @@ end
 
 function verify_session_cookie()
 
-    local session_token = ngx.var.cookie_patzilla_session
+    local session_token = ngx.var['cookie_' .. config.auth.session_cookie_name]
     if not session_token or session_token == "" then
         return nil
     end
@@ -203,6 +203,11 @@ function verify_session_cookie()
     local response = ngx.location.capture('/api/identity/session', { method = ngx.HTTP_GET })
     if response.status ~= 200 or not response.body then
         return nil
+    end
+
+    -- Forward a renewed session cookie, issued by the application on the subrequest, to the client.
+    if response.header['Set-Cookie'] then
+        ngx.header['Set-Cookie'] = response.header['Set-Cookie']
     end
 
     local ok, payload = pcall(cjson.decode, response.body)

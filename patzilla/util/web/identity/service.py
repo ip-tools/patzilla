@@ -15,6 +15,7 @@ from patzilla.util.web.identity.magic_link import (
 from patzilla.util.web.identity.session import (
     authenticate_session,
     clear_session_cookie,
+    response_sets_session_cookie,
     revoke_session,
     set_session_cookie,
 )
@@ -58,6 +59,9 @@ def attach_user(event):
             request.auth_session = session
             if renewed:
                 def _renew_cookie(req, response):
+                    # Do not overwrite a session cookie that the view has set already, e.g. on login.
+                    if response_sets_session_cookie(response, auth_settings):
+                        return
                     set_session_cookie(response, raw_session_token, auth_settings, request=req)
 
                 request.add_response_callback(_renew_cookie)
@@ -65,6 +69,9 @@ def attach_user(event):
 
         # Clear invalid / expired / revoked session cookie.
         def _clear_cookie(req, response):
+            # Do not clear a session cookie that the view has set already, e.g. on login.
+            if response_sets_session_cookie(response, auth_settings):
+                return
             clear_session_cookie(response, auth_settings, request=req)
 
         request.add_response_callback(_clear_cookie)
@@ -197,7 +204,7 @@ def identity_magic_link_handler(request):
             settings=auth_settings,
             base_url=resolve_base_url(request, auth_settings),
             came_from=came_from,
-            request_ip=get_client_ip(request),
+            request_ip=get_client_ip(request, trusted_proxies=auth_settings.trusted_proxies),
             user_agent=request.headers.get("User-Agent"),
             request=request,
         )

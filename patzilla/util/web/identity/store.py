@@ -183,7 +183,8 @@ class MagicLinkToken(Document):
     meta = {
         'collection': 'magic_link_token',
         'indexes': [
-            {'fields': ['expires_at'], 'expireAfterSeconds': 0},
+            # Records are purged after the rate-limit window, see `purge_at`.
+            {'fields': ['purge_at'], 'expireAfterSeconds': 0},
             {'fields': ['email', 'created_at']},
             {'fields': ['request_ip', 'created_at']},
         ],
@@ -195,6 +196,7 @@ class MagicLinkToken(Document):
     came_from = StringField(required=False)
     created_at = DateTimeField(default=utcnow)
     expires_at = DateTimeField(required=True)
+    purge_at = DateTimeField(required=False)
     consumed_at = DateTimeField(required=False)
     request_ip = StringField(required=False)
     user_agent = StringField(required=False)

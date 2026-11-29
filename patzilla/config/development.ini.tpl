@@ -110,23 +110,29 @@ api_password = {depatech_api_password}
 [auth]
 
 # Passwordless email magic-link authentication
+# Single-use links, valid for 15 minutes
 magic_link_enabled                   = true
 magic_link_allow_signup              = true
-magic_link_ttl_seconds               = 900        ; 15 minutes (single-use)
+magic_link_ttl_seconds               = 900
+# Rate limits, counted per window of 15 minutes
 magic_link_rate_limit_count          = 5
-magic_link_rate_limit_window_seconds = 900        ; 15 minutes
+magic_link_rate_limit_window_seconds = 900
 magic_link_default_tags              = self-registered
 magic_link_default_modules           =
 
 # Server-side session & cookie settings
-session_ttl_seconds                  = 1209600    ; 14 days
-session_renewal_threshold_seconds    = 604800     ; renew when < 7 days remain
+# Session lifetime: 14 days, renewed when less than 7 days remain
+session_ttl_seconds                  = 1209600
+session_renewal_threshold_seconds    = 604800
 session_cookie_name                  = patzilla_session
 session_cookie_secure                = false
 session_cookie_samesite              = Lax
 
-# Optional explicit public base URL for links sent via email (e.g. behind reverse proxy)
-public_base_url                      =
+# Public base URL for links sent via email, required for magic-link authentication
+public_base_url                      = http://localhost:6543
+
+# Reverse proxies whose X-Forwarded-For header is trusted, comma separated IP addresses
+trusted_proxies                      =
 
 # Log generated magic links to server console when SMTP is not configured in development mode
 log_magic_link_in_dev                = true

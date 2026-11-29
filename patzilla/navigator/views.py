@@ -20,6 +20,7 @@ from patzilla.util.web.identity.magic_link import (
     consume_magic_link,
     get_client_ip,
     inspect_magic_link_token,
+    is_same_site_request,
     sanitize_redirect_url,
 )
 from patzilla.util.web.identity.session import (
@@ -350,12 +351,25 @@ def auth_magic_verify(request):
 
     if request.method == 'POST':
         raw_token = request.POST.get('token', '').strip()
+
+        # Consuming a token logs the browser in. Refuse submissions initiated from other sites (CSRF).
+        if not is_same_site_request(request, auth_settings):
+            return {
+                'token': '',
+                'email': '',
+                'valid': False,
+                'error': True,
+                'error_code': 'cross-site-request',
+                'error_message': 'This sign-in request was rejected.',
+                'magic_link_enabled': auth_settings.magic_link_enabled,
+            }
+
         try:
             user, redirect_url = consume_magic_link(raw_token, auth_settings)
             raw_session_token, _ = create_session(
                 user=user,
                 settings=auth_settings,
-                ip_address=get_client_ip(request),
+                ip_address=get_client_ip(request, trusted_proxies=auth_settings.trusted_proxies),
                 user_agent=request.headers.get('User-Agent'),
             )
             response = HTTPFound(location=redirect_url)

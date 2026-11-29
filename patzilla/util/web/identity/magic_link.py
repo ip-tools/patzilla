@@ -23,6 +23,7 @@ from urllib.parse import quote, urlsplit
 from mongoengine.errors import NotUniqueError
 from mongoengine.queryset.visitor import Q
 
+from patzilla.util.config import asbool
 from patzilla.util.email.message import EmailMessage
 from patzilla.util.web.identity.config import AuthSettings
 from patzilla.util.web.identity.session import generate_token, hash_token
@@ -147,23 +148,54 @@ def build_verify_url(raw_token: str, base_url: str) -> str:
 def resolve_base_url(request: Any, settings: AuthSettings) -> str:
     """
     Determine the public base URL used to construct magic links.
-    Prefers explicit `[auth] public_base_url` over `request.application_url`.
+    Requires `[auth] public_base_url`. The `Host` header is controlled by the client,
+    so it must never be used to build links that are sent by email.
     """
     if settings.public_base_url:
         return settings.public_base_url
-    return str(getattr(request, "application_url", "http://localhost:6543")).rstrip("/")
+    raise MagicLinkError("Sign-in links cannot be sent, the public base URL is not configured.",
+                         code="base-url-not-configured")
 
 
-def get_client_ip(request: Any) -> Optional[str]:
+def get_client_ip(request: Any, trusted_proxies: tuple[str, ...] = ()) -> Optional[str]:
     """
-    Extract client IP address from a Pyramid request (respecting X-Forwarded-For).
+    Extract the client IP address from a Pyramid request.
+
+    `X-Forwarded-For` is only honored when the connecting peer is a trusted proxy.
+    Then the client is the right-most address that is not a trusted proxy itself.
     """
     if request is None:
         return None
+    peer = getattr(request, "client_addr", None) or getattr(request, "remote_addr", None)
     forwarded = getattr(request, "headers", {}).get("X-Forwarded-For")
-    if forwarded:
-        return forwarded.split(",")[0].strip() or None
-    return getattr(request, "client_addr", None) or getattr(request, "remote_addr", None)
+    if forwarded and peer in trusted_proxies:
+        hops = [hop.strip() for hop in forwarded.split(",") if hop.strip()]
+        for hop in reversed(hops):
+            if hop not in trusted_proxies:
+                return hop
+    return peer
+
+
+def is_same_site_request(request: Any, settings: AuthSettings) -> bool:
+    """
+    Whether a state-changing request originates from this site (CSRF protection).
+    Rejects requests marked as cross-site by the browser, or with an `Origin` other than the public base URL.
+    """
+    headers = getattr(request, "headers", {}) or {}
+
+    fetch_site = headers.get("Sec-Fetch-Site")
+    if fetch_site is not None and fetch_site.strip().lower() not in ("same-origin", "none"):
+        return False
+
+    origin = headers.get("Origin")
+    if origin is not None:
+        expected = settings.public_base_url or str(getattr(request, "application_url", ""))
+        actual_parts, expected_parts = urlsplit(origin.strip()), urlsplit(expected)
+        if not actual_parts.netloc or (actual_parts.scheme, actual_parts.netloc.lower()) != (
+                expected_parts.scheme, expected_parts.netloc.lower()):
+            return False
+
+    return True
 
 
 # ------------------------------------------
@@ -211,7 +243,7 @@ def _is_smtp_configured(smtp_settings: dict[str, Any]) -> bool:
 
 def _is_development_mode(request: Any) -> bool:
     try:
-        return bool(request.registry.application_settings.get("ip_navigator", {}).get("development_mode", False))
+        return asbool(request.registry.application_settings.get("ip_navigator", {}).get("development_mode", False))
     except Exception:
         return False
 
@@ -304,6 +336,10 @@ def request_magic_link(
     raw_token = generate_token()
     safe_came_from = sanitize_redirect_url(came_from)
 
+    # Keep the record for the complete rate-limit window, even when the token itself expires earlier.
+    purge_at = now + datetime.timedelta(
+        seconds=max(settings.magic_link_ttl_seconds, settings.magic_link_rate_limit_window_seconds))
+
     token_doc = MagicLinkToken(
         token_hash=hash_token(raw_token),
         email=normalized_email,
@@ -311,6 +347,7 @@ def request_magic_link(
         came_from=safe_came_from,
         created_at=now,
         expires_at=expires_at,
+        purge_at=purge_at,
         request_ip=request_ip,
         user_agent=user_agent[:512] if user_agent else None,
     )

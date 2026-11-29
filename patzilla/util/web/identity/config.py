@@ -39,6 +39,7 @@ class AuthSettings:
     session_cookie_samesite: str = "Lax"
 
     public_base_url: str = ""
+    trusted_proxies: tuple[str, ...] = ()
     log_magic_link_in_dev: bool = True
 
     @classmethod
@@ -92,6 +93,7 @@ class AuthSettings:
             session_cookie_secure=asbool(raw.get("session_cookie_secure", False)),
             session_cookie_samesite=samesite,
             public_base_url=str(raw.get("public_base_url", "")).strip().rstrip("/"),
+            trusted_proxies=tuple(read_list(raw.get("trusted_proxies", ""))),
             log_magic_link_in_dev=asbool(raw.get("log_magic_link_in_dev", True)),
         )
 

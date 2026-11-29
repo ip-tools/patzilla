@@ -16,6 +16,7 @@ from urllib.parse import parse_qs, urlsplit
 import pytest
 from pyramid.httpexceptions import HTTPFound
 from pyramid.testing import DummyRequest
+from webob import Response
 
 from patzilla.navigator.views import auth_magic_verify, login_page, logout_view
 from patzilla.util.web.identity.config import AuthSettings
@@ -25,14 +26,19 @@ from patzilla.util.web.identity.magic_link import (
     InvalidEmailError,
     InvalidTokenError,
     MagicLinkDisabledError,
+    MagicLinkError,
     RateLimitExceededError,
     SignupDisabledError,
     UserDisabledError,
+    _is_development_mode,
     build_verify_url,
     consume_magic_link,
+    get_client_ip,
     inspect_magic_link_token,
+    is_same_site_request,
     normalize_email,
     request_magic_link,
+    resolve_base_url,
     sanitize_redirect_url,
     send_magic_link_email,
 )
@@ -47,6 +53,7 @@ from patzilla.util.web.identity.session import (
     create_session,
     generate_token,
     hash_token,
+    response_sets_session_cookie,
     revoke_all_user_sessions,
     revoke_session,
     set_session_cookie,
@@ -527,10 +534,82 @@ def _make_request(**kwargs) -> Any:
             "magic_link_enabled": True,
             "magic_link_allow_signup": True,
             "log_magic_link_in_dev": True,
+            "public_base_url": "http://localhost:6543",
         },
         "smtp": {"hostname": "{smtp_hostname}"},
     }
     return request
+
+
+def test_resolve_base_url_never_trusts_host_header():
+    request = _make_request(headers={"Host": "attacker.example.org"})
+    request.application_url = "https://attacker.example.org"
+
+    with pytest.raises(MagicLinkError) as excinfo:
+        resolve_base_url(request, AuthSettings())
+    assert excinfo.value.code == "base-url-not-configured"
+
+    settings = AuthSettings(public_base_url="https://patzilla.example.org")
+    assert resolve_base_url(request, settings) == "https://patzilla.example.org"
+
+
+def test_get_client_ip_honors_forwarded_for_only_from_trusted_proxies():
+    def make(peer, forwarded=None):
+        request = _make_request(headers={"X-Forwarded-For": forwarded} if forwarded else {})
+        request.client_addr = peer
+        request.remote_addr = peer
+        return request
+
+    # Untrusted peer: a client-supplied header is ignored.
+    assert get_client_ip(make("203.0.113.50", "1.1.1.1"), trusted_proxies=()) == "203.0.113.50"
+
+    # Trusted proxy: the right-most address that is not a proxy is the client, spoofed entries are ignored.
+    request = make("10.0.0.1", "1.1.1.1, 198.51.100.4")
+    assert get_client_ip(request, trusted_proxies=("10.0.0.1",)) == "198.51.100.4"
+    request = make("10.0.0.1", "1.1.1.1, 198.51.100.4, 10.0.0.9")
+    assert get_client_ip(request, trusted_proxies=("10.0.0.1", "10.0.0.9")) == "198.51.100.4"
+
+
+def test_is_same_site_request_rejects_cross_site_posts():
+    settings = AuthSettings(public_base_url="https://patzilla.example.org")
+
+    assert is_same_site_request(_make_request(headers={}), settings) is True
+    assert is_same_site_request(_make_request(headers={"Sec-Fetch-Site": "same-origin"}), settings) is True
+    assert is_same_site_request(_make_request(headers={"Sec-Fetch-Site": "cross-site"}), settings) is False
+    assert is_same_site_request(
+        _make_request(headers={"Origin": "https://evil.example.org"}), settings) is False
+    assert is_same_site_request(
+        _make_request(headers={"Origin": "https://patzilla.example.org"}), settings) is True
+
+
+def test_development_mode_flag_is_parsed_as_boolean():
+    request = _make_request()
+    request.registry.application_settings["ip_navigator"] = {"development_mode": "false"}
+    assert _is_development_mode(request) is False
+
+    request.registry.application_settings["ip_navigator"] = {"development_mode": "true"}
+    assert _is_development_mode(request) is True
+
+
+def test_response_sets_session_cookie_detects_view_changes():
+    settings = AuthSettings()
+    response = Response()
+    assert response_sets_session_cookie(response, settings) is False
+    set_session_cookie(response, "token-value", settings)
+    assert response_sets_session_cookie(response, settings) is True
+
+
+def test_magic_link_record_is_kept_for_complete_rate_limit_window(memory_db):
+    settings = AuthSettings(magic_link_ttl_seconds=60, magic_link_rate_limit_window_seconds=900)
+    request_magic_link(
+        email="window@example.org",
+        settings=settings,
+        base_url="http://localhost:6543",
+        send_mail_fn=lambda **kwargs: True,
+    )
+    token = MagicLinkToken.objects(email="window@example.org").first()  # ty: ignore[unresolved-attribute]
+    assert token.purge_at is not None
+    assert (token.purge_at - token.created_at).total_seconds() == pytest.approx(900)
 
 
 def test_attach_user_cookie_and_nginx_coexistence(memory_db):
