@@ -21,7 +21,9 @@ from patzilla.util.web.identity.magic_link import (
     get_client_ip,
     inspect_magic_link_token,
     is_same_site_request,
+    record_login,
     sanitize_redirect_url,
+    to_local_path,
 )
 from patzilla.util.web.identity.session import (
     clear_session_cookie,
@@ -32,6 +34,9 @@ from patzilla.util.web.identity.session import (
 from patzilla.util.web.identity.store import User, UserHistory
 
 log = logging.getLogger(__name__)
+
+# Cookie of the HMAC-signed login, issued by nginx-auth. See `nginx-auth/lua/config.lua`.
+LEGACY_AUTH_COOKIE_NAME = 'Auth'
 
 def includeme(config):
 
@@ -330,7 +335,8 @@ def login_page(request):
     auth_settings = AuthSettings.from_registry(request.registry)
     tplvars = {
         'username': request.params.get('username', ''),
-        'came_from': sanitize_redirect_url(request.params.get('came_from', ''), default=''),
+        'came_from': sanitize_redirect_url(
+            to_local_path(request.params.get('came_from', ''), request, auth_settings), default=''),
         'error': asbool(request.params.get('error')),
         'reason': request.params.get('reason', ''),
         'magic_link_enabled': auth_settings.magic_link_enabled,
@@ -366,15 +372,6 @@ def auth_magic_verify(request):
 
         try:
             user, redirect_url = consume_magic_link(raw_token, auth_settings)
-            raw_session_token, _ = create_session(
-                user=user,
-                settings=auth_settings,
-                ip_address=get_client_ip(request, trusted_proxies=auth_settings.trusted_proxies),
-                user_agent=request.headers.get('User-Agent'),
-            )
-            response = HTTPFound(location=redirect_url)
-            set_session_cookie(response, raw_session_token, auth_settings, request=request)
-            return response
         except MagicLinkError as ex:
             return {
                 'token': '',
@@ -385,6 +382,37 @@ def auth_magic_verify(request):
                 'error_message': ex.message,
                 'magic_link_enabled': auth_settings.magic_link_enabled,
             }
+
+        # The token is claimed now. If the session cannot be created, it stays claimed,
+        # so the user needs a replacement link.
+        try:
+            raw_session_token, _ = create_session(
+                user=user,
+                settings=auth_settings,
+                ip_address=get_client_ip(request, trusted_proxies=auth_settings.trusted_proxies),
+                user_agent=request.headers.get('User-Agent'),
+            )
+        except Exception:
+            log.exception('Creating session after magic-link sign-in failed')
+            return {
+                'token': '',
+                'email': '',
+                'valid': False,
+                'error': True,
+                'error_code': 'session-failed',
+                'error_message': 'Sign-in could not be completed. Please request a new sign-in link.',
+                'magic_link_enabled': auth_settings.magic_link_enabled,
+            }
+
+        # Record the login only after the session exists.
+        record_login(user)
+
+        response = HTTPFound(location=redirect_url)
+        set_session_cookie(response, raw_session_token, auth_settings, request=request)
+        # The nginx-auth cookie takes precedence over the session cookie. Expire it, otherwise
+        # a previous login of another account would stay in effect.
+        response.delete_cookie(name=LEGACY_AUTH_COOKIE_NAME, path='/')
+        return response
 
     # GET: read-only inspection (does not consume the token).
     raw_token = request.params.get('token', '').strip()

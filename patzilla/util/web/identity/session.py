@@ -99,20 +99,34 @@ def authenticate_session(
 
     now = utcnow()
     remaining = ensure_utc_naive(session.expires_at) - now
+    if remaining.total_seconds() <= 0:
+        return None, None, False
+
     renewed = False
+
+    # Writes are conditional on the stored session still being active. Otherwise a session revoked or
+    # expired after the lookup would be written back (or resurrected) by this request.
+    active_filter = dict(session_hash=session.session_hash, revoked_at=None, expires_at__gt=now)
 
     if (
         settings.session_renewal_threshold_seconds > 0
         and remaining.total_seconds() <= settings.session_renewal_threshold_seconds
     ):
-        session.expires_at = now + datetime.timedelta(seconds=settings.session_ttl_seconds)
+        new_expires_at = now + datetime.timedelta(seconds=settings.session_ttl_seconds)
+        updated = UserSession.objects(**active_filter).update(  # ty: ignore[unresolved-attribute]
+            set__expires_at=new_expires_at, set__last_seen_at=now)
+        if not updated:
+            return None, None, False
+        session.expires_at = new_expires_at
         session.last_seen_at = now
-        session.save()
         renewed = True
     elif session.last_seen_at is None or (now - ensure_utc_naive(session.last_seen_at)).total_seconds() >= 300:
         # Throttle `last_seen_at` writes to avoid a DB write on every static/API request.
+        updated = UserSession.objects(**active_filter).update(  # ty: ignore[unresolved-attribute]
+            set__last_seen_at=now)
+        if not updated:
+            return None, None, False
         session.last_seen_at = now
-        session.save()
 
     return user, session, renewed
 

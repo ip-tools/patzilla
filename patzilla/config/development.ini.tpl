@@ -145,9 +145,11 @@ log_magic_link_in_dev                = true
 
 [smtp]
 # smtp host information
+# Port: smtp submission port, default: 25
+# TLS: use TLS, default: true
 hostname = {smtp_hostname}
-port     = 587              ; smtp submission port, default: 25
-tls      = true             ; use TLS, default: true
+port     = 587
+tls      = true
 username = {smtp_username}
 password = {smtp_password}
 

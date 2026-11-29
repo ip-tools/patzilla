@@ -87,6 +87,10 @@ class UserDisabledError(MagicLinkError):
     code = "login-disabled"
 
 
+class AmbiguousAccountError(MagicLinkError):
+    code = "ambiguous-account"
+
+
 # ------------------------------------------
 #   Data structures
 # ------------------------------------------
@@ -127,7 +131,11 @@ def sanitize_redirect_url(came_from: Optional[str], default: str = "/") -> str:
     if not candidate or any(ch in candidate for ch in ("\r", "\n", "\x00")):
         return default
 
-    parsed = urlsplit(candidate)
+    try:
+        parsed = urlsplit(candidate)
+    except ValueError:
+        # Malformed authority, e.g. unbalanced brackets.
+        return default
     if parsed.scheme or parsed.netloc:
         return default
 
@@ -157,16 +165,55 @@ def resolve_base_url(request: Any, settings: AuthSettings) -> str:
                          code="base-url-not-configured")
 
 
+def _origin_of(url: str) -> Optional[tuple[str, str]]:
+    """Return `(scheme, netloc)` of an absolute URL, `None` for relative or malformed values."""
+    try:
+        parts = urlsplit(url)
+    except ValueError:
+        return None
+    if not parts.scheme or not parts.netloc:
+        return None
+    return parts.scheme.lower(), parts.netloc.lower()
+
+
+def to_local_path(came_from: Any, request: Any, settings: AuthSettings) -> Any:
+    """
+    Convert an absolute `came_from` URL pointing to this site (e.g. from a `Referer`) into a local path.
+    Other values are returned unchanged and validated by `sanitize_redirect_url`.
+    """
+    if not came_from or not isinstance(came_from, str):
+        return came_from
+
+    candidate = came_from.strip()
+    origin = _origin_of(candidate)
+    if origin is None:
+        return came_from
+
+    own_origins = {
+        item for item in (
+            _origin_of(settings.public_base_url),
+            _origin_of(str(getattr(request, "application_url", "") or "")),
+        ) if item is not None
+    }
+    if origin not in own_origins:
+        return came_from
+
+    parts = urlsplit(candidate)
+    path = parts.path or "/"
+    return f"{path}?{parts.query}" if parts.query else path
+
+
 def get_client_ip(request: Any, trusted_proxies: tuple[str, ...] = ()) -> Optional[str]:
     """
     Extract the client IP address from a Pyramid request.
 
-    `X-Forwarded-For` is only honored when the connecting peer is a trusted proxy.
-    Then the client is the right-most address that is not a trusted proxy itself.
+    The transport peer (`remote_addr`) decides whether `X-Forwarded-For` is honored. It is only
+    honored when the peer is a trusted proxy, then the client is the right-most address that is not
+    a trusted proxy itself. Note that `client_addr` can already reflect `X-Forwarded-For`, so it is not used.
     """
     if request is None:
         return None
-    peer = getattr(request, "client_addr", None) or getattr(request, "remote_addr", None)
+    peer = getattr(request, "remote_addr", None)
     forwarded = getattr(request, "headers", {}).get("X-Forwarded-For")
     if forwarded and peer in trusted_proxies:
         hops = [hop.strip() for hop in forwarded.split(",") if hop.strip()]
@@ -189,10 +236,9 @@ def is_same_site_request(request: Any, settings: AuthSettings) -> bool:
 
     origin = headers.get("Origin")
     if origin is not None:
-        expected = settings.public_base_url or str(getattr(request, "application_url", ""))
-        actual_parts, expected_parts = urlsplit(origin.strip()), urlsplit(expected)
-        if not actual_parts.netloc or (actual_parts.scheme, actual_parts.netloc.lower()) != (
-                expected_parts.scheme, expected_parts.netloc.lower()):
+        expected = settings.public_base_url or str(getattr(request, "application_url", "") or "")
+        actual, expected_origin = _origin_of(origin.strip()), _origin_of(expected)
+        if actual is None or actual != expected_origin:
             return False
 
     return True
@@ -205,27 +251,36 @@ def is_rate_limited(
     email: str,
     settings: AuthSettings,
     request_ip: Optional[str] = None,
+    reserved: bool = False,
 ) -> bool:
     """
     Check whether magic-link requests for `email` (or `request_ip`) exceed configured limits.
+
+    With `reserved=True`, the record of the current request is already stored and included in the
+    counts. Then the limit is exceeded only above the threshold. Inserting first and counting afterwards
+    keeps concurrent requests from passing the check together.
     """
     window_start = utcnow() - datetime.timedelta(seconds=settings.magic_link_rate_limit_window_seconds)
 
+    def exceeded(count: int, limit: int) -> bool:
+        return count > limit if reserved else count >= limit
+
+    email_limit = settings.magic_link_rate_limit_count
     email_count = MagicLinkToken.objects(  # ty: ignore[unresolved-attribute]
         email=email,
         created_at__gte=window_start,
     ).count()
-    if email_count >= settings.magic_link_rate_limit_count:
+    if exceeded(email_count, email_limit):
         return True
 
     if request_ip:
         # Allow a higher threshold per IP to avoid blocking shared office NATs.
-        ip_limit = settings.magic_link_rate_limit_count * 3
+        ip_limit = email_limit * 3
         ip_count = MagicLinkToken.objects(  # ty: ignore[unresolved-attribute]
             request_ip=request_ip,
             created_at__gte=window_start,
         ).count()
-        if ip_count >= ip_limit:
+        if exceeded(ip_count, ip_limit):
             return True
 
     return False
@@ -351,21 +406,39 @@ def request_magic_link(
         request_ip=request_ip,
         user_agent=user_agent[:512] if user_agent else None,
     )
+    # Reserve quota before delivery: store the record, then count it. Concurrent requests see each other's
+    # records, so no more than the configured number of links is admitted per window.
     token_doc.save()
+    if is_rate_limited(normalized_email, settings=settings, request_ip=request_ip, reserved=True):
+        token_doc.delete()
+        raise RateLimitExceededError(
+            "Too many sign-in links requested. Please wait a few minutes and try again."
+        )
 
     verify_url = build_verify_url(raw_token, base_url=base_url)
     ttl_minutes = max(1, round(settings.magic_link_ttl_seconds / 60))
 
     sender = send_mail_fn or send_magic_link_email
-    delivered = sender(
-        email=normalized_email,
-        verify_url=verify_url,
-        ttl_minutes=ttl_minutes,
-        request=request,
-        settings=settings,
-    )
+    try:
+        delivered = sender(
+            email=normalized_email,
+            verify_url=verify_url,
+            ttl_minutes=ttl_minutes,
+            request=request,
+            settings=settings,
+        )
+    except MagicLinkError:
+        raise
+    except Exception as ex:
+        # The record stays: delivery may have succeeded despite the error.
+        log.exception("Sending magic link failed: %s", ex)
+        raise MagicLinkError("Sign-in link could not be sent. Please try again later.",
+                             code="email-delivery-failed")
 
-    existing_user = find_user_by_email(normalized_email)
+    try:
+        existing_user = find_unique_user_by_email(normalized_email)
+    except AmbiguousAccountError:
+        existing_user = None
     if existing_user is not None:
         UserHistory(userid=existing_user.userid, action="magic-link-requested").save()
 
@@ -384,6 +457,27 @@ def find_user_by_email(email: str) -> Optional[User]:
     return User.objects(  # ty: ignore[unresolved-attribute]
         Q(email__iexact=email) | Q(username__iexact=email)
     ).first()
+
+
+def find_unique_user_by_email(email: str) -> Optional[User]:
+    """
+    Resolve a mailbox to exactly one account. A legacy username can equal the mailbox of another account,
+    so conflicting matches are rejected instead of signing in whichever account is found first.
+    """
+    query = User.objects(  # ty: ignore[unresolved-attribute]
+        Q(email__iexact=email) | Q(username__iexact=email)
+    )
+    count = query.count()
+    if count > 1:
+        raise AmbiguousAccountError("Sign-in is not possible for this email address, please contact support.")
+    return query.first()
+
+
+def record_login(user: User) -> None:
+    """
+    Record a successful magic-link sign-in. Call this only after the session has been created.
+    """
+    UserHistory(userid=user.userid, action="magic-link-login").save()
 
 
 def inspect_magic_link_token(raw_token: Optional[str]) -> MagicLinkToken:
@@ -443,7 +537,7 @@ def consume_magic_link(
         raise ExpiredTokenError("This sign-in link has expired. Please request a new one.")
 
     email = normalize_email(token_doc.email)
-    user = find_user_by_email(email)
+    user = find_unique_user_by_email(email)
 
     if user is not None:
         if not user.is_active:
@@ -475,12 +569,14 @@ def consume_magic_link(
             user.save()
         except NotUniqueError:
             # Handle rare concurrent creation for the same email gracefully.
-            user = find_user_by_email(email)
+            user = find_unique_user_by_email(email)
             if user is None:
                 raise
+            # The account may have been disabled by a concurrent writer.
+            if not user.is_active:
+                raise UserDisabledError("Your account is disabled. Please contact support.")
         else:
             UserHistory(userid=user.userid, action="user-created").save()
 
-    UserHistory(userid=user.userid, action="magic-link-login").save()
     redirect_url = sanitize_redirect_url(token_doc.came_from)
     return user, redirect_url

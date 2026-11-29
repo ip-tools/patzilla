@@ -9,8 +9,10 @@ from patzilla.util.web.identity.magic_link import (
     MagicLinkError,
     RateLimitExceededError,
     get_client_ip,
+    record_login,
     request_magic_link,
     resolve_base_url,
+    to_local_path,
 )
 from patzilla.util.web.identity.session import (
     authenticate_session,
@@ -48,11 +50,14 @@ def attach_user(event):
     raw_session_token = request.cookies.get(auth_settings.session_cookie_name)
 
     if raw_session_token:
+        transient_error = False
         try:
             user, session, renewed = authenticate_session(raw_session_token, auth_settings)
         except Exception:
+            # Operational error (e.g. database unavailable): the session may still be valid.
             log.exception("Failed to authenticate session cookie")
             user, session, renewed = None, None, False
+            transient_error = True
 
         if user is not None and session is not None:
             request.user = user
@@ -67,14 +72,15 @@ def attach_user(event):
                 request.add_response_callback(_renew_cookie)
             return
 
-        # Clear invalid / expired / revoked session cookie.
-        def _clear_cookie(req, response):
-            # Do not clear a session cookie that the view has set already, e.g. on login.
-            if response_sets_session_cookie(response, auth_settings):
-                return
-            clear_session_cookie(response, auth_settings, request=req)
+        # Clear invalid / expired / revoked session cookie. Keep it on operational errors.
+        if not transient_error:
+            def _clear_cookie(req, response):
+                # Do not clear a session cookie that the view has set already, e.g. on login.
+                if response_sets_session_cookie(response, auth_settings):
+                    return
+                clear_session_cookie(response, auth_settings, request=req)
 
-        request.add_response_callback(_clear_cookie)
+            request.add_response_callback(_clear_cookie)
 
     userid = request.headers.get('X-User-Id')
     if userid:
@@ -150,7 +156,7 @@ def identity_auth_handler(request):
     if user is not None:
 
         # check password
-        if user.check_password(password):
+        if user.check_password(password) and user.is_active:
             UserHistory(userid=user.userid, action='login').save()
             response = {
                 'userid': user.userid,
@@ -196,7 +202,14 @@ def identity_magic_link_handler(request):
     auth_settings = AuthSettings.from_registry(request.registry)
     payload = _extract_request_payload(request)
     email = payload.get("email")
-    came_from = payload.get("came_from")
+    came_from = to_local_path(payload.get("came_from"), request, auth_settings)
+
+    # Check whether the feature is enabled before resolving the public base URL.
+    if not auth_settings.magic_link_enabled:
+        request.errors.status = 403
+        request.errors.add("identity subsystem", MagicLinkDisabledError.code,
+                           "Magic-link authentication is currently disabled.")
+        return
 
     try:
         request_magic_link(
@@ -238,7 +251,8 @@ def identity_session_handler(request):
     Also used by `nginx-auth` to validate native Pyramid session cookies.
     """
     user = getattr(request, "user", None)
-    if user is not None and user.is_authenticated and user.is_active:
+    auth_session = getattr(request, "auth_session", None)
+    if auth_session is not None and user is not None and user.is_authenticated and user.is_active:
         return {
             "authenticated": True,
             "user": user.to_public_dict(),
@@ -258,11 +272,16 @@ def identity_logout_handler(request):
     raw_token = request.cookies.get(auth_settings.session_cookie_name)
     user = getattr(request, "user", None)
 
+    # A failing revocation aborts the logout, the cookie stays until the session is actually revoked.
     if raw_token:
         revoke_session(raw_token)
 
+    # The audit record must not prevent the browser from dropping the cookie.
     if user is not None and user.is_authenticated:
-        UserHistory(userid=user.userid, action="logout").save()
+        try:
+            UserHistory(userid=user.userid, action="logout").save()
+        except Exception:
+            log.exception("Failed to record logout in user history")
 
     clear_session_cookie(request.response, auth_settings, request=request)
     return {"status": "ok"}

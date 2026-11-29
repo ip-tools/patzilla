@@ -56,6 +56,20 @@ class AuthSettings:
         if samesite not in {"Strict", "Lax", "None"}:
             samesite = "Lax"
 
+        secure = asbool(raw.get("session_cookie_secure", False))
+        if samesite == "None" and not secure:
+            # Browsers discard SameSite=None cookies without the Secure attribute.
+            raise ValueError("session_cookie_samesite=None requires session_cookie_secure=true")
+
+        session_ttl_seconds = max(60, int(raw.get("session_ttl_seconds", DEFAULT_SESSION_TTL_SECONDS)))
+        if "session_renewal_threshold_seconds" in raw:
+            renewal_threshold = max(0, int(raw["session_renewal_threshold_seconds"]))
+            if renewal_threshold > session_ttl_seconds:
+                raise ValueError("session_renewal_threshold_seconds must not exceed session_ttl_seconds")
+        else:
+            # Derive the default from the effective lifetime, otherwise every request would renew a fresh session.
+            renewal_threshold = min(DEFAULT_SESSION_RENEWAL_THRESHOLD_SECONDS, session_ttl_seconds // 2)
+
         return cls(
             magic_link_enabled=asbool(raw.get("magic_link_enabled", True)),
             magic_link_allow_signup=asbool(raw.get("magic_link_allow_signup", True)),
@@ -76,21 +90,11 @@ class AuthSettings:
             ),
             magic_link_default_tags=default_tags,
             magic_link_default_modules=default_modules,
-            session_ttl_seconds=max(
-                60, int(raw.get("session_ttl_seconds", DEFAULT_SESSION_TTL_SECONDS))
-            ),
-            session_renewal_threshold_seconds=max(
-                0,
-                int(
-                    raw.get(
-                        "session_renewal_threshold_seconds",
-                        DEFAULT_SESSION_RENEWAL_THRESHOLD_SECONDS,
-                    )
-                ),
-            ),
+            session_ttl_seconds=session_ttl_seconds,
+            session_renewal_threshold_seconds=renewal_threshold,
             session_cookie_name=str(raw.get("session_cookie_name", "patzilla_session")).strip()
             or "patzilla_session",
-            session_cookie_secure=asbool(raw.get("session_cookie_secure", False)),
+            session_cookie_secure=secure,
             session_cookie_samesite=samesite,
             public_base_url=str(raw.get("public_base_url", "")).strip().rstrip("/"),
             trusted_proxies=tuple(read_list(raw.get("trusted_proxies", ""))),

@@ -15,6 +15,7 @@ from urllib.parse import parse_qs, urlsplit
 
 import pytest
 from pyramid.httpexceptions import HTTPFound
+from pyramid.registry import Registry
 from pyramid.testing import DummyRequest
 from webob import Response
 
@@ -26,6 +27,7 @@ from patzilla.util.web.identity.magic_link import (
     InvalidEmailError,
     InvalidTokenError,
     MagicLinkDisabledError,
+    AmbiguousAccountError,
     MagicLinkError,
     RateLimitExceededError,
     SignupDisabledError,
@@ -37,6 +39,7 @@ from patzilla.util.web.identity.magic_link import (
     inspect_magic_link_token,
     is_same_site_request,
     normalize_email,
+    to_local_path,
     request_magic_link,
     resolve_base_url,
     sanitize_redirect_url,
@@ -46,6 +49,7 @@ from patzilla.util.web.identity.service import (
     attach_user,
     identity_logout_handler,
     identity_magic_link_handler,
+    identity_auth_handler,
     identity_session_handler,
 )
 from patzilla.util.web.identity.session import (
@@ -182,26 +186,38 @@ def memory_db(monkeypatch):
     for cls, coll in mapping:
         orig_objects = cls.__dict__.get("objects")
         orig_save = cls.__dict__.get("save")
-        originals.append((cls, orig_objects, orig_save))
+        orig_delete = cls.__dict__.get("delete")
+        originals.append((cls, orig_objects, orig_save, orig_delete))
 
         def _make_save(collection):
             def _save(self, *args, **kwargs):
                 return collection.save(self)
             return _save
 
+        def _make_delete(collection):
+            def _delete(self, *args, **kwargs):
+                if self in collection.docs:
+                    collection.docs.remove(self)
+            return _delete
+
         setattr(cls, "objects", coll)
         setattr(cls, "save", _make_save(coll))
+        setattr(cls, "delete", _make_delete(coll))
 
     try:
         yield SimpleNamespace(**collections)
     finally:
-        for cls, orig_objects, orig_save in originals:
+        for cls, orig_objects, orig_save, orig_delete in originals:
             if orig_objects is not None:
                 setattr(cls, "objects", orig_objects)
             if orig_save is not None:
                 setattr(cls, "save", orig_save)
             elif "save" in cls.__dict__:
                 delattr(cls, "save")
+            if orig_delete is not None:
+                setattr(cls, "delete", orig_delete)
+            elif "delete" in cls.__dict__:
+                delattr(cls, "delete")
 
 
 # ------------------------------------------
@@ -340,7 +356,8 @@ def test_request_and_consume_magic_link_provisions_new_user(memory_db):
     assert user.is_active is True
     assert "self-registered" in user.tags
     assert len(memory_db.users.docs) == 1
-    assert [h.action for h in memory_db.history.docs] == ["user-created", "magic-link-login"]
+    # The login is recorded by the view, after the session exists, see `record_login`.
+    assert [h.action for h in memory_db.history.docs] == ["user-created"]
 
     # Replay must fail (single-use).
     with pytest.raises(ConsumedTokenError):
@@ -528,7 +545,10 @@ class _DummyErrors:
 def _make_request(**kwargs) -> Any:
     request: Any = DummyRequest(**kwargs)
     request.errors = _DummyErrors()
-    request.registry.application_settings = {
+    # Use a dedicated registry, so settings do not leak into the shared Pyramid registry.
+    registry: Any = Registry()
+    request.registry = registry
+    registry.application_settings = {
         "ip_navigator": {"development_mode": True},
         "auth": {
             "magic_link_enabled": True,
@@ -556,7 +576,6 @@ def test_resolve_base_url_never_trusts_host_header():
 def test_get_client_ip_honors_forwarded_for_only_from_trusted_proxies():
     def make(peer, forwarded=None):
         request = _make_request(headers={"X-Forwarded-For": forwarded} if forwarded else {})
-        request.client_addr = peer
         request.remote_addr = peer
         return request
 
@@ -607,7 +626,8 @@ def test_magic_link_record_is_kept_for_complete_rate_limit_window(memory_db):
         base_url="http://localhost:6543",
         send_mail_fn=lambda **kwargs: True,
     )
-    token = MagicLinkToken.objects(email="window@example.org").first()  # ty: ignore[unresolved-attribute]
+    token = memory_db.tokens.docs[0]
+    assert token.email == "window@example.org"
     assert token.purge_at is not None
     assert (token.purge_at - token.created_at).total_seconds() == pytest.approx(900)
 
@@ -674,9 +694,12 @@ def test_identity_api_and_verify_views_end_to_end(memory_db):
     resp_post = auth_magic_verify(req_post)
     assert isinstance(resp_post, HTTPFound)
     assert resp_post.location == "/navigator/?query=battery"
-    set_cookie_header = resp_post.headers.get("Set-Cookie", "")
+    set_cookie_header = " ".join(resp_post.headers.getall("Set-Cookie"))
     assert "patzilla_session=" in set_cookie_header
     assert "HttpOnly" in set_cookie_header
+    # The login is recorded after the session was created, and the nginx-auth cookie is expired.
+    assert [h.action for h in memory_db.history.docs][-1] == "magic-link-login"
+    assert any(h.startswith("Auth=") and "Max-Age=0" in h for h in resp_post.headers.getall("Set-Cookie"))
 
     # Extract session cookie value and verify /api/identity/session.
     cookie_val = set_cookie_header.split("patzilla_session=", 1)[1].split(";", 1)[0]
@@ -713,3 +736,80 @@ def test_identity_api_and_verify_views_end_to_end(memory_db):
     ctx_login = login_page(req_login)
     assert ctx_login["magic_link_enabled"] is True
     assert ctx_login["came_from"] == ""
+
+
+def test_password_sign_in_rejects_inactive_account(memory_db):
+    user = User(username="suspended@example.org", email="suspended@example.org", status="suspended",
+                password=User.crypt500("secret-password"))
+    user.save()
+
+    request = _make_request(content_type="application/json",
+                            json_body={"username": "suspended@example.org", "password": "secret-password"})
+    assert identity_auth_handler(request) is None
+    assert request.errors.items[0][1] == "authentication-failed"
+
+
+def test_ambiguous_mailbox_is_not_signed_in(memory_db):
+    # A legacy username equal to the mailbox of another account.
+    User(username="shared@example.org", email="other@example.org", fullname="Legacy").save()
+    User(username="owner@example.org", email="shared@example.org", fullname="Owner").save()
+
+    captured = {}
+    res = request_magic_link(
+        email="shared@example.org",
+        settings=AuthSettings(),
+        base_url="http://localhost:6543",
+        send_mail_fn=lambda **kw: captured.update(kw) or True,
+    )
+    raw_token = parse_qs(urlsplit(res.verify_url).query)["token"][0]
+
+    with pytest.raises(AmbiguousAccountError):
+        consume_magic_link(raw_token, AuthSettings())
+
+
+def test_rejected_reservation_is_removed_again(memory_db):
+    settings = AuthSettings(magic_link_rate_limit_count=2, magic_link_rate_limit_window_seconds=900)
+    for _ in range(2):
+        request_magic_link(email="quota@example.org", settings=settings, base_url="http://localhost:6543",
+                           send_mail_fn=lambda **kwargs: True)
+
+    with pytest.raises(RateLimitExceededError):
+        request_magic_link(email="quota@example.org", settings=settings, base_url="http://localhost:6543",
+                           send_mail_fn=lambda **kwargs: True)
+
+    # Only the admitted links are stored.
+    assert len(memory_db.tokens.docs) == 2
+
+
+def test_delivery_failure_is_reported_as_magic_link_error(memory_db):
+    def failing_sender(**kwargs):
+        raise RuntimeError("connection refused")
+
+    with pytest.raises(MagicLinkError) as excinfo:
+        request_magic_link(email="smtp@example.org", settings=AuthSettings(),
+                           base_url="http://localhost:6543", send_mail_fn=failing_sender)
+    assert excinfo.value.code == "email-delivery-failed"
+
+
+def test_session_cookie_settings_are_validated():
+    with pytest.raises(ValueError):
+        AuthSettings.from_mapping({"session_cookie_samesite": "None", "session_cookie_secure": "false"})
+    assert AuthSettings.from_mapping({"session_cookie_samesite": "None", "session_cookie_secure": "true"}).session_cookie_samesite == "None"
+
+    # Renewal threshold derived from a short lifetime, and inconsistent pairs are rejected.
+    assert AuthSettings.from_mapping({"session_ttl_seconds": "3600"}).session_renewal_threshold_seconds == 1800
+    with pytest.raises(ValueError):
+        AuthSettings.from_mapping({"session_ttl_seconds": "3600", "session_renewal_threshold_seconds": "7200"})
+
+
+def test_to_local_path_converts_same_origin_urls_only():
+    settings = AuthSettings(public_base_url="https://patzilla.example.org")
+    request = _make_request()
+    request.application_url = "https://patzilla.example.org"
+
+    assert to_local_path("https://patzilla.example.org/navigator/?query=battery", request, settings) == \
+        "/navigator/?query=battery"
+    assert to_local_path("/navigator/", request, settings) == "/navigator/"
+    foreign = "https://evil.example/navigator/"
+    assert to_local_path(foreign, request, settings) == foreign
+    assert sanitize_redirect_url(to_local_path("http://[::1", request, settings)) == "/"
