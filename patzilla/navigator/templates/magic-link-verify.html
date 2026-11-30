@@ -13,6 +13,11 @@
     }
 </style>
 
+<script type="application/javascript">
+    var login_settings = {
+    };
+</script>
+
 <!-- Application bundle -->
 % if h.development_mode():
 <script type="text/javascript" src="/static/assets/commons.bundle.js"></script>
@@ -26,6 +31,7 @@
 % if 'ui.stylesheet' in theme:
 <link rel="stylesheet" href="${ theme['ui.stylesheet'] }">
 % endif
+
 
 <div class="login-modal container d-flex align-center-middle">
 
