@@ -241,7 +241,8 @@ def identity_magic_link_handler(request):
 
     return {
         "status": "ok",
-        "message": "If the email address is valid, a sign-in link has been sent.",
+        "message": "If the email address is valid, a sign-in link has been sent. "
+                   "Please check your mailbox.",
     }
 
 

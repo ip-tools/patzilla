@@ -59,8 +59,7 @@ $(function() {
         })
         .then(function(result) {
             if (result.ok) {
-                var message = (result.data && result.data.message)
-                    || 'If the email address is valid, a sign-in link has been sent.';
+                var message = (result.data && result.data.message);
                 $feedback.removeClass('d-none').addClass('alert-success').text(message);
             } else {
                 var errMsg = 'Could not send sign-in link. Please try again.';
