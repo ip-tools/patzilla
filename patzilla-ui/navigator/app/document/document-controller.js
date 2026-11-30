@@ -209,7 +209,7 @@ const DocumentDetailsController = MarionetteController.extend({
 
                     // Setup more button event handlers.
                     var family_chooser = $(container).find('.family-chooser');
-                    family_chooser.find('button[data-toggle="tab"]').on('show.bs.tab', function (e) {
+                    family_chooser.find('button[data-toggle="tab"]').off('show.bs.tab.familyChooser').on('show.bs.tab.familyChooser', function (e) {
                         var view_type = $(this).data('view-type');
                         if (view_type == 'citations') {
                             var module_name = 'family-citations';
