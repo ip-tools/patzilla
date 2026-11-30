@@ -182,7 +182,7 @@ const DocumentDetailsController = MarionetteController.extend({
         //   toggle detail view (description, claims)
         // --------------------------------------------
         // TODO: refactor to ops.js
-        $('.document-details-chooser > button[data-toggle="tab"]').on('show', function (e) {
+        $('.document-details-chooser > button[data-toggle="tab"]').on('show.bs.tab', function (e) {
 
             //log('ONSHOW ONSHOW: .document-details-chooser');
 
@@ -209,7 +209,7 @@ const DocumentDetailsController = MarionetteController.extend({
 
                     // Setup more button event handlers.
                     var family_chooser = $(container).find('.family-chooser');
-                    family_chooser.find('button[data-toggle="tab"]').on('show', function (e) {
+                    family_chooser.find('button[data-toggle="tab"]').on('show.bs.tab', function (e) {
                         var view_type = $(this).data('view-type');
                         if (view_type == 'citations') {
                             var module_name = 'family-citations';

@@ -32,7 +32,7 @@ export const MetadataView = View.extend({
         log('MetadataView::setup_ui');
 
         // Display results either from OPS or from upstream
-        $('.content-chooser > button[data-toggle="tab"]').on('show', function (e) {
+        $('.content-chooser > button[data-toggle="tab"]').on('show.bs.tab', function (e) {
             // e.target // activated tab
             // e.relatedTarget // previous tab
 
