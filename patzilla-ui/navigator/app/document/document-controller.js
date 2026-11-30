@@ -468,11 +468,8 @@ const DocumentDetailsController = MarionetteController.extend({
 
             // indicate family acquistion failed
             const FamilyFailedView = View.extend({
-                //template: () => '<div></div>',
                 tagName: () => 'div',
-                onRender : function (){
-                    $(this.el).append('No family information available.');
-                }
+                template: () => 'No family information available.',
             });
             family_region.show(new FamilyFailedView());
         });
