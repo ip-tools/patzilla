@@ -882,3 +882,38 @@ def test_magic_link_is_disabled_without_public_base_url():
 def test_non_object_json_body_yields_empty_payload():
     request = _make_request(content_type="application/json", json_body=[], params={"email": "a@example.org"})
     assert _extract_request_payload(request) == {}
+
+
+def test_expired_tokens_still_count_toward_rate_limit(memory_db, monkeypatch):
+    clock = [datetime.datetime(2026, 1, 1)]
+    monkeypatch.setattr(
+        "patzilla.util.web.identity.magic_link.utcnow",
+        lambda: clock[0],
+    )
+    settings = _enabled(
+        magic_link_ttl_seconds=60,
+        magic_link_rate_limit_count=5,
+        magic_link_rate_limit_window_seconds=900,
+        log_magic_link_in_dev=True,
+    )
+
+    def request_link():
+        return request_magic_link(
+            email="test@example.org",
+            settings=settings,
+            base_url="http://localhost:6543",
+            send_mail_fn=lambda **kwargs: True,
+        )
+
+    results = [request_link() for _ in range(5)]
+    clock[0] += datetime.timedelta(seconds=61)
+
+    raw_token = parse_qs(urlsplit(results[0].verify_url).query)["token"][0]
+    with pytest.raises(ExpiredTokenError):
+        inspect_magic_link_token(raw_token)
+
+    with pytest.raises(RateLimitExceededError):
+        request_link()
+
+    clock[0] += datetime.timedelta(seconds=840)
+    request_link()  # The rate-limit window has ended.
