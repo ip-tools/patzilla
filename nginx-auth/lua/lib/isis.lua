@@ -231,6 +231,24 @@ function verify_session_cookie()
 
 end
 
+function set_password_login_cookies(user)
+    -- This sets the [REDACTED] cookie.
+    isis.set_cookie(user)
+    local auth_cookie = ngx.header["Set-Cookie"]
+
+    -- Match the native cookie's host-only scope and Path=/.
+    local name = config.auth.session_cookie_name
+    local expired_session = name ..
+        "=; Path=/; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT"
+
+    -- Browsers require Secure when deleting cookies with these prefixes.
+    if name:sub(1, 9) == "__Secure-" or name:sub(1, 7) == "__Host-" then
+        expired_session = expired_session .. "; Secure"
+    end
+
+    ngx.header["Set-Cookie"] = {auth_cookie, expired_session}
+end
+
 return {
     authenticate_user=authenticate_user,
     encode_token=encode_token,
@@ -240,4 +258,5 @@ return {
     verify_cookie=verify_cookie,
     verify_session_cookie=verify_session_cookie,
     decode_referer=decode_referer,
+    set_password_login_cookies=set_password_login_cookies,
 }
