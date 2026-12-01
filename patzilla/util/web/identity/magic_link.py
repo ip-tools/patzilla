@@ -173,15 +173,20 @@ def resolve_base_url(request: Any, settings: AuthSettings) -> str:
     return settings.public_base_url
 
 
-def _origin_of(url: str) -> Optional[tuple[str, str]]:
-    """Return `(scheme, netloc)` of an absolute URL, `None` for relative or malformed values."""
+def _origin_of(url: str) -> Optional[tuple[str, str, Optional[int]]]:
+    """Return the scheme, hostname, and effective port of an absolute URL."""
     try:
         parts = urlsplit(url)
+        port = parts.port
     except ValueError:
         return None
-    if not parts.scheme or not parts.netloc:
+    hostname = parts.hostname
+    if not parts.scheme or not hostname or parts.username is not None:
         return None
-    return parts.scheme.lower(), parts.netloc.lower()
+    scheme = parts.scheme.lower()
+    if port is None:
+        port = {"http": 80, "https": 443}.get(scheme)
+    return scheme, hostname.lower(), port
 
 
 def to_local_path(came_from: Any, request: Any, settings: AuthSettings) -> Any:
@@ -596,7 +601,10 @@ def consume_magic_link(
             if not user.is_active:
                 raise UserDisabledError("Your account is disabled. Please contact support.")
         else:
-            UserHistory(userid=user.userid, action="user-created").save()
+            try:
+                UserHistory(userid=user.userid, action="user-created").save()
+            except Exception:
+                log.exception("Failed to record magic-link signup in user history")
 
     redirect_url = sanitize_redirect_url(token_doc.came_from)
     return user, redirect_url

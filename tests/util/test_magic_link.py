@@ -618,6 +618,20 @@ def test_is_same_site_request_rejects_cross_site_posts():
         _make_request(headers={"Origin": "https://patzilla.example.org"}), settings) is True
 
 
+@pytest.mark.parametrize(("base_url", "origin", "same_site"), [
+    ("https://patzilla.example.org:443", "https://PATZILLA.example.org", True),
+    ("http://patzilla.example.org", "http://patzilla.example.org:80", True),
+    ("https://patzilla.example.org", "https://patzilla.example.org:8443", False),
+    ("https://patzilla.example.org:8443", "https://patzilla.example.org:8443", True),
+    ("https://patzilla.example.org", "http://patzilla.example.org:443", False),
+    ("https://patzilla.example.org", "https://patzilla.example.org:invalid", False),
+    ("https://patzilla.example.org", "https://user@patzilla.example.org", False),
+])
+def test_is_same_site_request_compares_effective_origins(base_url, origin, same_site):
+    request = _make_request(headers={"Origin": origin})
+    assert is_same_site_request(request, AuthSettings(public_base_url=base_url)) is same_site
+
+
 def test_development_mode_flag_is_parsed_as_boolean():
     request = _make_request()
     request.registry.application_settings["ip_navigator"] = {"development_mode": "false"}
@@ -774,6 +788,32 @@ def _request_and_extract_token(email: str) -> str:
         send_mail_fn=lambda **kw: True,
     )
     return parse_qs(urlsplit(res.verify_url).query)["token"][0]
+
+
+def test_magic_link_signup_creates_session_when_creation_audit_fails(memory_db, monkeypatch, caplog):
+    save_history = memory_db.history.save
+
+    def save(doc):
+        if doc.action == "user-created":
+            raise RuntimeError("Audit write failed")
+        return save_history(doc)
+
+    monkeypatch.setattr(memory_db.history, "save", save)
+    token = _request_and_extract_token("signup@example.org")
+    request = _make_request(post={"token": token})
+    request.method = "POST"
+
+    response = auth_magic_verify(request)
+
+    assert isinstance(response, HTTPFound)
+    assert response_sets_session_cookie(response, _enabled())
+    user, = memory_db.users.docs
+    session, = memory_db.sessions.docs
+    assert session.userid == user.userid
+    assert user.email == "signup@example.org"
+    with pytest.raises(ConsumedTokenError):
+        inspect_magic_link_token(token)
+    assert "Failed to record magic-link signup in user history" in caplog.text
 
 
 def test_legacy_username_does_not_override_explicit_email(memory_db):
