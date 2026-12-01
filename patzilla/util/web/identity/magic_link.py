@@ -167,7 +167,14 @@ def resolve_base_url(request: Any, settings: AuthSettings) -> str:
         parts = urlsplit(settings.public_base_url)
     except ValueError:
         parts = None
-    if parts is None or parts.scheme.lower() not in ("http", "https") or not parts.netloc:
+    # Reject even empty query and fragment components, which urlsplit reports as empty strings.
+    if (
+        parts is None
+        or parts.scheme.lower() not in ("http", "https")
+        or not parts.netloc
+        or "?" in settings.public_base_url
+        or "#" in settings.public_base_url
+    ):
         raise MagicLinkError("Sign-in links cannot be sent, the public base URL is invalid.",
                              code="base-url-invalid")
     return settings.public_base_url

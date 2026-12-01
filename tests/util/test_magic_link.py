@@ -897,14 +897,23 @@ def test_to_local_path_converts_same_origin_urls_only():
     assert sanitize_redirect_url(to_local_path("http://[::1", request, settings)) == "/"
 
 
-def test_base_url_must_be_absolute_http_url():
+@pytest.mark.parametrize("base_url", [
+    "patzilla.example.org",
+    "https://example.org/patzilla?lang=en",
+    "https://example.org/patzilla#signin",
+    "https://example.org/patzilla?",
+    "https://example.org/patzilla#",
+])
+def test_base_url_rejects_invalid_urls(base_url):
     request = _make_request()
     with pytest.raises(MagicLinkError) as excinfo:
-        resolve_base_url(request, _enabled(public_base_url="patzilla.example.org"))
+        resolve_base_url(request, _enabled(public_base_url=base_url))
     assert excinfo.value.code == "base-url-invalid"
-    # A path prefix is valid.
-    assert resolve_base_url(request, _enabled(public_base_url="https://example.org/patzilla")) == \
-        "https://example.org/patzilla"
+
+
+def test_verify_url_keeps_public_base_url_path_prefix():
+    base_url = resolve_base_url(_make_request(), _enabled(public_base_url="https://example.org/patzilla/"))
+    assert build_verify_url("dev-token", base_url) == "https://example.org/patzilla/auth/magic/verify?token=dev-token"
 
 
 def test_renewal_threshold_must_be_below_lifetime():
