@@ -8,6 +8,7 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass
 from typing import Any, Mapping, Optional
+from urllib.parse import urlsplit
 
 from patzilla.util.config import asbool, read_list
 
@@ -19,6 +20,24 @@ DEFAULT_MAGIC_LINK_RATE_LIMIT_COUNT = 5
 DEFAULT_MAGIC_LINK_RATE_LIMIT_WINDOW_SECONDS = 180  # 3 minutes
 DEFAULT_SESSION_TTL_SECONDS = 14 * 24 * 60 * 60  # 14 days
 DEFAULT_SESSION_RENEWAL_THRESHOLD_SECONDS = 7 * 24 * 60 * 60  # 7 days
+
+
+def is_valid_public_base_url(url: str) -> bool:
+    """Check that emailed links can use this absolute HTTP(S) URL, with an optional path prefix."""
+    # Reject even empty query and fragment components, which urlsplit reports as empty strings.
+    if any(char in url for char in "?#\\") or any(char.isspace() or ord(char) < 32 for char in url):
+        return False
+    try:
+        parts = urlsplit(url)
+        port = parts.port
+        return (
+            parts.scheme in ("http", "https")
+            and bool(parts.hostname)
+            and parts.username is None
+            and (port is None or port > 0)
+        )
+    except ValueError:
+        return False
 
 
 @dataclass(frozen=True)
@@ -79,8 +98,8 @@ class AuthSettings:
 
         # Magic-link sign-in stays off until its public URL is configured, links cannot be sent otherwise.
         magic_link_enabled = asbool(raw.get("magic_link_enabled", False))
-        if magic_link_enabled and not public_base_url:
-            log.warning("[auth] magic_link_enabled requires public_base_url, magic-link sign-in stays disabled")
+        if magic_link_enabled and not is_valid_public_base_url(public_base_url):
+            log.warning("[auth] magic_link_enabled requires a valid public_base_url, magic-link sign-in stays disabled")
             magic_link_enabled = False
 
         return cls(

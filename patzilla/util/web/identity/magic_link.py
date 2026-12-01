@@ -25,7 +25,7 @@ from mongoengine.queryset.visitor import Q
 
 from patzilla.util.config import asbool
 from patzilla.util.email.message import EmailMessage
-from patzilla.util.web.identity.config import AuthSettings
+from patzilla.util.web.identity.config import AuthSettings, is_valid_public_base_url
 from patzilla.util.web.identity.session import generate_token, hash_token
 from patzilla.util.web.identity.store import MagicLinkToken, User, UserHistory, ensure_utc_naive, utcnow
 
@@ -162,19 +162,7 @@ def resolve_base_url(request: Any, settings: AuthSettings) -> str:
     if not settings.public_base_url:
         raise MagicLinkError("Sign-in links cannot be sent, the public base URL is not configured.",
                              code="base-url-not-configured")
-    # Emailed links need an absolute URL, e.g. `https://patzilla.example.org/app` (a path prefix is allowed).
-    try:
-        parts = urlsplit(settings.public_base_url)
-    except ValueError:
-        parts = None
-    # Reject even empty query and fragment components, which urlsplit reports as empty strings.
-    if (
-        parts is None
-        or parts.scheme.lower() not in ("http", "https")
-        or not parts.netloc
-        or "?" in settings.public_base_url
-        or "#" in settings.public_base_url
-    ):
+    if not is_valid_public_base_url(settings.public_base_url):
         raise MagicLinkError("Sign-in links cannot be sent, the public base URL is invalid.",
                              code="base-url-invalid")
     return settings.public_base_url

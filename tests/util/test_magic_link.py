@@ -899,6 +899,10 @@ def test_to_local_path_converts_same_origin_urls_only():
 
 @pytest.mark.parametrize("base_url", [
     "patzilla.example.org",
+    "https://:6543",
+    "https://example.org:invalid",
+    "https://user:password@example.org",
+    "https://exam ple.org",
     "https://example.org/patzilla?lang=en",
     "https://example.org/patzilla#signin",
     "https://example.org/patzilla?",
@@ -923,9 +927,23 @@ def test_renewal_threshold_must_be_below_lifetime():
                                       "session_renewal_threshold_seconds": "0"}).session_renewal_threshold_seconds == 0
 
 
-def test_magic_link_is_disabled_without_public_base_url():
-    settings = AuthSettings.from_mapping({"magic_link_enabled": "true"})
-    assert settings.magic_link_enabled is False
+@pytest.mark.parametrize("prefixed_settings", [False, True])
+@pytest.mark.parametrize("auth, expected", [
+    ({"public_base_url": "https://example.org"}, False),
+    ({"magic_link_enabled": "false", "public_base_url": "https://example.org"}, False),
+    ({"magic_link_enabled": "true"}, False),
+    ({"magic_link_enabled": "true", "public_base_url": "/patzilla"}, False),
+    ({"magic_link_enabled": "true", "public_base_url": "https://example.org/patzilla?"}, False),
+    ({"magic_link_enabled": "true", "public_base_url": " https://example.org/patzilla/ "}, True),
+])
+def test_login_only_advertises_configured_magic_link(prefixed_settings, auth, expected):
+    request = _make_request()
+    if prefixed_settings:
+        del request.registry.application_settings
+        request.registry.settings = {f"auth.{key}": value for key, value in auth.items()}
+    else:
+        request.registry.application_settings["auth"] = auth
+    assert login_page(request)["magic_link_enabled"] is expected
 
 
 def test_non_object_json_body_yields_empty_payload():
