@@ -233,7 +233,7 @@ end
 
 function set_password_login_cookies(user)
     -- This sets the [REDACTED] cookie.
-    isis.set_cookie(user)
+    set_cookie(user)
     local auth_cookie = ngx.header["Set-Cookie"]
 
     -- Match the native cookie's host-only scope and Path=/.
