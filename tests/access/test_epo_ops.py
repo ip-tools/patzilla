@@ -528,7 +528,7 @@ def test_family_members_invalid_number_failure(app_request):
 def test_family_members_not_found_failure(app_request):
     with pytest.raises(JSONError) as ex:
         ops_family_members("EP0000001A2")
-    assert_404_no_extended_family(
+    assert_404_entity_not_found(
         ex,
         location="ops-family",
         url="https://ops.epo.org/3.2/rest-services/family/publication/docdb/(EP).(0000001).(A2)?(EP).(0000001).(A2)",
@@ -551,7 +551,7 @@ def test_family_docdb_xml_not_found_failure(app_request):
             document_number="EP0000001A2",
             constituents="biblio",
         )
-    assert_404_no_extended_family(
+    assert_404_entity_not_found(
         ex,
         location="ops-family",
         url="https://ops.epo.org/3.2/rest-services/family/publication/docdb/(EP).(0000001).(A2)/biblio?(EP).(0000001).(A2)",
