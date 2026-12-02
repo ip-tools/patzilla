@@ -603,13 +603,25 @@ def consume_magic_link(
         try:
             user.save()
         except NotUniqueError:
+
             # Handle rare concurrent creation for the same email gracefully.
             user = find_unique_user_by_email(email)
             if user is None:
                 raise
+
             # The account may have been disabled by a concurrent writer.
             if not user.is_active:
                 raise UserDisabledError("Your account is disabled. Please contact support.")
+
+            # Verify the account loaded after a conflicting insert.
+            user.email = email
+            user.email_verified = True
+            if not user.email_verified_at:
+                user.email_verified_at = now
+            user.last_login_at = now
+            user.modified = now
+            user.save()
+
         else:
             try:
                 UserHistory(userid=user.userid, action="user-created").save()
