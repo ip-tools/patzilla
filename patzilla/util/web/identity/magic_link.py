@@ -233,23 +233,38 @@ def get_client_ip(request: Any, trusted_proxies: tuple[str, ...] = ()) -> Option
 
 def is_same_site_request(request: Any, settings: AuthSettings) -> bool:
     """
-    Whether a state-changing request originates from this site (CSRF protection).
-    Rejects requests marked as cross-site by the browser, or with an `Origin` other than the public base URL.
-    """
-    headers = getattr(request, "headers", {}) or {}
+    Whether a state-changing request provably originates from this site (login CSRF protection).
 
-    fetch_site = headers.get("Sec-Fetch-Site")
-    if fetch_site is not None and fetch_site.strip().lower() not in ("same-origin", "none"):
+    The check fails closed: A request is accepted only when the browser positively identifies it as
+    coming from this site, by sending a matching `Origin` or `Sec-Fetch-Site: same-origin`. Requests
+    carrying neither header, contradicting headers, a cross-site value, or a malformed value are rejected,
+    as well as every request when `[auth] public_base_url` is not usable.
+
+    All current browsers send `Origin` with form submissions via POST, so signing in is only refused for
+    non-browser clients and legacy browsers. They need to request a new link using a current browser.
+    """
+    expected = _origin_of(settings.public_base_url or "")
+    if expected is None or not is_valid_public_base_url(settings.public_base_url):
         return False
 
+    headers = getattr(request, "headers", {}) or {}
+    fetch_site = headers.get("Sec-Fetch-Site")
     origin = headers.get("Origin")
+
+    if fetch_site is not None and fetch_site.strip().lower() != "same-origin":
+        return False
+
     if origin is not None:
-        expected = settings.public_base_url or str(getattr(request, "application_url", "") or "")
-        actual, expected_origin = _origin_of(origin.strip()), _origin_of(expected)
-        if actual is None or actual != expected_origin:
+        # An origin is `scheme://host[:port]` only. Anything else, including `null`, is rejected.
+        origin = origin.strip()
+        try:
+            parts = urlsplit(origin)
+            if parts.path or parts.query or parts.fragment or _origin_of(origin) != expected:
+                return False
+        except ValueError:
             return False
 
-    return True
+    return origin is not None or fetch_site is not None
 
 
 # ------------------------------------------

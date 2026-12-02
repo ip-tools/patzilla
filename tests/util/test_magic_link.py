@@ -404,6 +404,14 @@ class _DummyErrors:
         self.items.append((loc, name, desc))
 
 
+def _make_post_request(**kwargs) -> Any:
+    """A form submission as sent by a browser from the verification page on the public base URL."""
+    headers = {"Origin": "http://localhost:6543", "Sec-Fetch-Site": "same-origin", **kwargs.pop("headers", {})}
+    request = _make_request(headers=headers, **kwargs)
+    request.method = "POST"
+    return request
+
+
 def _make_request(**kwargs) -> Any:
     request: Any = DummyRequest(**kwargs)
     request.errors = _DummyErrors()
@@ -451,16 +459,39 @@ def test_get_client_ip_honors_forwarded_for_only_from_trusted_proxies():
     assert get_client_ip(request, trusted_proxies=("10.0.0.1", "10.0.0.9")) == "198.51.100.4"
 
 
-def test_is_same_site_request_rejects_cross_site_posts():
+@pytest.mark.parametrize(("headers", "same_site"), [
+    # Positive evidence of the same origin is required.
+    ({"Origin": "https://patzilla.example.org"}, True),
+    ({"Sec-Fetch-Site": "same-origin"}, True),
+    ({"Origin": "https://patzilla.example.org", "Sec-Fetch-Site": "same-origin"}, True),
+    # Missing evidence, neither header was sent.
+    ({}, False),
+    # Cross-site and same-site (sibling domain) requests, also user-typed navigations.
+    ({"Sec-Fetch-Site": "cross-site"}, False),
+    ({"Sec-Fetch-Site": "same-site"}, False),
+    ({"Sec-Fetch-Site": "none"}, False),
+    ({"Sec-Fetch-Site": ""}, False),
+    ({"Origin": "https://evil.example.org"}, False),
+    # Malformed origins.
+    ({"Origin": "null"}, False),
+    ({"Origin": ""}, False),
+    ({"Origin": "https://patzilla.example.org/path"}, False),
+    ({"Origin": "https://patzilla.example.org?x=1"}, False),
+    ({"Origin": "https://patzilla.example.org/"}, False),
+    ({"Origin": "patzilla.example.org"}, False),
+    # Contradicting headers, either one rejects.
+    ({"Origin": "https://evil.example.org", "Sec-Fetch-Site": "same-origin"}, False),
+    ({"Origin": "https://patzilla.example.org", "Sec-Fetch-Site": "cross-site"}, False),
+])
+def test_is_same_site_request_requires_evidence_of_own_origin(headers, same_site):
     settings = AuthSettings(public_base_url="https://patzilla.example.org")
+    assert is_same_site_request(_make_request(headers=headers), settings) is same_site
 
-    assert is_same_site_request(_make_request(headers={}), settings) is True
-    assert is_same_site_request(_make_request(headers={"Sec-Fetch-Site": "same-origin"}), settings) is True
-    assert is_same_site_request(_make_request(headers={"Sec-Fetch-Site": "cross-site"}), settings) is False
-    assert is_same_site_request(
-        _make_request(headers={"Origin": "https://evil.example.org"}), settings) is False
-    assert is_same_site_request(
-        _make_request(headers={"Origin": "https://patzilla.example.org"}), settings) is True
+
+@pytest.mark.parametrize("base_url", ["", "patzilla.example.org", "ftp://patzilla.example.org", "https://"])
+def test_is_same_site_request_fails_closed_without_usable_base_url(base_url):
+    request = _make_request(headers={"Origin": "https://patzilla.example.org", "Sec-Fetch-Site": "same-origin"})
+    assert is_same_site_request(request, AuthSettings(public_base_url=base_url)) is False
 
 
 @pytest.mark.parametrize(("base_url", "origin", "same_site"), [
@@ -565,8 +596,7 @@ def test_identity_api_and_verify_views_end_to_end(mongo_db):
     assert ctx_get["email"] == "founder2@example.org"
 
     # 3. POST /auth/magic/verify consumes token, sets HttpOnly cookie, redirects.
-    req_post = _make_request(post={"token": raw_token})
-    req_post.method = "POST"
+    req_post = _make_post_request(post={"token": raw_token})
     resp_post = auth_magic_verify(req_post)
     assert isinstance(resp_post, HTTPFound)
     assert resp_post.location == "/navigator/?query=battery"
@@ -588,8 +618,7 @@ def test_identity_api_and_verify_views_end_to_end(mongo_db):
     assert "billing" not in sess_payload["user"]
 
     # 4. Second POST with same token returns error context (single-use).
-    req_replay = _make_request(post={"token": raw_token})
-    req_replay.method = "POST"
+    req_replay = _make_post_request(post={"token": raw_token})
     ctx_replay = auth_magic_verify(req_replay)
     assert ctx_replay["valid"] is False
     assert ctx_replay["error_code"] == "consumed-token"
@@ -659,8 +688,7 @@ def test_magic_link_signup_creates_session_when_creation_audit_fails(mongo_db, m
 
     monkeypatch.setattr(UserHistory, "save", save)
     token = _request_and_extract_token("signup@example.org")
-    request = _make_request(post={"token": token})
-    request.method = "POST"
+    request = _make_post_request(post={"token": token})
 
     response = auth_magic_verify(request)
 
@@ -1055,3 +1083,41 @@ def test_verify_rejects_cross_site_post_before_consuming(monkeypatch):
 
     assert result["valid"] is False
     assert result["error_code"] == "cross-site-request"
+
+
+@pytest.mark.parametrize("headers", [
+    {},
+    {"Origin": "https://evil.example.org", "Sec-Fetch-Site": "cross-site"},
+    {"Origin": "null"},
+    {"Origin": "http://localhost:6543", "Sec-Fetch-Site": "cross-site"},
+    {"Sec-Fetch-Site": "same-site"},
+])
+def test_verify_rejected_post_keeps_token_and_creates_no_session(mongo_db, headers):
+    token = _request_and_extract_token("victim@example.org")
+    request = _make_request(headers=headers, post={"token": token})
+    request.method = "POST"
+
+    result = auth_magic_verify(request)
+
+    assert not isinstance(result, HTTPFound)
+    assert result["valid"] is False
+    assert result["error_code"] == "cross-site-request"
+    assert UserSession.objects.count() == 0
+    assert User.objects.count() == 0
+    # The token is still unused, the legitimate verification from the confirmation page works.
+    assert inspect_magic_link_token(token).email == "victim@example.org"
+    response = auth_magic_verify(_make_post_request(post={"token": token}))
+    assert isinstance(response, HTTPFound)
+    assert UserSession.objects.count() == 1
+
+
+def test_verify_get_does_not_consume_token(mongo_db):
+    token = _request_and_extract_token("reader@example.org")
+    request = _make_request(params={"token": token})
+    request.method = "GET"
+
+    result = auth_magic_verify(request)
+
+    assert result["valid"] is True
+    assert UserSession.objects.count() == 0
+    assert inspect_magic_link_token(token).email == "reader@example.org"
