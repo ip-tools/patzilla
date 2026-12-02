@@ -7,8 +7,16 @@ import os
 
 import pytest
 
+from espacenet_cli.core.config import find_edge
+from espacenet_cli.core.errors import CliError
+
 if "GITHUB_ACTION" in os.environ:
     pytest.skip("Espacenet per MS Edge does not work on GitHub Actions", allow_module_level=True)
+
+try:
+    find_edge()
+except CliError:
+    pytest.skip("Espacenet needs Microsoft Edge, install it with `playwright install msedge`", allow_module_level=True)
 
 
 from patzilla.access.epo.espacenet.api import espacenet_description, espacenet_claims, espacenet_abstract

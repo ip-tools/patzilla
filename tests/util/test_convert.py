@@ -4,7 +4,17 @@ import pytest
 from PIL import Image, ImageDraw
 from pathlib import Path
 
-from patzilla.util.image.convert import to_png, to_pdf, png_resize, pdf_join, pdf_make_metadata, pdf_set_metadata
+from patzilla.util.image.convert import (
+    find_pdftk,
+    pdf_join,
+    pdf_make_metadata,
+    pdf_set_metadata,
+    png_resize,
+    to_pdf,
+    to_png,
+)
+
+needs_pdftk = pytest.mark.skipif(not find_pdftk(), reason="Program `pdftk` is not installed")
 
 
 @pytest.fixture
@@ -37,6 +47,7 @@ def test_png_resize(tiff):
     assert png[:20].startswith(b"\x89PNG")
 
 
+@needs_pdftk
 def test_pdf_join(tiff):
     """Test joining PDFs."""
     pdf_single = to_pdf(tiff).read()
@@ -44,6 +55,7 @@ def test_pdf_join(tiff):
     assert pdf[:20].startswith(b"%PDF-1.4")
 
 
+@needs_pdftk
 def test_pdf_set_metadata(tiff):
     """Test setting PDF metadata."""
     pdf = to_pdf(tiff)
