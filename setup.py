@@ -144,6 +144,7 @@ test_requires = [
     'pytest-xdist<4',
     'testfixtures>=6,<8',
     'pytest-forked>=1,<2',
+    'testcontainers==4.15.0',  # The MongoDB extra requires PyMongo 4.
     'types-lxml',
 ]
 
