@@ -1,10 +1,10 @@
 # -*- coding: utf-8 -*-
 # (c) 2026 Andreas Motl <andreas.motl@ip-tools.org>
+# ty: ignore[unresolved-attribute]
 """
 Unit and integration tests for email magic-link authentication and server-side sessions.
 
-Uses a lightweight in-memory store for MongoEngine documents so the full test suite
-runs deterministically without requiring a live MongoDB daemon.
+Uses an ephemeral MongoDB container and isolated databases for MongoEngine tests.
 """
 from __future__ import annotations
 
@@ -78,163 +78,6 @@ def _enabled(**kwargs) -> AuthSettings:
     kwargs.setdefault("magic_link_enabled", True)
     kwargs.setdefault("public_base_url", "http://localhost:6543")
     return AuthSettings(**kwargs)
-
-
-# ------------------------------------------
-#   In-memory MongoEngine test harness
-# ------------------------------------------
-class _InMemoryQuerySet:
-    """Minimal MongoEngine-compatible queryset over an in-memory list of documents."""
-
-    def __init__(self, store: list, filters: dict, q_obj=None, limit=None):
-        self._store = store
-        self._filters = filters
-        self._q_obj = q_obj
-        self._limit = limit
-
-    def limit(self, n: int) -> "_InMemoryQuerySet":
-        return _InMemoryQuerySet(self._store, self._filters, q_obj=self._q_obj, limit=n)
-
-    def __iter__(self):
-        matches = self._matched()
-        return iter(matches if self._limit is None else matches[: self._limit])
-
-    @staticmethod
-    def _match_field(doc, key: str, expected) -> bool:
-        if "__" in key:
-            field, op = key.split("__", 1)
-        else:
-            field, op = key, "eq"
-
-        value = getattr(doc, field, None)
-        if op == "eq":
-            return value == expected
-        if op == "iexact":
-            return isinstance(value, str) and isinstance(expected, str) and value.lower() == expected.lower()
-        if op == "gt":
-            return value is not None and value > expected
-        if op == "gte":
-            return value is not None and value >= expected
-        if op == "lt":
-            return value is not None and value < expected
-        if op == "lte":
-            return value is not None and value <= expected
-        raise ValueError(f"Unsupported filter operator: {op}")
-
-    def _match_q(self, doc, q_obj) -> bool:
-        from mongoengine.queryset.visitor import Q, QCombination
-
-        if isinstance(q_obj, Q):
-            return all(self._match_field(doc, k, v) for k, v in q_obj.query.items())
-        if isinstance(q_obj, QCombination):
-            if q_obj.operation == QCombination.OR:
-                return any(self._match_q(doc, child) for child in q_obj.children)
-            return all(self._match_q(doc, child) for child in q_obj.children)
-        return True
-
-    def _matched(self) -> list:
-        results = []
-        for doc in self._store:
-            if self._q_obj is not None and not self._match_q(doc, self._q_obj):
-                continue
-            if all(self._match_field(doc, k, v) for k, v in self._filters.items()):
-                results.append(doc)
-        return results
-
-    def first(self):
-        matches = self._matched()
-        return matches[0] if matches else None
-
-    def count(self) -> int:
-        return len(self._matched())
-
-    def modify(self, new: bool = False, **updates):
-        doc = self.first()
-        if doc is None:
-            return None
-        for key, value in updates.items():
-            if key.startswith("set__"):
-                setattr(doc, key.removeprefix("set__"), value)
-        return doc
-
-    def update(self, **updates) -> int:
-        matches = self._matched()
-        for doc in matches:
-            for key, value in updates.items():
-                if key.startswith("set__"):
-                    setattr(doc, key.removeprefix("set__"), value)
-        return len(matches)
-
-
-class _InMemoryCollection:
-    def __init__(self):
-        self.docs: list = []
-
-    def __call__(self, q_obj=None, **filters):
-        return _InMemoryQuerySet(self.docs, filters, q_obj=q_obj)
-
-    def save(self, doc):
-        if doc not in self.docs:
-            self.docs.append(doc)
-        return doc
-
-
-@pytest.fixture
-def memory_db(monkeypatch):
-    """
-    Patch `User`, `MagicLinkToken`, `UserSession`, and `UserHistory` with
-    in-memory collections for fast, isolated tests without a MongoDB server.
-    """
-    collections = {
-        "users": _InMemoryCollection(),
-        "tokens": _InMemoryCollection(),
-        "sessions": _InMemoryCollection(),
-        "history": _InMemoryCollection(),
-    }
-
-    mapping = [
-        (User, collections["users"]),
-        (MagicLinkToken, collections["tokens"]),
-        (UserSession, collections["sessions"]),
-        (UserHistory, collections["history"]),
-    ]
-
-    originals = []
-    for cls, coll in mapping:
-        orig_objects = cls.__dict__.get("objects")
-        orig_save = cls.__dict__.get("save")
-        orig_delete = cls.__dict__.get("delete")
-        originals.append((cls, orig_objects, orig_save, orig_delete))
-
-        def _make_save(collection):
-            def _save(self, *args, **kwargs):
-                return collection.save(self)
-            return _save
-
-        def _make_delete(collection):
-            def _delete(self, *args, **kwargs):
-                if self in collection.docs:
-                    collection.docs.remove(self)
-            return _delete
-
-        setattr(cls, "objects", coll)
-        setattr(cls, "save", _make_save(coll))
-        setattr(cls, "delete", _make_delete(coll))
-
-    try:
-        yield SimpleNamespace(**collections)
-    finally:
-        for cls, orig_objects, orig_save, orig_delete in originals:
-            if orig_objects is not None:
-                setattr(cls, "objects", orig_objects)
-            if orig_save is not None:
-                setattr(cls, "save", orig_save)
-            elif "save" in cls.__dict__:
-                delattr(cls, "save")
-            if orig_delete is not None:
-                setattr(cls, "delete", orig_delete)
-            elif "delete" in cls.__dict__:
-                delattr(cls, "delete")
 
 
 # ------------------------------------------
@@ -326,7 +169,7 @@ def test_token_generation_and_hashing():
 # ------------------------------------------
 #   Magic-link workflow tests
 # ------------------------------------------
-def test_request_and_consume_magic_link_provisions_new_user(memory_db):
+def test_request_and_consume_magic_link_provisions_new_user(mongo_db):
     settings = _enabled()
     sent_emails = []
 
@@ -344,14 +187,14 @@ def test_request_and_consume_magic_link_provisions_new_user(memory_db):
     )
 
     # User is NOT created on request (spam protection).
-    assert len(memory_db.users.docs) == 0
-    assert len(memory_db.tokens.docs) == 1
+    assert User.objects.count() == 0
+    assert MagicLinkToken.objects.count() == 1
     assert result.delivered is True
     assert len(sent_emails) == 1
 
     # Extract raw token from emailed URL and confirm DB stores only SHA-256 hash.
     raw_token = parse_qs(urlsplit(result.verify_url).query)["token"][0]
-    stored_token = memory_db.tokens.docs[0]
+    stored_token = MagicLinkToken.objects.first()
     assert stored_token.token_hash == hash_token(raw_token)
     assert stored_token.token_hash != raw_token
     assert stored_token.consumed_at is None
@@ -372,16 +215,16 @@ def test_request_and_consume_magic_link_provisions_new_user(memory_db):
     assert user.last_login_at is not None
     assert user.is_active is True
     assert "self-registered" in user.tags
-    assert len(memory_db.users.docs) == 1
+    assert User.objects.count() == 1
     # The login is recorded by the view, after the session exists, see `record_login`.
-    assert [h.action for h in memory_db.history.docs] == ["user-created"]
+    assert [h.action for h in UserHistory.objects] == ["user-created"]
 
     # Replay must fail (single-use).
     with pytest.raises(ConsumedTokenError):
         consume_magic_link(raw_token, settings)
 
 
-def test_consume_magic_link_existing_legacy_user(memory_db):
+def test_consume_magic_link_existing_legacy_user(mongo_db):
     settings = _enabled()
     legacy_user = User(
         username="existing@example.org",
@@ -404,10 +247,10 @@ def test_consume_magic_link_existing_legacy_user(memory_db):
     assert user.email == "existing@example.org"
     assert user.email_verified is True
     assert redirect_url == "/"
-    assert len(memory_db.users.docs) == 1
+    assert User.objects.count() == 1
 
 
-def test_consume_magic_link_expired_and_invalid_tokens(memory_db):
+def test_consume_magic_link_expired_and_invalid_tokens(mongo_db):
     settings = _enabled()
 
     with pytest.raises(InvalidTokenError):
@@ -427,7 +270,7 @@ def test_consume_magic_link_expired_and_invalid_tokens(memory_db):
         consume_magic_link(raw_token, settings)
 
 
-def test_consume_magic_link_blocks_disabled_user(memory_db):
+def test_consume_magic_link_blocks_disabled_user(mongo_db):
     settings = _enabled()
     User(
         username="locked@example.org",
@@ -447,7 +290,7 @@ def test_consume_magic_link_blocks_disabled_user(memory_db):
         consume_magic_link(raw_token, settings)
 
 
-def test_consume_magic_link_respects_allow_signup_false(memory_db):
+def test_consume_magic_link_respects_allow_signup_false(mongo_db):
     settings = _enabled(magic_link_allow_signup=False)
     result = request_magic_link(
         email="stranger@example.org",
@@ -461,7 +304,7 @@ def test_consume_magic_link_respects_allow_signup_false(memory_db):
         consume_magic_link(raw_token, settings)
 
 
-def test_request_magic_link_rate_limit(memory_db):
+def test_request_magic_link_rate_limit(mongo_db):
     settings = _enabled(magic_link_rate_limit_count=2, magic_link_rate_limit_window_seconds=900)
 
     for _ in range(2):
@@ -481,7 +324,7 @@ def test_request_magic_link_rate_limit(memory_db):
         )
 
 
-def test_request_magic_link_when_disabled(memory_db):
+def test_request_magic_link_when_disabled(mongo_db):
     settings = AuthSettings(magic_link_enabled=False)
     with pytest.raises(MagicLinkDisabledError):
         request_magic_link(
@@ -510,7 +353,7 @@ def test_send_magic_link_email_logs_in_dev_when_smtp_unconfigured(caplog):
 # ------------------------------------------
 #   Session & cookie tests
 # ------------------------------------------
-def test_session_lifecycle_renewal_and_revocation(memory_db):
+def test_session_lifecycle_renewal_and_revocation(mongo_db):
     settings = _enabled(
         session_ttl_seconds=14 * 24 * 60 * 60,
         session_renewal_threshold_seconds=7 * 24 * 60 * 60,
@@ -530,9 +373,11 @@ def test_session_lifecycle_renewal_and_revocation(memory_db):
 
     # Simulate session nearing expiry (< 7 days remaining): triggers sliding renewal.
     session.expires_at = utcnow() + datetime.timedelta(days=2)
+    session.save()
     auth_user, auth_session, renewed = authenticate_session(raw_token, settings)
     assert auth_user is not None
     assert renewed is True
+    session.reload()
     assert (session.expires_at - utcnow()).days >= 13
 
     # Revoke single session.
@@ -649,7 +494,7 @@ def test_response_sets_session_cookie_detects_view_changes():
     assert response_sets_session_cookie(response, settings) is True
 
 
-def test_magic_link_record_is_kept_for_complete_rate_limit_window(memory_db):
+def test_magic_link_record_is_kept_for_complete_rate_limit_window(mongo_db):
     settings = _enabled(magic_link_ttl_seconds=60, magic_link_rate_limit_window_seconds=900)
     request_magic_link(
         email="window@example.org",
@@ -657,13 +502,13 @@ def test_magic_link_record_is_kept_for_complete_rate_limit_window(memory_db):
         base_url="http://localhost:6543",
         send_mail_fn=lambda **kwargs: True,
     )
-    token = memory_db.tokens.docs[0]
+    token = MagicLinkToken.objects.first()
     assert token.email == "window@example.org"
     assert token.purge_at is not None
     assert (token.purge_at - token.created_at).total_seconds() == pytest.approx(900)
 
 
-def test_attach_user_cookie_and_nginx_coexistence(memory_db):
+def test_attach_user_cookie_and_nginx_coexistence(mongo_db):
     settings = _enabled()
     cookie_user = User(username="cookie@example.org", email="cookie@example.org", email_verified=True)
     cookie_user.save()
@@ -690,7 +535,7 @@ def test_attach_user_cookie_and_nginx_coexistence(memory_db):
     assert req3.user.is_authenticated is False
 
 
-def test_identity_api_and_verify_views_end_to_end(memory_db):
+def test_identity_api_and_verify_views_end_to_end(mongo_db):
     # 1. Request magic link via API (neutral response).
     req_ml = _make_request(
         content_type="application/json",
@@ -698,7 +543,7 @@ def test_identity_api_and_verify_views_end_to_end(memory_db):
     )
     resp_ml = identity_magic_link_handler(req_ml)
     assert resp_ml["status"] == "ok"
-    assert len(memory_db.tokens.docs) == 1
+    assert MagicLinkToken.objects.count() == 1
 
     # Capture raw token by creating a controlled link for verify view test.
     settings = _enabled()
@@ -729,7 +574,7 @@ def test_identity_api_and_verify_views_end_to_end(memory_db):
     assert "patzilla_session=" in set_cookie_header
     assert "HttpOnly" in set_cookie_header
     # The login is recorded after the session was created, and the nginx-auth cookie is expired.
-    assert [h.action for h in memory_db.history.docs][-1] == "magic-link-login"
+    assert UserHistory.objects.order_by("-id").first().action == "magic-link-login"
     assert any(h.startswith("Auth=") and "Max-Age=0" in h for h in resp_post.headers.getall("Set-Cookie"))
 
     # Extract session cookie value and verify /api/identity/session.
@@ -769,7 +614,7 @@ def test_identity_api_and_verify_views_end_to_end(memory_db):
     assert ctx_login["came_from"] == ""
 
 
-def test_password_sign_in_rejects_inactive_account(memory_db):
+def test_password_sign_in_rejects_inactive_account(mongo_db):
     user = User(username="suspended@example.org", email="suspended@example.org", status="suspended",
                 password=User.crypt500("secret-password"))
     user.save()
@@ -790,15 +635,15 @@ def _request_and_extract_token(email: str) -> str:
     return parse_qs(urlsplit(res.verify_url).query)["token"][0]
 
 
-def test_magic_link_signup_creates_session_when_creation_audit_fails(memory_db, monkeypatch, caplog):
-    save_history = memory_db.history.save
+def test_magic_link_signup_creates_session_when_creation_audit_fails(mongo_db, monkeypatch, caplog):
+    save_history = UserHistory.save
 
-    def save(doc):
+    def save(doc, *args, **kwargs):
         if doc.action == "user-created":
             raise RuntimeError("Audit write failed")
-        return save_history(doc)
+        return save_history(doc, *args, **kwargs)
 
-    monkeypatch.setattr(memory_db.history, "save", save)
+    monkeypatch.setattr(UserHistory, "save", save)
     token = _request_and_extract_token("signup@example.org")
     request = _make_request(post={"token": token})
     request.method = "POST"
@@ -807,8 +652,8 @@ def test_magic_link_signup_creates_session_when_creation_audit_fails(memory_db, 
 
     assert isinstance(response, HTTPFound)
     assert response_sets_session_cookie(response, _enabled())
-    user, = memory_db.users.docs
-    session, = memory_db.sessions.docs
+    user, = User.objects
+    session, = UserSession.objects
     assert session.userid == user.userid
     assert user.email == "signup@example.org"
     with pytest.raises(ConsumedTokenError):
@@ -816,7 +661,7 @@ def test_magic_link_signup_creates_session_when_creation_audit_fails(memory_db, 
     assert "Failed to record magic-link signup in user history" in caplog.text
 
 
-def test_legacy_username_does_not_override_explicit_email(memory_db):
+def test_legacy_username_does_not_override_explicit_email(mongo_db):
     # The legacy record uses the mailbox as username, but has another verified email.
     legacy = User(username="shared@example.org", email="other@example.org", fullname="Legacy")
     legacy.save()
@@ -827,7 +672,7 @@ def test_legacy_username_does_not_override_explicit_email(memory_db):
     assert user.userid == owner.userid
 
 
-def test_duplicate_explicit_email_is_rejected(memory_db):
+def test_duplicate_explicit_email_is_rejected(mongo_db):
     User(username="first@example.org", email="dup@example.org").save()
     User(username="second@example.org", email="dup@example.org").save()
 
@@ -835,7 +680,7 @@ def test_duplicate_explicit_email_is_rejected(memory_db):
         consume_magic_link(_request_and_extract_token("dup@example.org"), _enabled())
 
 
-def test_rejected_reservation_is_removed_again(memory_db, monkeypatch):
+def test_rejected_reservation_is_removed_again(mongo_db, monkeypatch):
     settings = _enabled(magic_link_rate_limit_count=2, magic_link_rate_limit_window_seconds=900)
     for _ in range(2):
         request_magic_link(email="quota@example.org", settings=settings, base_url="http://localhost:6543",
@@ -860,10 +705,10 @@ def test_rejected_reservation_is_removed_again(memory_db, monkeypatch):
                            send_mail_fn=must_not_send)
 
     # The two admitted records stay, the rejected reservation is gone.
-    assert len(memory_db.tokens.docs) == 2
+    assert MagicLinkToken.objects.count() == 2
 
 
-def test_delivery_failure_is_reported_as_magic_link_error(memory_db):
+def test_delivery_failure_is_reported_as_magic_link_error(mongo_db):
     def failing_sender(**kwargs):
         raise RuntimeError("connection refused")
 
@@ -951,8 +796,9 @@ def test_non_object_json_body_yields_empty_payload():
     assert _extract_request_payload(request) == {}
 
 
-def test_expired_tokens_still_count_toward_rate_limit(memory_db, monkeypatch):
-    clock = [datetime.datetime(2026, 1, 1)]
+def test_expired_tokens_still_count_toward_rate_limit(mongo_db, monkeypatch):
+    # Keep purge_at ahead of MongoDB's real clock while advancing the test clock.
+    clock = [utcnow() + datetime.timedelta(days=2)]
     monkeypatch.setattr(
         "patzilla.util.web.identity.magic_link.utcnow",
         lambda: clock[0],
@@ -984,3 +830,195 @@ def test_expired_tokens_still_count_toward_rate_limit(memory_db, monkeypatch):
 
     clock[0] += datetime.timedelta(seconds=840)
     request_link()  # The rate-limit window has ended.
+
+
+def test_send_magic_link_email_uses_configured_smtp(monkeypatch):
+    calls = []
+
+    class FakeEmailMessage:
+        def __init__(self, smtp_settings, email_settings):
+            calls.append(("init", smtp_settings, email_settings))
+
+        def add_recipient(self, email):
+            calls.append(("recipient", email))
+
+        def send(self, **kwargs):
+            calls.append(("send", kwargs))
+
+    monkeypatch.setattr(magic_link_module, "EmailMessage", FakeEmailMessage)
+    request = SimpleNamespace(
+        registry=SimpleNamespace(
+            application_settings={"smtp": {"hostname": "smtp.example.org"}}
+        ),
+        runtime_settings=SimpleNamespace(
+            vendor={
+                "productname": "Example",
+                "email": {"addressbook": {}, "content": {}},
+            }
+        ),
+    )
+    verify_url = "https://example.org/auth/magic/verify?token=test-token"
+
+    delivered = send_magic_link_email(
+        email="test@example.org",
+        verify_url=verify_url,
+        ttl_minutes=15,
+        request=request,
+        settings=_enabled(),
+    )
+
+    assert delivered is True
+    assert calls[0][1] == {"hostname": "smtp.example.org"}
+    assert "{{ message }}" in calls[0][2]["content"]["body"]
+    assert calls[1] == ("recipient", "test@example.org")
+    assert calls[2] == (
+        "send",
+        {"subject": "Sign in to Example", "message": verify_url},
+    )
+
+
+def test_unconfigured_smtp_does_not_log_link_in_production(caplog):
+    request = _make_request()
+    request.registry.application_settings["ip_navigator"]["development_mode"] = False
+    verify_url = "https://example.org/auth/magic/verify?token=test-token"
+
+    with pytest.raises(MagicLinkError) as excinfo:
+        send_magic_link_email(
+            email="test@example.org",
+            verify_url=verify_url,
+            ttl_minutes=15,
+            request=request,
+            settings=_enabled(log_magic_link_in_dev=True),
+        )
+
+    assert excinfo.value.code == "email-not-configured"
+    assert verify_url not in caplog.text
+
+
+def test_rate_limit_applies_across_email_addresses_for_one_ip(mongo_db):
+    settings = _enabled(magic_link_rate_limit_count=1)
+    sent = []
+
+    def sender(**kwargs):
+        sent.append(kwargs)
+        return True
+
+    for index in range(3):
+        request_magic_link(
+            email=f"user{index}@example.org",
+            settings=settings,
+            base_url="http://localhost:6543",
+            request_ip="192.0.2.1",
+            send_mail_fn=sender,
+        )
+
+    with pytest.raises(RateLimitExceededError):
+        request_magic_link(
+            email="test@example.org",
+            settings=settings,
+            base_url="http://localhost:6543",
+            request_ip="192.0.2.1",
+            send_mail_fn=sender,
+        )
+
+    assert len(sent) == 3
+    assert MagicLinkToken.objects.count() == 3
+
+
+def test_sender_magic_link_error_preserves_reservation(mongo_db):
+    error = MagicLinkError("SMTP unavailable", code="email-not-configured")
+
+    def sender(**kwargs):
+        raise error
+
+    with pytest.raises(MagicLinkError) as excinfo:
+        request_magic_link(
+            email="test@example.org",
+            settings=_enabled(),
+            base_url="http://localhost:6543",
+            send_mail_fn=sender,
+        )
+
+    assert excinfo.value is error
+    assert MagicLinkToken.objects.count() == 1
+
+
+@pytest.mark.parametrize("token", [None, "", 123])
+def test_missing_or_non_string_tokens_are_rejected(token):
+    with pytest.raises(InvalidTokenError):
+        inspect_magic_link_token(token)
+
+    with pytest.raises(InvalidTokenError):
+        consume_magic_link(token, _enabled())
+
+
+def test_inspection_rejects_unknown_token(mongo_db):
+    with pytest.raises(InvalidTokenError):
+        inspect_magic_link_token("unknown-token")
+
+
+@pytest.mark.parametrize("collision", ["active", "disabled", "missing"])
+def test_signup_collision_reresolves_account(mongo_db, monkeypatch, collision):
+    email = "test@example.org"
+    token = _request_and_extract_token(email)
+
+    # Simulate an account created after the first lookup but before signup.
+    # For "missing", the username collides but its explicit email differs.
+    existing = User(
+        username=email,
+        email="missing@example.org" if collision == "missing" else email,
+        status="suspended" if collision == "disabled" else "active",
+    )
+    existing.save()
+
+    original_find = magic_link_module.find_unique_user_by_email
+    lookups = []
+
+    def find_after_race(address):
+        lookups.append(address)
+        if len(lookups) == 1:
+            return None
+        return original_find(address)
+
+    monkeypatch.setattr(
+        magic_link_module, "find_unique_user_by_email", find_after_race
+    )
+
+    if collision == "active":
+        user, redirect = consume_magic_link(token, _enabled())
+        assert user.userid == existing.userid
+        assert redirect == "/"
+    else:
+        error = (
+            UserDisabledError
+            if collision == "disabled"
+            else magic_link_module.NotUniqueError
+        )
+        with pytest.raises(error):
+            consume_magic_link(token, _enabled())
+
+    assert len(lookups) == 2
+    assert MagicLinkToken.objects.get(
+        token_hash=hash_token(token)
+    ).consumed_at is not None
+
+
+def test_find_user_by_email_returns_match_or_none(mongo_db):
+    user = User(username="test@example.org", email="test@example.org")
+    user.save()
+
+    match = magic_link_module.find_user_by_email("test@example.org")
+    assert match is not None
+    assert match.userid == user.userid
+    assert magic_link_module.find_user_by_email("missing@example.org") is None
+
+
+def test_record_login_ignores_audit_failure(monkeypatch, caplog):
+    def fail_history(**kwargs):
+        raise RuntimeError("audit unavailable")
+
+    monkeypatch.setattr(magic_link_module, "UserHistory", fail_history)
+
+    magic_link_module.record_login(SimpleNamespace(userid="user-1"))  # ty: ignore[invalid-argument-type]
+
+    assert "Failed to record magic-link login in user history" in caplog.text
