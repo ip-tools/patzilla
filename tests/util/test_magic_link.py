@@ -601,11 +601,25 @@ def test_identity_api_and_verify_views_end_to_end(mongo_db):
     assert logout_payload["status"] == "ok"
     assert authenticate_session(cookie_val, settings) == (None, None, False)
 
-    # 6. Browser /logout view redirects to /login and clears cookie.
-    req_logout_view = _make_request()
+    # 6. Browser /logout revokes a separate active session and clears its cookie.
+    browser_token, _ = create_session(req_sess.user, settings)
+    browser_user, browser_session, _ = authenticate_session(browser_token, settings)
+    assert browser_user is not None and browser_user.userid == req_sess.user.userid
+    assert browser_session is not None
+    req_logout_view = _make_request(cookies={settings.session_cookie_name: browser_token})
+    attach_user(SimpleNamespace(request=req_logout_view))
     resp_logout_view = logout_view(req_logout_view)
     assert isinstance(resp_logout_view, HTTPFound)
     assert resp_logout_view.location == "/login"
+    assert authenticate_session(browser_token, settings) == (None, None, False)
+    session_cookie_headers = [
+        header for header in resp_logout_view.headers.getall("Set-Cookie")
+        if header.startswith(f"{settings.session_cookie_name}=")
+    ]
+    assert len(session_cookie_headers) == 1
+    attributes = {part.strip().lower() for part in session_cookie_headers[0].split(";")[1:]}
+    assert "max-age=0" in attributes
+    assert "path=/" in attributes
 
     # 7. Login page exposes magic_link_enabled and sanitizes came_from.
     req_login = _make_request(params={"came_from": "https://evil.example"})
