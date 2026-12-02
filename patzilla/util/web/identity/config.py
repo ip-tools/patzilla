@@ -25,7 +25,8 @@ DEFAULT_SESSION_RENEWAL_THRESHOLD_SECONDS = 7 * 24 * 60 * 60  # 7 days
 def is_valid_public_base_url(url: str) -> bool:
     """Check that emailed links can use this absolute HTTP(S) URL, with an optional path prefix."""
     # Reject even empty query and fragment components, which urlsplit reports as empty strings.
-    if any(char in url for char in "?#\\") or any(char.isspace() or ord(char) < 32 for char in url):
+    # chr(DEL) == 127, e.g. https://exa\x7fmple.org
+    if any(char in url for char in "?#\\") or any(char.isspace() or ord(char) < 32 or ord(char) == 127 for char in url):
         return False
     try:
         parts = urlsplit(url)
