@@ -9,18 +9,32 @@ local base64 = require('base64')
 local cjson = require('cjson')
 local sha1 = require('sha1')
 
-local isis = require('../lua/lib/isis')
-local util = require('../lua/lib/util')
+-- Resolve modules like `lib/isis` the same way `access.lua` does.
+package.path = 'lua/?.lua;' .. package.path
+
+local isis = require('lib/isis')
+local util = require('lib/util')
 
 -- local inspect = require('inspect')
 
-function now()
-    return 1796260400
+local NOW = 1796260400
+local VALID_UNTIL = NOW + 199
+
+local USER = {
+    userid = 999,
+    username = 'Hotzenplotz',
+    fullname = 'Räuber Hotzenplotz',
+    tags = { 'foo', 'bar' },
+    modules = { 'feat1', 'feat2' },
+}
+
+local function now()
+    return NOW
 end
 
 -- Mimic/emulate the `ngx` API.
 -- TODO: Find a better emulator.
-ngx_emulator = {
+local ngx_emulator = {
     header = {},
     var = {
         host = "patzilla.example.org"
@@ -28,10 +42,7 @@ ngx_emulator = {
     INFO  = "INFO:    ",
     WARN  = "WARNING: ",
     ERROR = "ERROR:   ",
-    log = print,
-    exec = print,
-    say = print,
-    exit = print,
+    HTTP_UNAUTHORIZED = 401,
     time = now,
     utctime = now,
     decode_base64 = base64.decode,
@@ -40,111 +51,107 @@ ngx_emulator = {
     encode_args = cjson.encode,  -- FIXME: This is slightly wrong. It should encode for HTTP query args instead.
 }
 
-function load_module(name)
-    -- Unload and load a Lua module.
-    package.loaded[name] = nil
-    return require(name)
+-- Provide a fresh `ngx` environment, recording all calls which decide about the request.
+local function make_ngx(request_uri)
+    local env = util.deepcopy(ngx_emulator)
+    env.var.request_uri = request_uri
+    for _, name in ipairs({ 'log', 'exec', 'say', 'exit' }) do
+        env[name] = spy.new(function() end)
+    end
+    ngx = env
+    return env
+end
+
+-- A signed authentication cookie, as issued after signing in.
+local function make_token(user, expiration)
+    make_ngx('/')
+    return isis.encode_token(user or USER, expiration or VALID_UNTIL)
+end
+
+-- Run the access phase script for a request and return its `ngx` environment.
+local function run_access(request_uri, options)
+    options = options or {}
+    local env = make_ngx(request_uri)
+    env.var.cookie_Auth = options.cookie
+    env.var.host = options.host or env.var.host
+    assert(loadfile('lua/access.lua'))()
+    return env
+end
+
+-- The script did not intervene, nginx continues to process the request.
+local function assert_allowed(env)
+    assert.spy(env.say).was_not.called()
+    assert.spy(env.exec).was_not.called()
+    assert.spy(env.exit).was_not.called()
+end
+
+local function assert_api_denied(env)
+    assert.is_equal(401, env.status)
+    assert.spy(env.say).was.called_with(match.has_match('access%-denied'))
+    assert.spy(env.exit).was.called_with(401)
+end
+
+local function assert_login_required(env)
+    assert.spy(env.exec).was.called_with('/auth')
 end
 
 local tests = {}
 
 function tests.test_access_anonymous_index()
     -- Anonymous access to /index is permitted, but redirect to authentication page.
+    local env = run_access('/index')
 
-    ngx = util.deepcopy(ngx_emulator)
-    ngx.var.request_uri = "/index"
-    ngx.var.cookie_Auth = nil
-    ngx.log = spy.new(function() end)
-    ngx.exec = spy.new(function() end)
-
-    local access = load_module("../lua/access")
-    assert.is_equal(true, access)
-
-    assert.spy(ngx.log).was.called_with(match._, match.has_match('Require authentication to "/index"'))
-    assert.spy(ngx.exec).was.called_with(match.has_match('/auth'))
+    assert.spy(env.log).was.called_with(match._, match.has_match('Require authentication to "/index"'))
+    assert_login_required(env)
 end
 
 function tests.test_access_anonymous_login()
     -- Access to login page is permitted.
-    ngx = util.deepcopy(ngx_emulator)
-    ngx.var.request_uri = "/login"
-    ngx.var.cookie_Auth = nil
-
-    local access = load_module("../lua/access")
-    assert.is_equal(true, access)
+    assert_allowed(run_access('/login'))
 end
 
 function tests.test_access_anonymous_logout()
     -- Access to logout page is permitted.
-    ngx = util.deepcopy(ngx_emulator)
-    ngx.var.request_uri = "/logout"
-    ngx.var.cookie_Auth = nil
-    local access = load_module("../lua/access")
-    assert.is_equal(true, access)
+    assert_allowed(run_access('/logout'))
 end
 
 function tests.test_access_anonymous_static()
     -- Access to static resources is permitted.
-    ngx = util.deepcopy(ngx_emulator)
-    ngx.var.request_uri = "/static/test.png"
-    ngx.var.cookie_Auth = nil
-    local access = load_module("../lua/access")
-    assert.is_equal(true, access)
+    assert_allowed(run_access('/static/test.png'))
 end
 
 function tests.test_access_anonymous_api()
     -- Access without permission is denied.
-    ngx = util.deepcopy(ngx_emulator)
-    ngx.var.request_uri = '/api/foo'
-    ngx.var["cookie_Auth"] = nil
-    ngx.say = spy.new(function() end)
-    local access = load_module("../lua/access")
-    assert.is_equal(true, access)
-    assert.spy(ngx.say).was.called_with(match.has_match('access--denied'))
+    assert_api_denied(run_access('/api/foo'))
 end
 
 function tests.test_access_authenticated_api()
     -- Access using an authenticated user is permitted.
+    local env = run_access('/api/foo', { cookie = make_token() })
 
-    ngx = util.deepcopy(ngx_emulator)
-    local user = {
-        userid = 999,
-        username = 'Hotzenplotz',
-        fullname = 'Räuber Hotzenplotz',
-        tags = { 'foo', 'bar' },
-        modules = { 'feat1', 'feat2' },
-    }
-    ngx.var.request_uri = '/api/foo'
-    ngx.var.cookie_Auth = isis.encode_token(user, 1796260599)
-    ngx.say = spy.new(function() end)
-    ngx.log = spy.new(function() end)
+    assert_allowed(env)
+    assert.is_equal(999, env.header['X-User-Id'])
+    assert.is_equal('Hotzenplotz', env.header['X-User-Username'])
+    assert.is_equal('Räuber Hotzenplotz', env.header['X-User-Fullname'])
+    assert.is_equal('["foo","bar"]', env.header['X-User-Tags'])
+    assert.is_equal('["feat1","feat2"]', env.header['X-User-Modules'])
 
-    local access = load_module("../lua/access")
-    assert.is_equal(true, access)
+    assert.spy(env.log).was.called_with(match._, match.has_match('Renewed cookie'))
+end
 
-    assert.is_equal(999, ngx.header['X-User-Id'])
-    assert.is_equal('Hotzenplotz', ngx.header['X-User-Username'])
-    assert.is_equal('Räuber Hotzenplotz', ngx.header['X-User-Fullname'])
-    assert.is_equal('["foo","bar"]', ngx.header['X-User-Tags'])
-    assert.is_equal('["feat1","feat2"]', ngx.header['X-User-Modules'])
+function tests.test_access_admin_requires_staff_tag()
+    local staff = util.deepcopy(USER)
+    staff.tags = { 'staff' }
 
-    assert.spy(ngx.log).was.called_with(match._, match.has_match('Renewed cookie'))
+    assert_api_denied(run_access('/api/admin/users', { cookie = make_token() }))
+    assert_login_required(run_access('/admin/users', { cookie = make_token() }))
+    assert_allowed(run_access('/api/admin/users', { cookie = make_token(staff) }))
+    assert_allowed(run_access('/admin/users', { cookie = make_token(staff) }))
 end
 
 function tests.test_access_patentview_api()
     -- Access to `patentview` domains is permitted.
-
-    ngx = util.deepcopy(ngx_emulator)
-    ngx.say = spy.new(function() end)
-    local user = { userid = 'Hotzenplotz' }
-    ngx.var.host = 'patentview.example.org'
-    ngx.var.request_uri = '/api/foo'
-
-    local access = load_module("../lua/access")
-    assert.is_equal(true, access)
-
-    -- Note: This assertion includes `is_not`, which negates the rest of the expression.
-    assert.is_not.spy(ngx.say).was.called_with(match.has_match('access--denied'))
+    assert_allowed(run_access('/api/foo', { host = 'patentview.example.org' }))
 end
 
 return tests
