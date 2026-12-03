@@ -95,16 +95,6 @@ function decode_token(token)
         return
     end
 
-    -- TODO: prevent timing attacks, see also:
-    --[[
-    http://codahale.com/a-lesson-in-timing-attacks/
-    http://emerose.com/timing-attacks-explained
-    http://seb.dbzteam.org/crypto/python-oauth-timing-hmac.pdf
-    http://carlos.bueno.org/2011/10/timing.html
-    http://www.levigross.com/2014/02/07/constant-time-comparison-functions-in-python-haskell-clojure-java-etc/
-    see also: patzilla.util.web.identity
-    ]]
-
     -- Verify the signature before looking into the payload.
     local payload = ngx.decode_base64(payload_wire)
     if not payload or sign(timestamp, payload) ~= signature then
@@ -165,6 +155,15 @@ function verify_cookie()
         -- Verify that the token did not expire.
         local ttl = timestamp - ngx.time()
 
+        -- TODO: prevent timing attacks, see also:
+        --[[
+        http://codahale.com/a-lesson-in-timing-attacks/
+        http://emerose.com/timing-attacks-explained
+        http://seb.dbzteam.org/crypto/python-oauth-timing-hmac.pdf
+        http://carlos.bueno.org/2011/10/timing.html
+        http://www.levigross.com/2014/02/07/constant-time-comparison-functions-in-python-haskell-clojure-java-etc/
+        see also: patzilla.util.web.identity
+        ]]
         if ttl >= 0 then
 
             -- propagate userid/username to upstream service via http request headers

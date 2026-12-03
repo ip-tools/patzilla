@@ -69,7 +69,8 @@ end
 
 -- anonymous hosts, e.g. "patentview" domains
 local is_admin_resource = request_path:find("^/admin.*$") or request_path:find("^/api/admin.*$")
-if not is_admin_resource and util.table_contains(config.auth.anonymous_hosts or {}, ngx.var.host) then
+local is_anonymous_host = util.table_contains(config.auth.anonymous_hosts or {}, ngx.var.host)
+if not is_admin_resource and is_anonymous_host then
     return
 end
 
