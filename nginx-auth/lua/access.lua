@@ -63,9 +63,9 @@ if request_path:find("^/api/dpma/register/.+$") then
 end
 
 -- temporarily allow free embedding
---if request_path:find("^/embed/.*$") then
---    return
---end
+if request_path:find("^/embed/.*$") then
+    return
+end
 
 -- anonymous hosts, e.g. "patentview" domains
 local is_admin_resource = request_path:find("^/admin.*$") or request_path:find("^/api/admin.*$")

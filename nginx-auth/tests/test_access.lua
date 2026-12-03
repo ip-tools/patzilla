@@ -82,10 +82,10 @@ local function run_access(request_uri, options)
 end
 
 -- The script did not intervene, nginx continues to process the request.
-local function assert_allowed(env)
-    assert.spy(env.say).was_not.called()
-    assert.spy(env.exec).was_not.called()
-    assert.spy(env.exit).was_not.called()
+local function assert_allowed(env, message)
+    assert.spy(env.say, message).was_not.called()
+    assert.spy(env.exec, message).was_not.called()
+    assert.spy(env.exit, message).was_not.called()
 end
 
 local function assert_api_denied(env)
@@ -108,19 +108,22 @@ function tests.test_access_anonymous_index()
     assert_login_required(env)
 end
 
-function tests.test_access_anonymous_login()
-    -- Access to login page is permitted.
-    assert_allowed(run_access('/login'))
-end
-
-function tests.test_access_anonymous_logout()
-    -- Access to logout page is permitted.
-    assert_allowed(run_access('/logout'))
-end
-
-function tests.test_access_anonymous_static()
-    -- Access to static resources is permitted.
-    assert_allowed(run_access('/static/test.png'))
+function tests.test_access_anonymous_whitelisted_paths()
+    -- All routes in the anonymous whitelist are accessible without authentication.
+    local paths = {
+        '/auth',
+        '/login',
+        '/logout',
+        '/static/test.png',
+        '/api/identity/pwhash/secret',
+        '/embed/item',
+        '/ping',
+        '/api/status/upstream/epo/ops',
+    }
+    for _, path in ipairs(paths) do
+        local env = run_access(path)
+        assert_allowed(env, ('Anonymous access to "%s" should be permitted'):format(path))
+    end
 end
 
 function tests.test_access_anonymous_api()
