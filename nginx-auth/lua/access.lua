@@ -14,7 +14,14 @@ local cjson = require('cjson')
 local isis = require('lib/isis')
 local util = require('lib/util')
 
-local request_uri = ngx.var.request_uri
+-- Access rules must not be applied to `ngx.var.request_uri`. It is the raw request line,
+-- where e.g. `/static/../api/admin` or `/api/%61dmin` do not look like what nginx routes to.
+-- `ngx.var.uri` is already rewritten at this point, so `nginx.conf` preserves it.
+local request_path = ngx.var.request_path
+if not request_path then
+    ngx.log(ngx.ERR, 'Missing `set $request_path $uri;` in nginx configuration')
+    return ngx.exit(ngx.HTTP_INTERNAL_SERVER_ERROR)
+end
 
 
 -- ------------------------------------------
@@ -24,38 +31,38 @@ local request_uri = ngx.var.request_uri
 -- always permit access to ...
 
 -- the authentication endpoint
-if request_uri == "/auth" then
+if request_path == "/auth" then
     return
 end
 
 -- the login form
-if request_uri:find("^/login.*$") then
+if request_path:find("^/login.*$") then
     return
 end
 
 -- all static resources
-if request_uri:find("^/static.*$") then
+if request_path:find("^/static.*$") then
     return
 end
 
 -- some api endpoints
-if request_uri:find("^/api/identity/pwhash.*$") then
+if request_path:find("^/api/identity/pwhash.*$") then
     return
 end
 
 -- temporarily allow kindcode inquiry
-if request_uri:find("^/api/ops/.+/kindcodes$") then
+if request_path:find("^/api/ops/.+/kindcodes$") then
     return
 end
 
 -- temporarily allow DPMAregister access
 -- e.g. /api/dpma/register/patent/ES2023846
-if request_uri:find("^/api/dpma/register/.+$") then
+if request_path:find("^/api/dpma/register/.+$") then
     return
 end
 
 -- temporarily allow free embedding
---if request_uri:find("^/embed/.*$") then
+--if request_path:find("^/embed/.*$") then
 --    return
 --end
 
@@ -65,12 +72,12 @@ if ngx.var.host:find("^patentview.*$") or ngx.var.host:find("^viewer.*$") or ngx
 end
 
 -- allow /ping endpoints
-if request_uri:find("^/ping.*$") then
+if request_path:find("^/ping.*$") then
     return
 end
 
 -- allow /api/status endpoints
-if request_uri:find("^/api/status.*$") then
+if request_path:find("^/api/status.*$") then
     return
 end
 
@@ -78,7 +85,7 @@ end
 -- ------------------------------------------
 --  handle logout
 -- ------------------------------------------
-if request_uri:find("^/logout.*$") then
+if request_path:find("^/logout.*$") then
     isis.delete_cookie()
     return
 end
@@ -91,7 +98,7 @@ local user = isis.verify_cookie()
 if user then
 
     -- permit admin access only to users with tag "staff"
-    if request_uri:find("^/admin.*$") or request_uri:find("^/api/admin.*$") then
+    if request_path:find("^/admin.*$") or request_path:find("^/api/admin.*$") then
         if user.tags and util.table_contains(user.tags, 'staff') then
             return
         end
@@ -105,7 +112,7 @@ end
 --  send proper '401 Unauthorized' response
 -- ------------------------------------------
 
--- if request_uri:find("^/static.*$") then
+-- if request_path:find("^/static.*$") then
 --     ngx.header.content_type = 'text/plain'
 --     ngx.status = ngx.HTTP_UNAUTHORIZED
 --     ngx.say('401 Unauthorized')
@@ -113,7 +120,7 @@ end
 -- end
 
 -- On API requests, respond with proper error json if cookie could not be verified
-if ngx.var.request_uri:find("^/api/.*$") then
+if request_path:find("^/api/.*$") then
 
     -- TODO: prefer window.location.href over ngx.var.http_referer
     local login_args = ngx.encode_args({came_from=ngx.var.http_referer})

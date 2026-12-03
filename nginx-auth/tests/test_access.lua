@@ -43,6 +43,7 @@ local ngx_emulator = {
     WARN  = "WARNING: ",
     ERROR = "ERROR:   ",
     HTTP_UNAUTHORIZED = 401,
+    HTTP_INTERNAL_SERVER_ERROR = 500,
     time = now,
     utctime = now,
     decode_base64 = base64.decode,
@@ -52,9 +53,10 @@ local ngx_emulator = {
 }
 
 -- Provide a fresh `ngx` environment, recording all calls which decide about the request.
-local function make_ngx(request_uri)
+local function make_ngx(request_uri, request_path)
     local env = util.deepcopy(ngx_emulator)
     env.var.request_uri = request_uri
+    env.var.request_path = request_path or request_uri
     for _, name in ipairs({ 'log', 'exec', 'say', 'exit' }) do
         env[name] = spy.new(function() end)
     end
@@ -71,7 +73,7 @@ end
 -- Run the access phase script for a request and return its `ngx` environment.
 local function run_access(request_uri, options)
     options = options or {}
-    local env = make_ngx(request_uri)
+    local env = make_ngx(request_uri, options.path)
     env.var.cookie_Auth = options.cookie
     env.var.host = options.host or env.var.host
     assert(loadfile('lua/access.lua'))()
@@ -179,6 +181,22 @@ function tests.test_access_logout_expires_cookie()
 
     assert_allowed(env)
     assert.is_equal('Auth=; Path=/; Max-Age=0', env.header['Set-Cookie'])
+end
+
+function tests.test_access_rules_apply_to_normalized_path()
+    -- `options.path` is what nginx makes of the raw request URI.
+    assert_api_denied(run_access('/static/../api/admin/users', { path = '/api/admin/users' }))
+    assert_api_denied(run_access('/api/%61dmin/users', { path = '/api/admin/users', cookie = make_token() }))
+    assert_login_required(run_access('//admin', { path = '/admin', cookie = make_token() }))
+end
+
+function tests.test_access_missing_request_path()
+    -- An outdated nginx configuration denies requests instead of applying rules to the raw URI.
+    local env = make_ngx('/static/test.png')
+    env.var.request_path = nil
+    assert(loadfile('lua/access.lua'))()
+
+    assert.spy(env.exit).was.called_with(500)
 end
 
 function tests.test_access_patentview_api()
