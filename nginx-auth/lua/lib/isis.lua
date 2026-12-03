@@ -76,36 +76,42 @@ TODO: maybe use Jwt for token encoding, see also:
 - https://github.com/webscriptio/lib/blob/master/jwt.lua
 ]]
 
-function encode_token(user, timestamp)
-    local data = util.deepcopy(user)
-    local payload = cjson.encode(data)
-    local hmac = ngx.hmac_sha1(config.auth.hmac_secret, payload)
-
-    local payload_wire = ngx.encode_base64(payload)
-    local signature = ngx.encode_base64(hmac)
-    local token = timestamp .. ":" .. payload_wire .. ":" .. signature
-    return token
+-- The signature covers the expiration timestamp, so it can not be changed by the client.
+local function sign(timestamp, payload)
+    return ngx.encode_base64(ngx.hmac_sha1(config.auth.hmac_secret, timestamp .. ":" .. payload))
 end
 
+function encode_token(user, timestamp)
+    local payload = cjson.encode(user)
+    return timestamp .. ":" .. ngx.encode_base64(payload) .. ":" .. sign(timestamp, payload)
+end
+
+-- Return user and expiration timestamp, or nothing if the token is malformed or not signed by us.
 function decode_token(token)
+
     -- Split token into timestamp, payload and HMAC signature
+    local timestamp, payload_wire, signature = token:match('^(%d+):([^:]+):([^:]+)$')
+    if not timestamp then
+        return
+    end
 
-    local timestamp, payload_wire, signature = token:match('(.+):(.+):(.+)')
-    timestamp = tonumber(timestamp)
+    -- TODO: prevent timing attacks, see also:
+    --[[
+    http://codahale.com/a-lesson-in-timing-attacks/
+    http://emerose.com/timing-attacks-explained
+    http://seb.dbzteam.org/crypto/python-oauth-timing-hmac.pdf
+    http://carlos.bueno.org/2011/10/timing.html
+    http://www.levigross.com/2014/02/07/constant-time-comparison-functions-in-python-haskell-clojure-java-etc/
+    see also: patzilla.util.web.identity
+    ]]
 
+    -- Verify the signature before looking into the payload.
     local payload = ngx.decode_base64(payload_wire)
-    local hmac = ngx.decode_base64(signature)
+    if not payload or sign(timestamp, payload) ~= signature then
+        return
+    end
 
-    local data = cjson.decode(payload)
-
-    local response = {
-        meta = {
-            hmac = hmac,
-            timestamp = timestamp,
-        },
-        data = data
-    }
-    return response
+    return cjson.decode(payload), tonumber(timestamp)
 end
 
 function set_cookie(user)
@@ -134,7 +140,8 @@ function set_cookie(user)
 end
 
 function delete_cookie()
-    local cookie = config.auth.cookie_name .. "=; "
+    -- `Path` needs to match the one used by `set_cookie`.
+    local cookie = config.auth.cookie_name .. "=; Path=/; Max-Age=0"
     ngx.header['Set-Cookie'] = cookie
 end
 
@@ -144,33 +151,21 @@ function verify_cookie()
     local token = ngx.var[var_name]
 
     -- Check that the cookie exists.
-    if token ~= nil and token:find(":") ~= nil then
+    if token ~= nil then
 
-        -- If there's a cookie, decode it.
-        local payload = decode_token(token)
-        local timestamp = payload.meta.timestamp
-        local user = payload.data
+        -- If there's a cookie, decode it and verify its signature.
+        local user, timestamp = decode_token(token)
 
         -- user must be present in cookie
-        if not user or user == cjson.null then
-            ngx.log(ngx.WARN, 'user is empty')
+        if type(user) ~= 'table' then
+            ngx.log(ngx.WARN, 'Rejected invalid authentication cookie')
             return
         end
 
-        -- Verify that the signature is valid and the token did not expire.
+        -- Verify that the token did not expire.
         local ttl = timestamp - ngx.time()
 
-        -- TODO: prevent timing attacks, see also:
-        --[[
-        http://codahale.com/a-lesson-in-timing-attacks/
-        http://emerose.com/timing-attacks-explained
-        http://seb.dbzteam.org/crypto/python-oauth-timing-hmac.pdf
-        http://carlos.bueno.org/2011/10/timing.html
-        http://www.levigross.com/2014/02/07/constant-time-comparison-functions-in-python-haskell-clojure-java-etc/
-        see also: patzilla.util.web.identity
-        ]]
-
-        if ttl >= 0 and encode_token(user, timestamp) == token then
+        if ttl >= 0 then
 
             -- propagate userid/username to upstream service via http request headers
             ngx.var.user_id = user.userid

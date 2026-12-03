@@ -149,6 +149,38 @@ function tests.test_access_admin_requires_staff_tag()
     assert_allowed(run_access('/admin/users', { cookie = make_token(staff) }))
 end
 
+function tests.test_access_expired_cookie()
+    assert_api_denied(run_access('/api/foo', { cookie = make_token(USER, NOW - 1) }))
+end
+
+function tests.test_access_rewritten_expiration()
+    -- Postponing the expiration of a token invalidates its signature.
+    local token = make_token(USER, NOW - 1):gsub('^%d+', tostring(NOW + 3600))
+    assert_api_denied(run_access('/api/foo', { cookie = token }))
+end
+
+function tests.test_access_tampered_payload()
+    local timestamp, _, signature = make_token():match('^(%d+):([^:]+):([^:]+)$')
+    local payload = base64.encode(cjson.encode({ userid = 1, tags = { 'staff' } }))
+    local token = timestamp .. ':' .. payload .. ':' .. signature
+    assert_api_denied(run_access('/api/admin/users', { cookie = token }))
+end
+
+function tests.test_access_malformed_cookie()
+    -- Garbage is treated like an anonymous request instead of raising an error.
+    for _, token in ipairs({ '', 'a', 'a:b', 'x:y:z', '::', '123:e30=:', '1:2:3:4' }) do
+        assert_api_denied(run_access('/api/foo', { cookie = token }))
+    end
+end
+
+function tests.test_access_logout_expires_cookie()
+    -- Logging out must not renew the cookie, even when it is due for renewal.
+    local env = run_access('/logout', { cookie = make_token() })
+
+    assert_allowed(env)
+    assert.is_equal('Auth=; Path=/; Max-Age=0', env.header['Set-Cookie'])
+end
+
 function tests.test_access_patentview_api()
     -- Access to `patentview` domains is permitted.
     assert_allowed(run_access('/api/foo', { host = 'patentview.example.org' }))
