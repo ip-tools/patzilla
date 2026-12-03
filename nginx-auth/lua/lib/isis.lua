@@ -201,6 +201,7 @@ end
 
 return {
     authenticate_user=authenticate_user,
+    encode_token=encode_token,
     get_basic_credentials=get_basic_credentials,
     set_cookie=set_cookie,
     delete_cookie=delete_cookie,
