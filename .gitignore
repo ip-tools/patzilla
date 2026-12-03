@@ -12,6 +12,7 @@ MANIFEST
 /dist*
 /test-results
 /var
+/nginx-auth/lcov.info
 /node_modules*
 .coverage
 .coverage-reports
