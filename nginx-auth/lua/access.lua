@@ -80,6 +80,7 @@ end
 -- ------------------------------------------
 if request_uri:find("^/logout.*$") then
     isis.delete_cookie()
+    return
 end
 
 
@@ -138,6 +139,7 @@ if ngx.var.request_uri:find("^/api/.*$") then
     ngx.status = ngx.HTTP_UNAUTHORIZED
     ngx.say(payload)
     ngx.exit(ngx.status)
+    return
 end
 
 -- For all other requests, rewrite the URL so that we serve /auth if there's no valid token.
