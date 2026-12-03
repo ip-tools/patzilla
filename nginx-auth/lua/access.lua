@@ -11,6 +11,7 @@ https://github.com/phaer/nginx-lua-auth
 ]]
 
 local cjson = require('cjson')
+local config = require('config')
 local isis = require('lib/isis')
 local util = require('lib/util')
 
@@ -66,8 +67,9 @@ end
 --    return
 --end
 
--- "patentview" domains
-if ngx.var.host:find("^patentview.*$") or ngx.var.host:find("^viewer.*$") or ngx.var.host:find("^patview.*$") then
+-- anonymous hosts, e.g. "patentview" domains
+local is_admin_resource = request_path:find("^/admin.*$") or request_path:find("^/api/admin.*$")
+if not is_admin_resource and util.table_contains(config.auth.anonymous_hosts or {}, ngx.var.host) then
     return
 end
 
@@ -98,7 +100,7 @@ local user = isis.verify_cookie()
 if user then
 
     -- permit admin access only to users with tag "staff"
-    if request_path:find("^/admin.*$") or request_path:find("^/api/admin.*$") then
+    if is_admin_resource then
         if user.tags and util.table_contains(user.tags, 'staff') then
             return
         end

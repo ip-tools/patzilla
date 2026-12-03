@@ -12,6 +12,7 @@ local sha1 = require('sha1')
 -- Resolve modules like `lib/isis` the same way `access.lua` does.
 package.path = 'lua/?.lua;' .. package.path
 
+local config = require('config')
 local isis = require('lib/isis')
 local util = require('lib/util')
 
@@ -199,9 +200,46 @@ function tests.test_access_missing_request_path()
     assert.spy(env.exit).was.called_with(500)
 end
 
+-- Run the access phase script with the given hosts configured for anonymous access.
+local function run_access_with_anonymous_hosts(hosts, request_uri, options)
+    local configured = config.auth.anonymous_hosts
+    config.auth.anonymous_hosts = hosts
+    local ok, result = pcall(run_access, request_uri, options)
+    config.auth.anonymous_hosts = configured
+    assert(ok, result)
+    return result
+end
+
+local PATENTVIEW = 'patentview.example.org'
+
 function tests.test_access_patentview_api()
-    -- Access to `patentview` domains is permitted.
-    assert_allowed(run_access('/api/foo', { host = 'patentview.example.org' }))
+    -- Access to configured anonymous hosts is permitted.
+    local env = run_access_with_anonymous_hosts({ PATENTVIEW }, '/api/foo', { host = PATENTVIEW })
+
+    assert_allowed(env)
+end
+
+function tests.test_access_unconfigured_host_requires_login()
+    -- Looking like a "patentview" domain is not enough.
+    for _, host in ipairs({ PATENTVIEW, 'viewer.example.org', 'patview.example.org' }) do
+        assert_api_denied(run_access('/api/foo', { host = host }))
+    end
+    for _, host in ipairs({ 'patentview.evil.example', 'patentview.example.org.evil.example' }) do
+        assert_api_denied(run_access_with_anonymous_hosts({ PATENTVIEW }, '/api/foo', { host = host }))
+    end
+end
+
+function tests.test_access_anonymous_host_protects_admin()
+    local hosts = { PATENTVIEW }
+    local options = { host = PATENTVIEW }
+
+    assert_api_denied(run_access_with_anonymous_hosts(hosts, '/api/admin/users', options))
+    assert_login_required(run_access_with_anonymous_hosts(hosts, '/admin/users', options))
+end
+
+function tests.test_access_without_anonymous_hosts_setting()
+    -- A `config.lua` lacking the setting does not grant anonymous access.
+    assert_api_denied(run_access_with_anonymous_hosts(nil, '/api/foo', { host = PATENTVIEW }))
 end
 
 return tests
