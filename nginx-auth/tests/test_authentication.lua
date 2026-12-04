@@ -8,6 +8,8 @@ local config = require('config')
 local isis = require('lib/isis')
 local util = require('lib/util')
 
+-- local inspect = require('inspect')
+
 
 -- Run the authentication phase script for a request and return its `ngx` environment.
 local function run_authentication(options)
@@ -49,7 +51,7 @@ local function assert_no_redirect(env)
 end
 
 local function assert_cookie_set(env)
-    local cookie = env.header['Set-Cookie']
+    local cookie = env.header['Set-Cookie'][1]
     assert.is_not_nil(cookie)
     assert.is_truthy(cookie:match('^Auth=[^;]+; Path=/;'))
     return cookie
