@@ -1,80 +1,30 @@
--- luarocks make
--- luatest --verbose --no-capture
-
 local assert = require('luassert')
 local match = require('luassert.match')
-local spy = require('luassert.spy')
 
 local base64 = require('base64')
 local cjson = require('cjson')
-local sha1 = require('sha1')
 
--- Resolve modules like `lib/isis` the same way `access.lua` does.
-package.path = 'lua/?.lua;' .. package.path
-
+local conftest = require('tests/conftest')
 local config = require('config')
 local isis = require('lib/isis')
 local util = require('lib/util')
 
 -- local inspect = require('inspect')
 
-local NOW = 1796260400
+local NOW = conftest.NOW
 local VALID_UNTIL = NOW + 199
 
-local USER = {
-    userid = 999,
-    username = 'Hotzenplotz',
-    fullname = 'Räuber Hotzenplotz',
-    tags = { 'foo', 'bar' },
-    modules = { 'feat1', 'feat2' },
-}
-
-local function now()
-    return NOW
-end
-
--- Mimic/emulate the `ngx` API.
--- TODO: Find a better emulator.
-local ngx_emulator = {
-    header = {},
-    var = {
-        host = "patzilla.example.org"
-    },
-    INFO  = "INFO:    ",
-    WARN  = "WARNING: ",
-    ERROR = "ERROR:   ",
-    HTTP_UNAUTHORIZED = 401,
-    HTTP_INTERNAL_SERVER_ERROR = 500,
-    time = now,
-    utctime = now,
-    decode_base64 = base64.decode,
-    encode_base64 = base64.encode,
-    hmac_sha1 = sha1.hmac,
-    encode_args = cjson.encode,  -- FIXME: This is slightly wrong. It should encode for HTTP query args instead.
-}
-
--- Provide a fresh `ngx` environment, recording all calls which decide about the request.
-local function make_ngx(request_uri, request_path)
-    local env = util.deepcopy(ngx_emulator)
-    env.var.request_uri = request_uri
-    env.var.request_path = request_path or request_uri
-    for _, name in ipairs({ 'log', 'exec', 'say', 'exit' }) do
-        env[name] = spy.new(function() end)
-    end
-    ngx = env
-    return env
-end
 
 -- A signed authentication cookie, as issued after signing in.
 local function make_token(user, expiration)
-    make_ngx('/')
-    return isis.encode_token(user or USER, expiration or VALID_UNTIL)
+    conftest.make_ngx('/')
+    return isis.encode_token(user or conftest.USER, expiration or VALID_UNTIL)
 end
 
 -- Run the access phase script for a request and return its `ngx` environment.
 local function run_access(request_uri, options)
     options = options or {}
-    local env = make_ngx(request_uri, options.path)
+    local env = conftest.make_ngx(request_uri, options.path)
     env.var.cookie_Auth = options.cookie
     env.var.host = options.host or env.var.host
     assert(loadfile('lua/access.lua'))()
@@ -99,6 +49,11 @@ local function assert_login_required(env)
 end
 
 local tests = {}
+
+function tests.test_util_log()
+    conftest.make_ngx('/')
+    util.log('Hotzenplotz')
+end
 
 function tests.test_access_anonymous_index()
     -- Anonymous access to /index is permitted, but redirect to authentication page.
@@ -146,7 +101,7 @@ function tests.test_access_authenticated_api()
 end
 
 function tests.test_access_admin_requires_staff_tag()
-    local staff = util.deepcopy(USER)
+    local staff = util.deepcopy(conftest.USER)
     staff.tags = { 'staff' }
 
     assert_api_denied(run_access('/api/admin/users', { cookie = make_token() }))
@@ -156,12 +111,12 @@ function tests.test_access_admin_requires_staff_tag()
 end
 
 function tests.test_access_expired_cookie()
-    assert_api_denied(run_access('/api/foo', { cookie = make_token(USER, NOW - 1) }))
+    assert_api_denied(run_access('/api/foo', { cookie = make_token(conftest.USER, NOW - 1) }))
 end
 
 function tests.test_access_rewritten_expiration()
     -- Postponing the expiration of a token invalidates its signature.
-    local token = make_token(USER, NOW - 1):gsub('^%d+', tostring(NOW + 3600))
+    local token = make_token(conftest.USER, NOW - 1):gsub('^%d+', tostring(NOW + 3600))
     assert_api_denied(run_access('/api/foo', { cookie = token }))
 end
 
@@ -196,7 +151,7 @@ end
 
 function tests.test_access_missing_request_path()
     -- An outdated nginx configuration denies requests instead of applying rules to the raw URI.
-    local env = make_ngx('/static/test.png')
+    local env = conftest.make_ngx('/static/test.png')
     env.var.request_path = nil
     assert(loadfile('lua/access.lua'))()
 
