@@ -265,6 +265,15 @@ function tests.test_isis_get_basic_credentials_rejects_malformed_credentials()
     assert.is_nil(password)
 end
 
+function tests.test_util_decode_referer_without_query_arguments()
+    -- Referers without a query string yield the plain path and no arguments.
+    make_ngx({ referer = '/admin' })
+    local path, args = util.decode_referer()
+
+    assert.is_equal('/admin', path)
+    assert.are.same({}, args)
+end
+
 function tests.test_authentication_login_form_get_redirects_to_login()
     -- GET requests are redirected to the login form, preserving the target URI.
     local env = run_authentication_with_mode('login-form', { request_uri = '/' })
