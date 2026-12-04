@@ -18,7 +18,6 @@ dependencies = {
    "lua >= 5.1",
    "luatest",
    "lua-cjson",
-   "sha1",
 }
 build = {
     type = "builtin",

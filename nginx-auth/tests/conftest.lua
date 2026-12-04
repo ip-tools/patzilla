@@ -1,6 +1,5 @@
 local cjson = require('cjson')
 local base64 = require('base64')
-local sha1 = require('sha1')
 
 local spy = require('luassert.spy')
 
@@ -67,12 +66,6 @@ local function decode_args(query)
 end
 
 
--- `sha1.hmac_binary` also returns the digest length; only return the digest.
-local function hmac_sha1(key, message)
-    return (sha1.hmac_binary(key, message))
-end
-
-
 -- Mimic/emulate the `ngx` API.
 -- TODO: Find a better/real emulator.
 local ngx_emulator = {
@@ -90,26 +83,31 @@ local ngx_emulator = {
     time = now,
     utctime = now,
     decode_base64 = base64.decode,
-    encode_base64 = base64.encode,
-    hmac_sha1 = hmac_sha1,
     encode_args = encode_args,
     decode_args = decode_args,
 }
 
 
 -- Mimic the identity service which `isis.authenticate_user` talks to.
+local SESSION_COOKIE = 'patzilla_session=session-token; Path=/; HttpOnly'
+local LEGACY_COOKIE_EXPIRY = 'Auth=; Path=/; Max-Age=0'
+
 local function identity_response(credentials)
     if credentials.username == 'Hotzenplotz' and credentials.password == 'geheim' then
-        return { status = 200, body = cjson.encode(USER) }
+        return {
+            status = 200,
+            body = cjson.encode(USER),
+            header = { ['Set-Cookie'] = { SESSION_COOKIE, LEGACY_COOKIE_EXPIRY } },
+        }
     end
 
     if credentials.username == 'disabled' then
         local disabled = util.deepcopy(USER)
         disabled.tags = { 'login:disabled' }
-        return { status = 200, body = cjson.encode(disabled) }
+        return { status = 200, body = cjson.encode(disabled), header = {} }
     end
 
-    return { status = 401, body = cjson.encode({ status = 'error' }) }
+    return { status = 401, body = cjson.encode({ status = 'error' }), header = {} }
 end
 
 
@@ -156,5 +154,7 @@ return {
     decode_args=decode_args,
     make_ngx=make_ngx,
     now=now,
+    SESSION_COOKIE=SESSION_COOKIE,
+    LEGACY_COOKIE_EXPIRY=LEGACY_COOKIE_EXPIRY,
     USER=USER,
 }

@@ -30,7 +30,6 @@ if config.auth.mode == 'basic-auth' then
     end
 
     if user then
-        isis.set_password_login_cookies(user)
         ngx.header.content_type = 'text/html'
         ngx.say("<html><head><script>location.reload()</script></head></html>")
     else
@@ -63,8 +62,6 @@ elseif config.auth.mode == 'login-form' then
         local user, reason = isis.authenticate_user(config.auth.mode, args.username, args.password)
 
         if user then
-            isis.set_password_login_cookies(user)
-
             -- TODO: remember me
 
             local referer_path, referer_args = util.decode_referer()

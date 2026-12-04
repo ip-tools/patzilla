@@ -663,9 +663,48 @@ def test_password_sign_in_rejects_inactive_account(mongo_db):
     user.save()
 
     request = _make_request(content_type="application/json",
-                            json_body={"username": "suspended@example.org", "password": "secret-password"})
+                            json={"username": "suspended@example.org", "password": "secret-password"})
     assert identity_auth_handler(request) is None
     assert request.errors.items[0][1] == "authentication-failed"
+
+
+def test_password_sign_in_creates_revocable_session(mongo_db):
+    # Password sign-in uses the same server-side session model as magic links.
+    settings = _enabled()
+    user = User(
+        username="password@example.org",
+        email="password@example.org",
+        email_verified=True,
+        password=User.crypt500("secret-password"),
+    )
+    user.save()
+
+    request = _make_request(
+        content_type="application/json",
+        json={"username": "password@example.org", "password": "secret-password"},
+    )
+    payload = identity_auth_handler(request)
+
+    assert payload["userid"] == user.userid
+    headers = request.response.headers.getall("Set-Cookie")
+    session_headers = [header for header in headers if header.startswith("patzilla_session=")]
+    assert len(session_headers) == 1
+    raw_token = session_headers[0].split(";", 1)[0].split("=", 1)[1]
+    assert raw_token
+
+    # The cookie maps to a valid server-side session.
+    auth_user, auth_session, _ = authenticate_session(raw_token, settings)
+    assert auth_user is not None and auth_user.userid == user.userid
+    assert auth_session is not None and auth_session.userid == user.userid
+
+    # The former nginx-auth cookie is expired during password sign-in.
+    assert any(header.startswith("Auth=") and "Max-Age=0" in header for header in headers)
+
+    # Unlike the former stateless HMAC cookie, the session can be revoked server-side.
+    assert revoke_session(raw_token) is True
+    assert authenticate_session(raw_token, settings) == (None, None, False)
+
+    assert UserHistory.objects.order_by("-id").first().action == "login"
 
 
 def _request_and_extract_token(email: str) -> str:

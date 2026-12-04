@@ -92,15 +92,15 @@ end
 --  handle logout
 -- ------------------------------------------
 if request_path:find("^/logout.*$") then
-    isis.delete_cookie()
+    isis.delete_legacy_cookie()
     return
 end
 
 
 -- ------------------------------------------
---  verify cookie (nginx-auth HMAC cookie or Pyramid session cookie)
+--  verify the session cookie
 -- ------------------------------------------
-local user = isis.verify_cookie() or isis.verify_session_cookie()
+local user = isis.verify_session_cookie()
 if user then
 
     -- permit admin access only to users with tag "staff"

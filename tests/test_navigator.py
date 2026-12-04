@@ -22,9 +22,11 @@ class TestNavigatorStandalone:
         info = navigator_standalone(request)
         assert type(info) is dict
 
+    @mock.patch("patzilla.util.web.identity.service.set_session_cookie")
+    @mock.patch("patzilla.util.web.identity.service.create_session")
     @mock.patch("patzilla.util.web.identity.service.User")
     @mock.patch("patzilla.util.web.identity.service.UserHistory")
-    def test_identity_auth_success(self, user_history_mock, user_mock):
+    def test_identity_auth_success(self, user_history_mock, user_mock, create_session_mock, set_session_cookie_mock):
         request = testing.DummyRequest(json={"username": "foo", "password": "bar"})
 
         user_data = {
@@ -41,9 +43,45 @@ class TestNavigatorStandalone:
         user_results_mock.first.return_value = user_data_mock
         user_mock.objects.return_value = user_results_mock
 
+        create_session_mock.return_value = ("session-token", mock.Mock())
+
         response = identity_auth_handler(request)
 
         assert response == user_data
+        create_session_mock.assert_called_once()
+        assert create_session_mock.call_args.kwargs["user"] is user_data_mock
+        set_session_cookie_mock.assert_called_once()
+        assert set_session_cookie_mock.call_args.args[1] == "session-token"
+        # The former nginx-auth cookie is expired when a password session is created.
+        assert any(
+            header.startswith("Auth=") and "Max-Age=0" in header
+            for header in request.response.headers.getall("Set-Cookie")
+        )
+
+    @mock.patch("patzilla.util.web.identity.service.create_session")
+    @mock.patch("patzilla.util.web.identity.service.User")
+    @mock.patch("patzilla.util.web.identity.service.UserHistory")
+    def test_identity_auth_session_failure(self, user_history_mock, user_mock, create_session_mock):
+        request = testing.DummyRequest(json={"username": "foo", "password": "bar"})
+        request.errors = mock.Mock()  # ty: ignore[unresolved-attribute]
+
+        user_data_mock = mock.Mock()
+        user_data_mock.check_password.return_value = True
+        user_data_mock.is_active = True
+
+        user_results_mock = mock.Mock()
+        user_results_mock.first.return_value = user_data_mock
+        user_mock.objects.return_value = user_results_mock
+        create_session_mock.side_effect = RuntimeError("database unavailable")
+
+        response = identity_auth_handler(request)
+
+        assert response is None
+        assert request.errors.status == 503  # ty: ignore[unresolved-attribute]
+        request.errors.add.assert_called_once_with(  # ty: ignore[unresolved-attribute]
+            'identity subsystem', 'session-failed', 'Could not create session')
+        user_history_mock.assert_not_called()
+        assert request.response.headers.getall("Set-Cookie") == []
 
     @mock.patch("patzilla.util.web.identity.service.User")
     @mock.patch("patzilla.util.web.identity.service.UserHistory")

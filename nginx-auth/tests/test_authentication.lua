@@ -51,10 +51,11 @@ local function assert_no_redirect(env)
 end
 
 local function assert_cookie_set(env)
-    local cookie = env.header['Set-Cookie'][1]
-    assert.is_not_nil(cookie)
-    assert.is_truthy(cookie:match('^Auth=[^;]+; Path=/;'))
-    return cookie
+    local cookies = env.header['Set-Cookie']
+    assert.is_equal('table', type(cookies))
+    assert.is_equal(conftest.SESSION_COOKIE, cookies[1])
+    assert.is_equal(conftest.LEGACY_COOKIE_EXPIRY, cookies[2])
+    return cookies
 end
 
 local tests = {}
@@ -91,22 +92,12 @@ function tests.test_authentication_basic_auth_missing_credentials()
     end
 end
 
-function tests.test_isis_set_cookie_secure_attribute_depends_on_scheme()
-    -- Only cookies issued over HTTPS are marked with the Secure attribute.
-    local env = conftest.make_ngx({ scheme = 'https' })
-    isis.set_cookie(conftest.USER)
+function tests.test_isis_delete_legacy_cookie()
+    -- The former nginx-auth cookie is expired, not accepted anymore.
+    local env = conftest.make_ngx()
+    isis.delete_legacy_cookie()
 
-    local cookie = env.header['Set-Cookie']
-    assert.is_not_nil(cookie)
-    assert.is_truthy(cookie:match('^Auth=[^;]+; Path=/; Secure; HttpOnly$'))
-
-    env = conftest.make_ngx({ scheme = 'http' })
-    isis.set_cookie(conftest.USER)
-
-    cookie = env.header['Set-Cookie']
-    assert.is_not_nil(cookie)
-    assert.is_truthy(cookie:match('^Auth=[^;]+; Path=/; HttpOnly$'))
-    assert.is_nil(cookie:find('Secure', 1, true))
+    assert.is_equal(conftest.LEGACY_COOKIE_EXPIRY, env.header['Set-Cookie'])
 end
 
 function tests.test_isis_get_basic_credentials_rejects_malformed_credentials()

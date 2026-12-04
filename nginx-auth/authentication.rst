@@ -1,51 +1,58 @@
-Anonymous access denied
------------------------
-curl -i localhost:6544/auth::
+Authentication flow
+===================
 
-    HTTP/1.1 401 Unauthorized
-    Server: ngx_openresty/1.2.7.6
-    Date: Fri, 11 Jul 2014 21:45:11 GMT
-    Content-Type: text/plain
-    Transfer-Encoding: chunked
-    Connection: keep-alive
-    www-authenticate: Basic realm=""
-
-    401 Access Denied
+``nginx-auth`` no longer issues an authentication cookie of its own. Credential
+checks and session management are owned by the application, so all sign-in
+methods create the same revocable server-side session.
 
 
-Authentication successful
--------------------------
-curl -i --basic --user 123:456 localhost:6544/auth::
+Signing in
+----------
+A browser submits the login form to ``/auth`` (``login-form`` mode), or sends
+HTTP Basic credentials when ``config.auth.mode`` is ``basic-auth``. In both
+cases, ``authentication.lua`` calls ``isis.authenticate_user()``, which posts
+the credentials to the application's ``/api/identity/auth`` endpoint.
 
-    HTTP/1.1 200 OK
-    Server: ngx_openresty/1.2.7.6
-    Date: Fri, 11 Jul 2014 23:01:20 GMT
-    Content-Type: text/html
-    Transfer-Encoding: chunked
-    Connection: keep-alive
-    Set-Cookie: Auth=1405123280:NTBlZGRjODkwYjFhMTEwMDJiNjBiNTJjZTdjZWMxYzdmYzg4YzljZQ==; Path=/; Domain=; Expires=Sat, 12-Jul-14 00:01:20 GMT; ; Max-Age=3600; HttpOnly
+On success, the application creates a ``UserSession`` and responds with a
+``patzilla_session`` cookie. ``nginx-auth`` forwards the application's
+``Set-Cookie`` headers to the browser, including the header that expires the
+former ``Auth`` cookie.
 
-    <html><head><script>location.reload()</script></head></html>
-
-
-Authentication failed
----------------------
-curl -i --basic --user abc:def localhost:6544/auth::
-
-    HTTP/1.1 401 Unauthorized
-    Server: ngx_openresty/1.2.7.6
-    Date: Fri, 11 Jul 2014 23:03:02 GMT
-    Content-Type: text/plain
-    Transfer-Encoding: chunked
-    Connection: keep-alive
-    www-authenticate: Basic realm=""
-
-    401 Access Denied
+The session cookie is HttpOnly, uses ``Path=/``, the configured ``SameSite``
+policy, and ``Secure`` when the application sees HTTPS or when
+``[auth] session_cookie_secure`` is enabled. Its name, lifetime, and renewal
+threshold are configured in the application's ``[auth]`` section. The
+``session_cookie_name`` setting in ``nginx-auth/lua/config.lua`` must match it.
 
 
-Authenticated access successful
--------------------------------
-curl -i --cookie 'Auth=1405124337:YTNjODQ0MmUwMmI1OWFmMzBjNjY2ODFkZDdkOWQyYWVlNWRjNTU3Nw==' localhost:6544/abc::
+Authenticated requests
+----------------------
+On every request, ``access.lua`` calls ``isis.verify_session_cookie()`` with
+the browser's ``patzilla_session`` cookie. The application validates the
+session against MongoDB, performs sliding renewal when necessary, and returns
+the public user profile. ``nginx-auth`` then propagates ``X-User-Id``,
+``X-User-Username``, ``X-User-Fullname``, ``X-User-Tags``, and
+``X-User-Modules`` to the upstream application.
 
-    HTTP/1.1 200 OK
-    ...
+A renewed session cookie is forwarded to the browser in the same way. Revoked,
+expired, malformed, or unknown sessions are treated as anonymous requests.
+
+The former nginx-auth ``Auth`` cookie, an HMAC-signed stateless token, is no
+longer issued or accepted. It is only expired during sign-in and sign-out so
+existing browsers drop it. After upgrading, users with only an ``Auth`` cookie
+are asked to sign in once and then receive a ``patzilla_session`` cookie.
+
+
+Signing out
+-----------
+``/logout`` is handled by the application, which revokes the server-side
+session and expires both the ``patzilla_session`` and legacy ``Auth`` cookies.
+``nginx-auth`` additionally expires the legacy ``Auth`` cookie on logout.
+
+
+Configuration
+-------------
+The HMAC secret and the former cookie lifetime settings were removed from
+``nginx-auth/lua/config.lua``. Only ``legacy_cookie_name`` (for cleanup of the
+old cookie) and ``session_cookie_name`` (to match the application's cookie)
+remain relevant. The application owns the session lifetime and renewal policy.

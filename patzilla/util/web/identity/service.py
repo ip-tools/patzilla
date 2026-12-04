@@ -2,7 +2,7 @@
 # (c) 2014-2026 Andreas Motl, Elmyra UG
 import logging
 from cornice.service import Service
-from patzilla.util.web.identity.config import AuthSettings
+from patzilla.util.web.identity.config import AuthSettings, LEGACY_AUTH_COOKIE_NAME
 from patzilla.util.web.identity.magic_link import (
     InvalidEmailError,
     MagicLinkDisabledError,
@@ -17,6 +17,7 @@ from patzilla.util.web.identity.magic_link import (
 from patzilla.util.web.identity.session import (
     authenticate_session,
     clear_session_cookie,
+    create_session,
     response_sets_session_cookie,
     revoke_session,
     set_session_cookie,
@@ -131,7 +132,13 @@ identity_user_password = Service(
 # ------------------------------------------
 @identity_auth.decorator("post", accept="application/json")
 def identity_auth_handler(request):
-    """Authenticate a user with username and password."""
+    """
+    Authenticate a user with username and password and create a server-side session.
+
+    The response carries the `patzilla_session` cookie. `nginx-auth` forwards this
+    `Set-Cookie` header after calling this endpoint for the login form, so password
+    logins use exactly the same session model as magic-link logins.
+    """
 
     try:
         payload = request.json
@@ -157,7 +164,25 @@ def identity_auth_handler(request):
 
         # check password
         if user.check_password(password) and user.is_active:
+            auth_settings = AuthSettings.from_registry(request.registry)
+            try:
+                raw_session_token, _ = create_session(
+                    user=user,
+                    settings=auth_settings,
+                    ip_address=get_client_ip(request, trusted_proxies=auth_settings.trusted_proxies),
+                    user_agent=request.headers.get('User-Agent'),
+                )
+            except Exception:
+                log.exception('Creating session after password sign-in failed')
+                request.errors.status = 503
+                request.errors.add('identity subsystem', 'session-failed', 'Could not create session')
+                return
+
+            # Record the login only after the session exists.
             UserHistory(userid=user.userid, action='login').save()
+            set_session_cookie(request.response, raw_session_token, auth_settings, request=request)
+            # The session cookie replaces the former nginx-auth cookie for password logins.
+            request.response.delete_cookie(name=LEGACY_AUTH_COOKIE_NAME, path='/')
             response = {
                 'userid': user.userid,
                 'username': user.username,
@@ -286,4 +311,5 @@ def identity_logout_handler(request):
             log.exception("Failed to record logout in user history")
 
     clear_session_cookie(request.response, auth_settings, request=request)
+    request.response.delete_cookie(name=LEGACY_AUTH_COOKIE_NAME, path='/')
     return {"status": "ok"}
