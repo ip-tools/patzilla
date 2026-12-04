@@ -246,6 +246,25 @@ function tests.test_isis_set_cookie_secure_attribute_depends_on_scheme()
     assert.is_nil(cookie:find('Secure', 1, true))
 end
 
+function tests.test_isis_get_basic_credentials_rejects_malformed_credentials()
+    -- Both undecodable credentials and decoded values without a colon are
+    -- rejected by the early return.
+    local env = make_ngx()
+
+    headers = { Authorization = 'Basic ' .. base64.encode('Hotzenplotz') }
+    local username, password = isis.get_basic_credentials()
+    assert.is_nil(username)
+    assert.is_nil(password)
+
+    env.decode_base64 = function()
+        return nil
+    end
+    headers = { Authorization = 'Basic invalid' }
+    username, password = isis.get_basic_credentials()
+    assert.is_nil(username)
+    assert.is_nil(password)
+end
+
 function tests.test_authentication_login_form_get_redirects_to_login()
     -- GET requests are redirected to the login form, preserving the target URI.
     local env = run_authentication_with_mode('login-form', { request_uri = '/' })
