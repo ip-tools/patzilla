@@ -144,6 +144,7 @@
     "trim-newlines": "^3.0.1",
     "underscore": "^1.13",
     "uuid": "^11",
+    "websocket-driver": "^0.8",
     "yargs-parser": "^13"
   },
   "allowScripts": {
