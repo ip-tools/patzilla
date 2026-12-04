@@ -125,7 +125,7 @@ Run JavaScript software tests::
 
     make test-ui
 
-Run Nginx/Lua software tests::
+Run Nginx/Lua software tests (this requires an installation of Lua and Luarocks)::
 
     make test-nginx
 
