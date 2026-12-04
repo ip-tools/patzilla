@@ -1,10 +1,12 @@
--- Resolve modules like `lib/isis` the same way `access.lua` does.
-package.path = 'lua/?.lua;' .. package.path
-
+local cjson = require('cjson')
 local base64 = require('base64')
 local sha1 = require('sha1')
 
 local spy = require('luassert.spy')
+
+
+-- Resolve modules like `lib/isis` the same way `access.lua` does.
+package.path = 'lua/?.lua;' .. package.path
 
 local util = require('lib/util')
 
@@ -89,14 +91,56 @@ local ngx_emulator = {
 }
 
 
+-- Mimic the identity service which `isis.authenticate_user` talks to.
+local function identity_response(credentials)
+    if credentials.username == 'Hotzenplotz' and credentials.password == 'geheim' then
+        return { status = 200, body = cjson.encode(USER) }
+    end
+
+    if credentials.username == 'disabled' then
+        local disabled = util.deepcopy(USER)
+        disabled.tags = { 'login:disabled' }
+        return { status = 200, body = cjson.encode(disabled) }
+    end
+
+    return { status = 401, body = cjson.encode({ status = 'error' }) }
+end
+
+
 -- Provide a fresh `ngx` environment, recording all calls which decide about the request.
-function make_ngx(request_uri, request_path)
+local function make_ngx(options)
+    options = options or {}
+
     local env = util.deepcopy(ngx_emulator)
-    env.var.request_uri = request_uri
-    env.var.request_path = request_path or request_uri
-    for _, name in ipairs({ 'log', 'exec', 'say', 'exit' }) do
+    env.var.request_uri = options.request_uri
+    env.var.request_path = options.request_path or options.request_uri
+    env.var.http_referer = options.referer
+    env.var.scheme = options.scheme or 'http'
+
+    env.req = {
+        get_headers = function()
+            return options.headers or {}
+        end,
+        get_method = function()
+            return options.method or 'GET'
+        end,
+        get_post_args = function()
+            return options.post_args or {}, nil
+        end,
+        set_header = spy.new(function() end),
+    }
+
+    env.location = {
+        capture = function(_, request)
+            local credentials = cjson.decode(request.body)
+            return (options.identity or identity_response)(credentials)
+        end,
+    }
+
+    for _, name in ipairs({ 'exec', 'exit', 'log', 'redirect', 'say' }) do
         env[name] = spy.new(function() end)
     end
+
     ngx = env
     return env
 end
@@ -105,8 +149,6 @@ end
 return {
     decode_args=decode_args,
     make_ngx=make_ngx,
-    ngx_emulator=ngx_emulator,
     now=now,
-    NOW=NOW,
     USER=USER,
 }

@@ -11,20 +11,20 @@ local util = require('lib/util')
 
 -- local inspect = require('inspect')
 
-local NOW = conftest.NOW
+local NOW = conftest.now()
 local VALID_UNTIL = NOW + 199
 
 
 -- A signed authentication cookie, as issued after signing in.
 local function make_token(user, expiration)
-    conftest.make_ngx('/')
+    conftest.make_ngx({ request_uri = '/' })
     return isis.encode_token(user or conftest.USER, expiration or VALID_UNTIL)
 end
 
 -- Run the access phase script for a request and return its `ngx` environment.
 local function run_access(request_uri, options)
     options = options or {}
-    local env = conftest.make_ngx(request_uri, options.path)
+    local env = conftest.make_ngx({ request_uri = request_uri, request_path = options.path })
     env.var.cookie_Auth = options.cookie
     env.var.host = options.host or env.var.host
     assert(loadfile('lua/access.lua'))()
@@ -51,7 +51,7 @@ end
 local tests = {}
 
 function tests.test_util_log()
-    conftest.make_ngx('/')
+    conftest.make_ngx({ request_uri = '/' })
     util.log('Hotzenplotz')
 end
 
@@ -151,7 +151,7 @@ end
 
 function tests.test_access_missing_request_path()
     -- An outdated nginx configuration denies requests instead of applying rules to the raw URI.
-    local env = conftest.make_ngx('/static/test.png')
+    local env = conftest.make_ngx({ request_uri = '/static/test.png' })
     env.var.request_path = nil
     assert(loadfile('lua/access.lua'))()
 

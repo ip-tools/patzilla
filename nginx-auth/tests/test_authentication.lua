@@ -1,74 +1,17 @@
 local assert = require('luassert')
 local match = require('luassert.match')
-local spy = require('luassert.spy')
 
 local base64 = require('base64')
-local cjson = require('cjson')
 
 local conftest = require('tests/conftest')
 local config = require('config')
 local isis = require('lib/isis')
 local util = require('lib/util')
 
--- local inspect = require('inspect')
-
-
--- Mimic the identity service which `isis.authenticate_user` talks to.
-local function identity_response(credentials)
-    if credentials.username == 'Hotzenplotz' and credentials.password == 'geheim' then
-        return { status = 200, body = cjson.encode(conftest.USER) }
-    end
-
-    if credentials.username == 'disabled' then
-        local disabled = util.deepcopy(conftest.USER)
-        disabled.tags = { 'login:disabled' }
-        return { status = 200, body = cjson.encode(disabled) }
-    end
-
-    return { status = 401, body = cjson.encode({ status = 'error' }) }
-end
-
-
--- Provide a fresh `ngx` environment, recording all calls which decide about the request.
-local function make_ngx(options)
-    options = options or {}
-
-    local env = util.deepcopy(conftest.ngx_emulator)
-    env.var.request_uri = options.request_uri or '/index'
-    env.var.http_referer = options.referer
-    env.var.scheme = options.scheme or 'http'
-
-    env.req = {
-        get_headers = function()
-            return options.headers or {}
-        end,
-        get_method = function()
-            return options.method or 'GET'
-        end,
-        get_post_args = function()
-            return options.post_args or {}, nil
-        end,
-        set_header = spy.new(function() end),
-    }
-
-    env.location = {
-        capture = function(_, request)
-            local credentials = cjson.decode(request.body)
-            return (options.identity or identity_response)(credentials)
-        end,
-    }
-
-    for _, name in ipairs({ 'log', 'say', 'exit', 'redirect' }) do
-        env[name] = spy.new(function() end)
-    end
-
-    ngx = env
-    return env
-end
 
 -- Run the authentication phase script for a request and return its `ngx` environment.
 local function run_authentication(options)
-    local env = make_ngx(options)
+    local env = conftest.make_ngx(options)
     assert(loadfile('lua/authentication.lua'))()
     return env
 end
@@ -148,14 +91,14 @@ end
 
 function tests.test_isis_set_cookie_secure_attribute_depends_on_scheme()
     -- Only cookies issued over HTTPS are marked with the Secure attribute.
-    local env = make_ngx({ scheme = 'https' })
+    local env = conftest.make_ngx({ scheme = 'https' })
     isis.set_cookie(conftest.USER)
 
     local cookie = env.header['Set-Cookie']
     assert.is_not_nil(cookie)
     assert.is_truthy(cookie:match('^Auth=[^;]+; Path=/; Secure; HttpOnly$'))
 
-    env = make_ngx({ scheme = 'http' })
+    env = conftest.make_ngx({ scheme = 'http' })
     isis.set_cookie(conftest.USER)
 
     cookie = env.header['Set-Cookie']
@@ -167,7 +110,7 @@ end
 function tests.test_isis_get_basic_credentials_rejects_malformed_credentials()
     -- Both undecodable credentials and decoded values without a colon are
     -- rejected by the early return.
-    local env = make_ngx()
+    local env = conftest.make_ngx()
 
     headers = { Authorization = 'Basic ' .. base64.encode('Hotzenplotz') }
     local username, password = isis.get_basic_credentials()
@@ -185,7 +128,7 @@ end
 
 function tests.test_util_decode_referer_without_query_arguments()
     -- Referers without a query string yield the plain path and no arguments.
-    make_ngx({ referer = '/admin' })
+    conftest.make_ngx({ referer = '/admin' })
     local path, args = util.decode_referer()
 
     assert.is_equal('/admin', path)
