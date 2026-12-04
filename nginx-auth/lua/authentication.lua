@@ -23,8 +23,11 @@ headers = ngx.req.get_headers()
 
 if config.auth.mode == 'basic-auth' then
 
-    local username, password = util.get_basic_credentials()
-    local user, reason = isis.authenticate_user(config.auth.mode, username, password)
+    local username, password = isis.get_basic_credentials()
+    local user, reason
+    if username and password then
+        user, reason = isis.authenticate_user(config.auth.mode, username, password)
+    end
 
     if user then
         isis.set_cookie(user)

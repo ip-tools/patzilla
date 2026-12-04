@@ -199,3 +199,15 @@ jobs:
 
     - name: Run release
       run: yarn release
+
+  tests-nginx:
+    runs-on: 'ubuntu-latest'
+    name: Nginx/Lua
+    steps:
+    - name: Acquire sources
+      uses: actions/checkout@v7
+    - uses: leafo/gh-actions-lua@v13
+    - uses: leafo/gh-actions-luarocks@v6
+    - name: Run tests
+      run: |
+        make test-nginx

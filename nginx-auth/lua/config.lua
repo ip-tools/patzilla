@@ -26,6 +26,14 @@ config = {
 
         -- name of the cookie
         cookie_name = 'Auth',
+
+        -- Host names whose visitors do not need to sign in, e.g. public "patentview" domains.
+        -- Names must match exactly, lowercase and without port. Admin resources stay protected.
+        -- The client chooses the `Host` header, so everyone who can reach this server
+        -- can use this exception by naming one of these hosts.
+        anonymous_hosts = {
+            --'patentview.ip-tools.io',
+        },
     },
 
 };

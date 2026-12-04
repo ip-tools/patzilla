@@ -117,6 +117,15 @@ test-ui:
 	yarn playwright install --with-deps chromium
 	NODE_OPTIONS=--openssl-legacy-provider yarn test:browser
 
+test-nginx:
+	cd nginx-auth; luarocks make
+	cd nginx-auth; luatest --verbose --no-capture
+
+test-nginx-coverage:
+	cd nginx-auth; luarocks make
+	cd nginx-auth; luatest --verbose --no-capture --cov=lua
+	cd nginx-auth; lcov -l lcov.info
+
 format:
 	@$(pyproject-fmt) --keep-full-version pyproject.toml
 

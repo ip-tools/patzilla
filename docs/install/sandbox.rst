@@ -125,6 +125,10 @@ Run JavaScript software tests::
 
     make test-ui
 
+Run Nginx/Lua software tests (this requires an installation of Lua and Luarocks)::
+
+    make test-nginx
+
 Run tests in parallel
 =====================
 This will cut down execution time by factor 2::
