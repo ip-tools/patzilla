@@ -67,6 +67,12 @@ local function decode_args(query)
 end
 
 
+-- `sha1.hmac_binary` also returns the digest length; only return the digest.
+local function hmac_sha1(key, message)
+    return (sha1.hmac_binary(key, message))
+end
+
+
 -- Mimic/emulate the `ngx` API.
 -- TODO: Find a better/real emulator.
 local ngx_emulator = {
@@ -85,7 +91,7 @@ local ngx_emulator = {
     utctime = now,
     decode_base64 = base64.decode,
     encode_base64 = base64.encode,
-    hmac_sha1 = sha1.hmac,
+    hmac_sha1 = hmac_sha1,
     encode_args = encode_args,
     decode_args = decode_args,
 }
