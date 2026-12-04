@@ -13,6 +13,7 @@ local sha1 = require('sha1')
 package.path = 'lua/?.lua;' .. package.path
 
 local config = require('config')
+local isis = require('lib/isis')
 local util = require('lib/util')
 
 -- local inspect = require('inspect')
@@ -225,6 +226,24 @@ function tests.test_authentication_basic_auth_missing_credentials()
         assert.is_nil(env.header['Set-Cookie'])
         assert_no_redirect(env)
     end
+end
+
+function tests.test_isis_set_cookie_secure_attribute_depends_on_scheme()
+    -- Only cookies issued over HTTPS are marked with the Secure attribute.
+    local env = make_ngx({ scheme = 'https' })
+    isis.set_cookie(USER)
+
+    local cookie = env.header['Set-Cookie']
+    assert.is_not_nil(cookie)
+    assert.is_truthy(cookie:match('^Auth=[^;]+; Path=/; Secure; HttpOnly$'))
+
+    env = make_ngx({ scheme = 'http' })
+    isis.set_cookie(USER)
+
+    cookie = env.header['Set-Cookie']
+    assert.is_not_nil(cookie)
+    assert.is_truthy(cookie:match('^Auth=[^;]+; Path=/; HttpOnly$'))
+    assert.is_nil(cookie:find('Secure', 1, true))
 end
 
 function tests.test_authentication_login_form_get_redirects_to_login()
