@@ -3,26 +3,40 @@
 import base64
 import binascii
 import logging
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, urlencode, urlsplit
 
-from pyramid.encode import urlencode
-from pyramid.httpexceptions import HTTPUnauthorized, HTTPFound
-from pyramid.response import Response
-from pyramid.settings import asbool
-from pyramid.view import view_config
+from fastapi import Request, Response
+from fastapi.responses import RedirectResponse
 
 from patzilla.util.web.identity.config import AuthSettings
-from patzilla.util.web.identity.magic_link import sanitize_redirect_url, to_local_path, get_client_ip, \
-    is_same_site_request, consume_magic_link, MagicLinkError, record_login, inspect_magic_link_token
+from patzilla.util.web.identity.magic_link import (
+    MagicLinkError,
+    consume_magic_link,
+    get_client_ip,
+    inspect_magic_link_token,
+    is_same_site_request,
+    record_login,
+    sanitize_redirect_url,
+    to_local_path,
+)
 from patzilla.util.web.identity.service import authenticate_password
-from patzilla.util.web.identity.session import create_session, set_session_cookie, revoke_session, clear_session_cookie
+from patzilla.util.web.identity.session import (
+    clear_session_cookie,
+    create_session,
+    revoke_session,
+    set_session_cookie,
+)
 from patzilla.util.web.identity.store import UserHistory
-
+from patzilla.web.dependencies import CurrentUser, LenientBool, Params, State
+from patzilla.web.templating import PageRenderer
 
 log = logging.getLogger(__name__)
 
+TEMPLATE_LOGIN = 'patzilla.navigator:templates/login.html'
+TEMPLATE_MAGIC_LINK_VERIFY = 'patzilla.navigator:templates/magic-link-verify.html'
 
-def basic_credentials(request):
+
+def basic_credentials(request: Request):
     """Extract HTTP Basic credentials, returning `None` for missing or malformed input."""
     header = request.headers.get('Authorization', '')
     if not header.startswith('Basic '):
@@ -41,22 +55,23 @@ def basic_credentials(request):
 
 def basic_auth_challenge():
     """Respond with an HTTP Basic challenge, mirroring the former nginx-auth behavior."""
-    response = HTTPUnauthorized()
-    response.headers['WWW-Authenticate'] = 'Basic realm=""'
-    response.content_type = 'text/plain'
-    response.text = '401 Unauthorized'
-    return response
+    return Response(
+        content='401 Unauthorized',
+        status_code=401,
+        media_type='text/plain',
+        headers={'WWW-Authenticate': 'Basic realm=""'},
+    )
 
 
-def login_came_from(request, auth_settings):
+def login_came_from(request: Request, params: dict, auth_settings: AuthSettings):
     """
     Determine the safe post-login target from the form, the original request, or the referer.
     """
     came_from = None
     if request.method == 'POST':
-        came_from = request.POST.get('came_from')
+        came_from = params.get('came_from')
     if not came_from:
-        came_from = request.params.get('came_from')
+        came_from = params.get('came_from')
     if not came_from:
         referer = request.headers.get('Referer')
         if referer:
@@ -75,7 +90,7 @@ def redirect_to_login(username, reason, came_from):
     params = {'username': username or '', 'error': 'true', 'reason': reason}
     if came_from and came_from != '/':
         params['came_from'] = came_from
-    return HTTPFound(location='/login?' + urlencode(params))
+    return RedirectResponse('/login?' + urlencode(params), status_code=302)
 
 
 def start_password_session(request, user, auth_settings, response):
@@ -105,49 +120,20 @@ def start_password_session(request, user, auth_settings, response):
     return response
 
 
-@view_config(route_name='login', renderer='patzilla.navigator:templates/login.html')
-def login_view(request):
-    auth_settings = AuthSettings.from_registry(request.registry)
+def login_view(request: Request, page: PageRenderer, state: State, username: str = '', came_from: str = '',
+               error: LenientBool = False, reason: str = ''):
+    auth_settings = AuthSettings.from_registry(state)
     tplvars = {
-        'username': request.params.get('username', ''),
-        'came_from': sanitize_redirect_url(
-            to_local_path(request.params.get('came_from', ''), request, auth_settings), default=''),
-        'error': asbool(request.params.get('error')),
-        'reason': request.params.get('reason', ''),
+        'username': username,
+        'came_from': sanitize_redirect_url(to_local_path(came_from, request, auth_settings), default=''),
+        'error': error,
+        'reason': reason,
         'magic_link_enabled': auth_settings.magic_link_enabled,
     }
-    return tplvars
+    return page.render(TEMPLATE_LOGIN, tplvars)
 
 
-@view_config(route_name='logout')
-@view_config(route_name='logout-root')
-def logout_view(request):
-    """
-    Revoke active session cookie and redirect to the login page.
-    """
-    auth_settings = AuthSettings.from_registry(request.registry)
-    raw_token = request.cookies.get(auth_settings.session_cookie_name)
-    user = getattr(request, 'user', None)
-
-    # A failing revocation is reported, it is not treated as a successful logout.
-    if raw_token:
-        revoke_session(raw_token)
-
-    # The audit record must not prevent the redirect and the cookie deletion.
-    if user is not None and user.is_authenticated:
-        try:
-            UserHistory(userid=user.userid, action='logout').save()
-        except Exception:
-            log.exception('Failed to record logout in user history')
-
-    response = HTTPFound(location='/login')
-    clear_session_cookie(response, auth_settings, request=request)
-    return response
-
-
-@view_config(route_name='auth')
-@view_config(route_name='auth-root')
-def auth_view(request):
+def auth_view(request: Request, state: State, params: Params):
     """
     Password sign-in endpoint for the login form and HTTP Basic authentication.
 
@@ -155,24 +141,24 @@ def auth_view(request):
     decides whether to challenge for HTTP Basic credentials or redirect to the
     login form, so the authentication mode lives in the application.
     """
-    auth_settings = AuthSettings.from_registry(request.registry)
+    auth_settings = AuthSettings.from_registry(state)
     form_login = (
         request.method == 'POST'
-        and 'username' in request.POST
-        and 'password' in request.POST
+        and 'username' in params
+        and 'password' in params
     )
 
     if form_login:
-        username = request.POST.get('username', '')
-        password = request.POST.get('password', '')
-        came_from = login_came_from(request, auth_settings)
+        username = params.get('username', '')
+        password = params.get('password', '')
+        came_from = login_came_from(request, params, auth_settings)
 
         user, reason = authenticate_password(username, password)
         if user is None:
             return redirect_to_login(username, reason, came_from)
 
         response = start_password_session(
-            request, user, auth_settings, HTTPFound(location=came_from))
+            request, user, auth_settings, RedirectResponse(came_from, status_code=302))
         if response is None:
             return redirect_to_login(username, 'session-failed', came_from)
         return response
@@ -188,47 +174,45 @@ def auth_view(request):
             return basic_auth_challenge()
 
         response = Response(
-            body="<html><head><script>location.reload()</script></head></html>",
-            content_type='text/html',
+            content="<html><head><script>location.reload()</script></head></html>",
+            media_type='text/html',
         )
         response = start_password_session(request, user, auth_settings, response)
         if response is None:
             return Response(
-                body='Sign-in failed. Please try again later.',
-                status=503,
-                content_type='text/plain',
+                content='Sign-in failed. Please try again later.',
+                status_code=503,
+                media_type='text/plain',
             )
         return response
 
     if request.method == 'POST':
         # A protected non-form request was rewritten to `/auth`; send the browser
         # to the login form instead of treating the request body as credentials.
-        return redirect_to_login('', 'login-failed', login_came_from(request, auth_settings))
+        return redirect_to_login('', 'login-failed', login_came_from(request, params, auth_settings))
 
-    came_from = login_came_from(request, auth_settings)
+    came_from = login_came_from(request, params, auth_settings)
     location = '/login'
     if came_from != '/':
         location += '?' + urlencode({'came_from': came_from})
-    return HTTPFound(location=location)
+    return RedirectResponse(location, status_code=302)
 
 
-@view_config(route_name='auth-magic-verify', renderer='patzilla.navigator:templates/magic-link-verify.html')
-@view_config(route_name='auth-magic-verify-root', renderer='patzilla.navigator:templates/magic-link-verify.html')
-def auth_magic_verify(request):
+def auth_magic_verify(request: Request, page: PageRenderer, state: State, params: Params):
     """
     Two-step magic-link verification endpoint protecting against email link scanners:
     - GET: validates token read-only and renders a confirmation form.
     - POST: atomically consumes the token, provisions/updates the user, creates a
       server-side session, sets the HttpOnly cookie, and redirects.
     """
-    auth_settings = AuthSettings.from_registry(request.registry)
+    auth_settings = AuthSettings.from_registry(state)
 
     if request.method == 'POST':
-        raw_token = request.POST.get('token', '').strip()
+        raw_token = params.get('token', '').strip()
 
         # Consuming a token logs the browser in. Refuse submissions initiated from other sites (CSRF).
         if not is_same_site_request(request, auth_settings):
-            return {
+            return page.render(TEMPLATE_MAGIC_LINK_VERIFY, {
                 'token': '',
                 'email': '',
                 'valid': False,
@@ -236,12 +220,12 @@ def auth_magic_verify(request):
                 'error_code': 'cross-site-request',
                 'error_message': 'This sign-in request was rejected.',
                 'magic_link_enabled': auth_settings.magic_link_enabled,
-            }
+            })
 
         try:
             user, redirect_url = consume_magic_link(raw_token, auth_settings)
         except MagicLinkError as ex:
-            return {
+            return page.render(TEMPLATE_MAGIC_LINK_VERIFY, {
                 'token': '',
                 'email': '',
                 'valid': False,
@@ -249,11 +233,11 @@ def auth_magic_verify(request):
                 'error_code': ex.code,
                 'error_message': ex.message,
                 'magic_link_enabled': auth_settings.magic_link_enabled,
-            }
+            })
         except Exception:
             # Persistence failed after the token was claimed. The token stays used, the user gets a new link.
             log.exception('Consuming magic link failed')
-            return {
+            return page.render(TEMPLATE_MAGIC_LINK_VERIFY, {
                 'token': '',
                 'email': '',
                 'valid': False,
@@ -261,7 +245,7 @@ def auth_magic_verify(request):
                 'error_code': 'session-failed',
                 'error_message': 'Sign-in could not be completed. Please request a new sign-in link.',
                 'magic_link_enabled': auth_settings.magic_link_enabled,
-            }
+            })
 
         # The token is claimed now. If the session cannot be created, it stays claimed,
         # so the user needs a replacement link.
@@ -274,7 +258,7 @@ def auth_magic_verify(request):
             )
         except Exception:
             log.exception('Creating session after magic-link sign-in failed')
-            return {
+            return page.render(TEMPLATE_MAGIC_LINK_VERIFY, {
                 'token': '',
                 'email': '',
                 'valid': False,
@@ -282,19 +266,19 @@ def auth_magic_verify(request):
                 'error_code': 'session-failed',
                 'error_message': 'Sign-in could not be completed. Please request a new sign-in link.',
                 'magic_link_enabled': auth_settings.magic_link_enabled,
-            }
+            })
 
         # Record the login only after the session exists.
         record_login(user)
 
-        response = HTTPFound(location=redirect_url)
+        response = RedirectResponse(redirect_url, status_code=302)
         set_session_cookie(response, raw_session_token, auth_settings, request=request)
         return response
 
     # GET: read-only inspection (does not consume the token).
-    raw_token = request.params.get('token', '').strip()
+    raw_token = params.get('token', '').strip()
     if not auth_settings.magic_link_enabled:
-        return {
+        return page.render(TEMPLATE_MAGIC_LINK_VERIFY, {
             'token': '',
             'email': '',
             'valid': False,
@@ -302,11 +286,11 @@ def auth_magic_verify(request):
             'error_code': 'magic-link-disabled',
             'error_message': 'Magic-link authentication is currently disabled.',
             'magic_link_enabled': False,
-        }
+        })
 
     try:
         token_doc = inspect_magic_link_token(raw_token)
-        return {
+        return page.render(TEMPLATE_MAGIC_LINK_VERIFY, {
             'token': raw_token,
             'email': token_doc.email,
             'valid': True,
@@ -314,9 +298,9 @@ def auth_magic_verify(request):
             'error_code': '',
             'error_message': '',
             'magic_link_enabled': True,
-        }
+        })
     except MagicLinkError as ex:
-        return {
+        return page.render(TEMPLATE_MAGIC_LINK_VERIFY, {
             'token': '',
             'email': '',
             'valid': False,
@@ -324,4 +308,27 @@ def auth_magic_verify(request):
             'error_code': ex.code,
             'error_message': ex.message,
             'magic_link_enabled': True,
-        }
+        })
+
+
+def logout_view(request: Request, state: State, user: CurrentUser):
+    """
+    Revoke active session cookie and redirect to the login page.
+    """
+    auth_settings = AuthSettings.from_registry(state)
+    raw_token = request.cookies.get(auth_settings.session_cookie_name)
+
+    # A failing revocation is reported, it is not treated as a successful logout.
+    if raw_token:
+        revoke_session(raw_token)
+
+    # The audit record must not prevent the redirect and the cookie deletion.
+    if user is not None and user.is_authenticated:
+        try:
+            UserHistory(userid=user.userid, action='logout').save()
+        except Exception:
+            log.exception('Failed to record logout in user history')
+
+    response = RedirectResponse('/login', status_code=302)
+    clear_session_cookie(response, auth_settings, request=request)
+    return response

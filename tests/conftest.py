@@ -67,6 +67,8 @@ stylesheet_uri = /static/patzilla.css
 [auth]
 magic_link_enabled = true
 magic_link_allow_signup = true
+public_base_url = http://patzilla.example.org
+trusted_proxies = 127.0.0.1
 log_magic_link_in_dev = true
 
 [smtp]

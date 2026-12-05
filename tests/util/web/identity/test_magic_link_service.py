@@ -1,145 +1,193 @@
+# ty: ignore[invalid-argument-type]
+import asyncio
 from types import SimpleNamespace
-from unittest.mock import Mock
+from unittest.mock import ANY, Mock
 
 import pytest
+from starlette.requests import Request
+from starlette.responses import Response
 
+from patzilla.access.generic.exceptions import ServiceError
 from patzilla.util.web.identity.config import AuthSettings
-from patzilla.util.web.identity.service import identity_magic_link_handler, _extract_request_payload, identity_logout_handler, identity_session_handler
+from patzilla.util.web.identity.magic_link import (
+    InvalidEmailError,
+    MagicLinkDisabledError,
+    MagicLinkError,
+    RateLimitExceededError,
+)
 import patzilla.util.web.identity.service as identity_service
-from patzilla.util.web.identity.magic_link import InvalidEmailError, MagicLinkDisabledError, RateLimitExceededError, \
-    MagicLinkError
+from patzilla.util.web.identity.service import (
+    get_payload,
+    identity_logout_handler,
+    identity_magic_link_handler,
+    identity_session_handler,
+)
 from patzilla.util.web.identity.store import User
-from tests.util.web.identity.test_magic_link_core import _make_request
-from webob import Response
+import patzilla.web.auth as auth_module
+
+
+def _make_request(path="/api/identity/magic-link", method="POST", headers=None, cookies=None, query=None, body=b"",
+                  client=None):
+    raw_headers = [(key.lower().encode(), str(value).encode()) for key, value in (headers or {}).items()]
+    if cookies:
+        raw_headers.append((b"cookie", "; ".join(f"{key}={value}" for key, value in cookies.items()).encode()))
+    scope = {
+        "type": "http",
+        "http_version": "1.1",
+        "method": method,
+        "path": path,
+        "root_path": "",
+        "scheme": "http",
+        "query_string": (query or "").encode(),
+        "headers": raw_headers,
+        "client": client or ("127.0.0.1", 12345),
+        "server": ("patzilla.example.org", 80),
+    }
+
+    async def receive():
+        return {"type": "http.request", "body": body, "more_body": False}
+
+    return Request(scope, receive)
+
+
+def _settings(**kwargs) -> AuthSettings:
+    kwargs.setdefault("magic_link_enabled", True)
+    kwargs.setdefault("public_base_url", "http://localhost:6543")
+    return AuthSettings(**kwargs)
+
+
+def _state() -> SimpleNamespace:
+    return SimpleNamespace(application_settings={
+        "ip_navigator": {"development_mode": True},
+        "auth": {
+            "magic_link_enabled": True,
+            "magic_link_allow_signup": True,
+            "log_magic_link_in_dev": True,
+            "public_base_url": "http://localhost:6543",
+        },
+        "smtp": {"hostname": "{smtp_hostname}"},
+    })
 
 
 @pytest.mark.parametrize("outcome", ["renew", "invalid"])
-@pytest.mark.parametrize("view_set_cookie", [False, True])
-def test_attach_user_cookie_callbacks(monkeypatch, outcome, view_set_cookie):
-    request = _make_request(cookies={"patzilla_session": "old-token"})
-    callbacks = []
-    request.add_response_callback = callbacks.append
+def test_resolve_user_cookie_callbacks(monkeypatch, outcome):
+    settings = _settings()
+    request = _make_request(cookies={settings.session_cookie_name: "old-token"})
 
     user, session = object(), object()
     result = (user, session, True) if outcome == "renew" else (None, None, False)
-    monkeypatch.setattr(identity_service, "authenticate_session", Mock(return_value=result))
-    monkeypatch.setattr(
-        identity_service, "response_sets_session_cookie", Mock(return_value=view_set_cookie)
-    )
-    set_cookie = Mock()
-    clear_cookie = Mock()
-    monkeypatch.setattr(identity_service, "set_session_cookie", set_cookie)
-    monkeypatch.setattr(identity_service, "clear_session_cookie", clear_cookie)
+    monkeypatch.setattr(auth_module, "authenticate_session", Mock(return_value=result))
+    set_cookie = Mock(wraps=auth_module.set_session_cookie)
+    clear_cookie = Mock(wraps=auth_module.clear_session_cookie)
+    monkeypatch.setattr(auth_module, "set_session_cookie", set_cookie)
+    monkeypatch.setattr(auth_module, "clear_session_cookie", clear_cookie)
 
-    identity_service.attach_user(SimpleNamespace(request=request))
+    resolved_user, resolved_session, headers = auth_module.resolve_user(request, settings)
 
     if outcome == "renew":
-        assert request.user is user
-        assert request.auth_session is session
+        assert resolved_user is user
+        assert resolved_session is session
+        set_cookie.assert_called_once_with(ANY, "old-token", settings, request=request)
+        clear_cookie.assert_not_called()
+        assert len(headers) == 1
+        assert headers[0][1].startswith(f"{settings.session_cookie_name}=old-token".encode())
     else:
-        assert request.user.is_authenticated is False
-        assert request.auth_session is None
+        assert resolved_user.is_authenticated is False
+        assert resolved_session is None
+        clear_cookie.assert_called_once_with(ANY, settings, request=request)
+        set_cookie.assert_not_called()
+        assert len(headers) == 1
+        assert headers[0][1].startswith(f"{settings.session_cookie_name}=".encode())
 
-    assert len(callbacks) == 1
-    response = Response()
-    callbacks[0](request, response)
 
+@pytest.mark.parametrize("view_set_cookie", [False, True])
+def test_response_sets_session_cookie(view_set_cookie):
+    headers = [(b"content-type", b"text/html")]
     if view_set_cookie:
-        set_cookie.assert_not_called()
-        clear_cookie.assert_not_called()
-    elif outcome == "renew":
-        set_cookie.assert_called_once_with(
-            response, "old-token", AuthSettings.from_registry(request.registry), request=request
-        )
-        clear_cookie.assert_not_called()
-    else:
-        clear_cookie.assert_called_once_with(
-            response, AuthSettings.from_registry(request.registry), request=request
-        )
-        set_cookie.assert_not_called()
+        headers.append((b"set-cookie", b"patzilla_session=view-token; Path=/"))
+    assert auth_module.response_sets_session_cookie(headers, "patzilla_session") is view_set_cookie
 
 
-def test_attach_user_keeps_cookie_on_authentication_error(mongo_db, monkeypatch):
-    request = _make_request(cookies={"patzilla_session": "old-token"})
-    callbacks = []
-    request.add_response_callback = callbacks.append
+def test_resolve_user_keeps_cookie_on_authentication_error(monkeypatch):
+    settings = _settings()
+    request = _make_request(cookies={settings.session_cookie_name: "old-token"})
     monkeypatch.setattr(
-        identity_service, "authenticate_session", Mock(side_effect=RuntimeError("database unavailable"))
+        auth_module, "authenticate_session", Mock(side_effect=RuntimeError("database unavailable"))
     )
+    clear_cookie = Mock()
+    monkeypatch.setattr(auth_module, "clear_session_cookie", clear_cookie)
 
-    identity_service.attach_user(SimpleNamespace(request=request))
+    user, session, headers = auth_module.resolve_user(request, settings)
 
-    assert request.user.is_authenticated is False
-    assert request.auth_session is None
-    assert callbacks == []
-
-
-def test_attach_user_unknown_proxy_user_is_anonymous(mongo_db):
-    request = _make_request(
-        headers={"X-User-Id": "unknown-user"},
-        remote_addr="10.0.0.1",
-    )
-    request.registry.application_settings["auth"]["trusted_proxies"] = "10.0.0.1"
-
-    identity_service.attach_user(SimpleNamespace(request=request))
-
-    assert request.user.is_authenticated is False
-    assert request.auth_session is None
+    assert user.is_authenticated is False
+    assert session is None
+    assert headers == []
+    clear_cookie.assert_not_called()
 
 
-def test_attach_user_trusted_proxy_skips_session_lookup(mongo_db, monkeypatch):
+def test_resolve_user_unknown_proxy_user_is_anonymous(mongo_db):
+    settings = _settings(trusted_proxies=("10.0.0.1",))
+    request = _make_request(headers={"X-User-Id": "unknown-user"}, client=("10.0.0.1", 1234))
+
+    user, session, headers = auth_module.resolve_user(request, settings)
+
+    assert user.is_authenticated is False
+    assert session is None
+    assert headers == []
+
+
+def test_resolve_user_trusted_proxy_skips_session_lookup(mongo_db, monkeypatch):
     user = User(username="proxy-user")
     user.save()
+    settings = _settings(trusted_proxies=("10.0.0.1",))
     request = _make_request(
-        cookies={"patzilla_session": "old-token"},
+        cookies={settings.session_cookie_name: "old-token"},
         headers={"X-User-Id": user.userid},
-        remote_addr="10.0.0.1",
+        client=("10.0.0.1", 1234),
     )
-    request.registry.application_settings["auth"]["trusted_proxies"] = "10.0.0.1"
     authenticate = Mock(side_effect=AssertionError("must not validate the session twice"))
-    monkeypatch.setattr(identity_service, "authenticate_session", authenticate)
+    monkeypatch.setattr(auth_module, "authenticate_session", authenticate)
 
-    identity_service.attach_user(SimpleNamespace(request=request))
+    resolved_user, session, headers = auth_module.resolve_user(request, settings)
 
-    assert request.user.userid == user.userid
-    assert request.auth_session is None
+    assert resolved_user.userid == user.userid
+    assert session is None
+    assert headers == []
     authenticate.assert_not_called()
 
 
-def test_attach_user_ignores_untrusted_proxy_header(mongo_db):
+def test_resolve_user_ignores_untrusted_proxy_header(mongo_db):
     user = User(username="proxy-user")
     user.save()
-    request = _make_request(
-        headers={"X-User-Id": user.userid},
-        remote_addr="203.0.113.50",
-    )
-    request.registry.application_settings["auth"]["trusted_proxies"] = "10.0.0.1"
+    settings = _settings(trusted_proxies=("10.0.0.1",))
+    request = _make_request(headers={"X-User-Id": user.userid}, client=("203.0.113.50", 1234))
 
-    identity_service.attach_user(SimpleNamespace(request=request))
+    resolved_user, session, headers = auth_module.resolve_user(request, settings)
 
-    assert request.user.is_authenticated is False
-    assert request.auth_session is None
+    assert resolved_user.is_authenticated is False
+    assert session is None
 
 
-def test_attach_user_session_endpoint_ignores_proxy_header(mongo_db, monkeypatch):
+def test_resolve_user_session_endpoint_ignores_proxy_header(mongo_db, monkeypatch):
     proxy_user = User(username="proxy-user")
     proxy_user.save()
     session_user = User(username="session-user")
     session_user.save()
+    settings = _settings(trusted_proxies=("10.0.0.1",))
     request = _make_request(
         path="/api/identity/session",
-        cookies={"patzilla_session": "old-token"},
+        cookies={settings.session_cookie_name: "old-token"},
         headers={"X-User-Id": proxy_user.userid},
-        remote_addr="10.0.0.1",
+        client=("10.0.0.1", 1234),
     )
-    request.registry.application_settings["auth"]["trusted_proxies"] = "10.0.0.1"
     authenticate = Mock(return_value=(session_user, object(), False))
-    monkeypatch.setattr(identity_service, "authenticate_session", authenticate)
+    monkeypatch.setattr(auth_module, "authenticate_session", authenticate)
 
-    identity_service.attach_user(SimpleNamespace(request=request))
+    resolved_user, session, headers = auth_module.resolve_user(request, settings)
 
-    assert request.user.userid == session_user.userid
-    authenticate.assert_called_once_with("old-token", AuthSettings.from_registry(request.registry))
+    assert resolved_user.userid == session_user.userid
+    assert session is not None
+    authenticate.assert_called_once_with("old-token", settings)
 
 
 @pytest.mark.parametrize(
@@ -153,55 +201,55 @@ def test_attach_user_session_endpoint_ignores_proxy_header(mongo_db, monkeypatch
 )
 def test_magic_link_handler_maps_errors(monkeypatch, error_type, status):
     request = _make_request(
-        content_type="application/json", json_body={"email": "***REDACTED_SECRET_ASSIGNMENT***"}
+        headers={"content-type": "application/json"},
+        body=b'{"email": "user@example.org"}',
     )
     error = error_type("test failure")
     send = Mock(side_effect=error)
     monkeypatch.setattr(identity_service, "request_magic_link", send)
 
-    assert identity_magic_link_handler(request) is None
+    with pytest.raises(ServiceError) as excinfo:
+        identity_magic_link_handler(
+            request, _state(), {}, _settings(), {"email": "user@example.org"})
+
+    assert excinfo.value.status_code == status
+    assert excinfo.value.errors == [
+        {"location": "identity subsystem", "name": error.code, "description": error.message}
+    ]
     send.assert_called_once()
-    assert request.errors.status == status
-    assert request.errors.items == [("identity subsystem", error.code, error.message)]
 
 
 def test_magic_link_handler_rejects_disabled_feature(monkeypatch):
     request = _make_request(
-        content_type="application/json", json_body={"email": "***REDACTED_SECRET_ASSIGNMENT***"}
+        headers={"content-type": "application/json"},
+        body=b'{"email": "user@example.org"}',
     )
-    request.registry.application_settings["auth"]["magic_link_enabled"] = False
     send = Mock()
     monkeypatch.setattr(identity_service, "request_magic_link", send)
 
-    assert identity_magic_link_handler(request) is None
-    assert request.errors.status == 403
-    assert request.errors.items[0][1] == MagicLinkDisabledError.code
+    with pytest.raises(ServiceError) as excinfo:
+        identity_magic_link_handler(
+            request, _state(), {}, _settings(magic_link_enabled=False), {"email": "user@example.org"})
+
+    assert excinfo.value.status_code == 403
+    assert excinfo.value.errors[0]["name"] == MagicLinkDisabledError.code
     send.assert_not_called()
 
 
-def test_extract_request_payload_form_and_invalid_json():
-    form = SimpleNamespace(
-        content_type="application/x-www-form-urlencoded",
-        params={"email": "***REDACTED_SECRET_ASSIGNMENT***"},
+@pytest.mark.parametrize(("content_type", "body", "query", "expected"), [
+    ("application/x-www-form-urlencoded", b"email=user%40example.org", "", {"email": "user@example.org"}),
+    ("application/json", b"not-json", "", {}),
+    ("application/json", b"[]", "", {}),
+    ("text/plain", b"", "email=user%40example.org", {"email": "user@example.org"}),
+])
+def test_get_payload(content_type, body, query, expected):
+    request = _make_request(
+        headers={"content-type": content_type},
+        query=query,
+        body=body,
     )
-    assert _extract_request_payload(form) == {"email": "***REDACTED_SECRET_ASSIGNMENT***"}
 
-    class InvalidJson:
-        content_type = "application/json"
-        params = {"email": "***REDACTED_SECRET_ASSIGNMENT***"}
-
-        @property
-        def json_body(self):
-            raise ValueError("invalid JSON")
-
-    assert _extract_request_payload(InvalidJson()) == {}
-
-    fallback = SimpleNamespace(
-        content_type="application/json",
-        json_body=None,
-        json={"email": "***REDACTED_SECRET_ASSIGNMENT***"},
-    )
-    assert _extract_request_payload(fallback) == {"email": "***REDACTED_SECRET_ASSIGNMENT***"}
+    assert asyncio.run(get_payload(request)) == expected
 
 
 @pytest.mark.parametrize(
@@ -214,14 +262,28 @@ def test_extract_request_payload_form_and_invalid_json():
     ],
 )
 def test_identity_session_rejects_missing_or_inactive_session(session, user):
-    request = SimpleNamespace(auth_session=session, user=user)
+    request = SimpleNamespace(scope={"auth_session": session})
 
-    assert identity_session_handler(request) == {"authenticated": False, "user": None}
+    assert identity_session_handler(request, user) == {"authenticated": False, "user": None}
+
+
+def test_identity_session_returns_public_profile():
+    user = User(userid="user-id", username="user@example.org", email="user@example.org", password="secret")
+    session = SimpleNamespace()
+    request = SimpleNamespace(scope={"auth_session": session})
+
+    payload = identity_session_handler(request, user)
+
+    assert payload["authenticated"] is True
+    assert payload["user"]["userid"] == "user-id"
+    assert "password" not in payload["user"]
 
 
 def test_logout_clears_cookie_when_audit_fails(monkeypatch):
     request = _make_request(cookies={"patzilla_session": "token"})
-    request.user = SimpleNamespace(is_authenticated=True, userid="user-id")
+    response = Response()
+    user = SimpleNamespace(is_authenticated=True, userid="user-id")
+    settings = _settings()
     revoke = Mock()
     clear = Mock()
     monkeypatch.setattr(identity_service, "revoke_session", revoke)
@@ -230,15 +292,16 @@ def test_logout_clears_cookie_when_audit_fails(monkeypatch):
         identity_service.UserHistory, "save", Mock(side_effect=RuntimeError("audit unavailable"))
     )
 
-    assert identity_logout_handler(request) == {"status": "ok"}
+    assert identity_logout_handler(request, response, user, settings) == {"status": "ok"}
     revoke.assert_called_once_with("token")
-    clear.assert_called_once_with(
-        request.response, AuthSettings.from_registry(request.registry), request=request
-    )
+    clear.assert_called_once_with(response, settings, request=request)
 
 
 def test_logout_does_not_clear_cookie_when_revocation_fails(monkeypatch):
     request = _make_request(cookies={"patzilla_session": "token"})
+    response = Response()
+    user = SimpleNamespace(is_authenticated=False)
+    settings = _settings()
     clear = Mock()
     monkeypatch.setattr(
         identity_service, "revoke_session", Mock(side_effect=RuntimeError("database unavailable"))
@@ -246,5 +309,5 @@ def test_logout_does_not_clear_cookie_when_revocation_fails(monkeypatch):
     monkeypatch.setattr(identity_service, "clear_session_cookie", clear)
 
     with pytest.raises(RuntimeError, match="database unavailable"):
-        identity_logout_handler(request)
+        identity_logout_handler(request, response, user, settings)
     clear.assert_not_called()

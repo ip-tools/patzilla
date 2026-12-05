@@ -226,7 +226,7 @@ def clear_session_cookie(
 
 def response_sets_session_cookie(response: Any, settings: AuthSettings) -> bool:
     """
-    Whether a Pyramid response already sets or clears the session cookie.
+    Whether a Starlette response already sets or clears the session cookie.
     """
     prefix = settings.session_cookie_name + "="
-    return any(value.startswith(prefix) for value in response.headers.getall("Set-Cookie"))
+    return any(value.startswith(prefix) for value in response.headers.getlist("set-cookie"))

@@ -341,12 +341,13 @@ class MagicLinkMail:
     def from_settings(cls, application_settings: Any, vendor: Any = None) -> "MagicLinkMail":
         vendor = vendor or {}
         vendor_email = vendor.get("email") or {}
+        navigator = (application_settings.get("ip_navigator") if application_settings else None) or {}
         return cls(
-            smtp=dict(application_settings.get("smtp", {}) or {}),
+            smtp=dict((application_settings.get("smtp") if application_settings else None) or {}),
             addressbook=dict(vendor_email.get("addressbook", {}) or {}),
             content=dict(vendor_email.get("content", {}) or {}),
             productname=vendor.get("productname", "PatZilla"),
-            development_mode=asbool(application_settings.get("ip_navigator", {}).get("development_mode", False)),
+            development_mode=asbool(navigator.get("development_mode", False)),
         )
 
 
