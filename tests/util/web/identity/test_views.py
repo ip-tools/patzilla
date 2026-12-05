@@ -5,7 +5,7 @@ from urllib.parse import parse_qs, urlsplit
 from pyramid.httpexceptions import HTTPFound
 
 import patzilla.util.web.identity.views as views
-from tests.util.test_magic_link import _make_request
+from tests.util.web.identity.test_magic_link_core import _make_request
 
 
 def _mock_password_session(monkeypatch, user):

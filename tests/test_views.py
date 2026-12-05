@@ -2,7 +2,7 @@ import pytest
 
 import patzilla.util.web.identity.views as views
 import patzilla.util.web.identity.magic_link as magic_link_module
-from tests.util.test_magic_link import _make_request
+from tests.util.web.identity.test_magic_link_core import _make_request
 
 
 def test_verify_rejects_cross_site_post_before_consuming(monkeypatch):

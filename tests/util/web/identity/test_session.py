@@ -1,25 +1,22 @@
 # ty: ignore[unresolved-attribute]
-from mock import mock
-
-from patzilla.util.web.identity.service import includeme, attach_user
-
-
-def test_identity_service_baseline():
-    config = mock.Mock()
-    includeme(config)
-    config.add_subscriber.assert_called_once_with(attach_user, 'pyramid.events.ContextFound')
-
-
 import datetime
 from http.cookies import SimpleCookie
 from types import SimpleNamespace
+from unittest.mock import Mock
 
 import pytest
 from webob import Response
 
+from patzilla.util.web.identity.service import includeme, attach_user
 import patzilla.util.web.identity.session as session_module
 from patzilla.util.web.identity.config import AuthSettings
 from patzilla.util.web.identity.store import User, UserSession, utcnow
+
+
+def test_identity_service_baseline():
+    config = Mock()
+    includeme(config)
+    config.add_subscriber.assert_called_once_with(attach_user, 'pyramid.events.ContextFound')
 
 
 def _make_session():

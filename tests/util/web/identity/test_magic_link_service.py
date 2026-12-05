@@ -9,7 +9,7 @@ import patzilla.util.web.identity.service as identity_service
 from patzilla.util.web.identity.magic_link import InvalidEmailError, MagicLinkDisabledError, RateLimitExceededError, \
     MagicLinkError
 from patzilla.util.web.identity.store import User
-from tests.util.test_magic_link import _make_request
+from tests.util.web.identity.test_magic_link_core import _make_request
 from webob import Response
 
 
