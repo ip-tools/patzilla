@@ -20,7 +20,7 @@ def drawing_handler(patent: str, client: OpsClient, page: int = 1):
     # TODO: respond with proper 4xx codes if something fails
 
     png = get_drawing_png(client, patent, page, 'FullDocumentDrawing')
-    return Response(png, media_type='image/png')
+    return Response(png.read(), media_type='image/png')
 
 
 @router.get("/api/pdf/{patent}", name="pdf", summary="Retrieve patent document PDF files")
