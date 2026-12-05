@@ -3,6 +3,7 @@
 .DS_Store
 *.pyc
 .eggs
+/.yarn
 /.venv*
 /.nodeenv*
 /.vagrant
@@ -11,6 +12,7 @@ MANIFEST
 /build
 /dist*
 /test-results
+/tmp
 /var
 /nginx-auth/lcov.info
 /node_modules*
