@@ -83,11 +83,6 @@ function get_basic_credentials()
     return user, pass
 end
 
-function delete_legacy_cookie()
-    -- Expire the former nginx-auth cookie. Its `Path` was always `/`.
-    ngx.header['Set-Cookie'] = config.auth.legacy_cookie_name .. "=; Path=/; Max-Age=0"
-end
-
 function verify_session_cookie()
 
     local session_token = ngx.var['cookie_' .. config.auth.session_cookie_name]
@@ -127,6 +122,5 @@ end
 return {
     authenticate_user=authenticate_user,
     get_basic_credentials=get_basic_credentials,
-    delete_legacy_cookie=delete_legacy_cookie,
     verify_session_cookie=verify_session_cookie,
 }

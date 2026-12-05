@@ -2,7 +2,7 @@
 # (c) 2014-2026 Andreas Motl, Elmyra UG
 import logging
 from cornice.service import Service
-from patzilla.util.web.identity.config import AuthSettings, LEGACY_AUTH_COOKIE_NAME
+from patzilla.util.web.identity.config import AuthSettings
 from patzilla.util.web.identity.magic_link import (
     InvalidEmailError,
     MagicLinkDisabledError,
@@ -181,8 +181,6 @@ def identity_auth_handler(request):
             # Record the login only after the session exists.
             UserHistory(userid=user.userid, action='login').save()
             set_session_cookie(request.response, raw_session_token, auth_settings, request=request)
-            # The session cookie replaces the former nginx-auth cookie for password logins.
-            request.response.delete_cookie(name=LEGACY_AUTH_COOKIE_NAME, path='/')
             response = {
                 'userid': user.userid,
                 'username': user.username,
@@ -311,5 +309,4 @@ def identity_logout_handler(request):
             log.exception("Failed to record logout in user history")
 
     clear_session_cookie(request.response, auth_settings, request=request)
-    request.response.delete_cookie(name=LEGACY_AUTH_COOKIE_NAME, path='/')
     return {"status": "ok"}

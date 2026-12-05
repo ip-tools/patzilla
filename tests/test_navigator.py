@@ -52,11 +52,6 @@ class TestNavigatorStandalone:
         assert create_session_mock.call_args.kwargs["user"] is user_data_mock
         set_session_cookie_mock.assert_called_once()
         assert set_session_cookie_mock.call_args.args[1] == "session-token"
-        # The former nginx-auth cookie is expired when a password session is created.
-        assert any(
-            header.startswith("Auth=") and "Max-Age=0" in header
-            for header in request.response.headers.getall("Set-Cookie")
-        )
 
     @mock.patch("patzilla.util.web.identity.service.create_session")
     @mock.patch("patzilla.util.web.identity.service.User")

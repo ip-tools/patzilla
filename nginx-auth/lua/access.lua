@@ -36,8 +36,8 @@ if request_path == "/auth" or request_path:find("^/auth/magic.*$") then
     return
 end
 
--- the login form
-if request_path:find("^/login.*$") then
+-- the login form and the logout endpoint
+if request_path:find("^/login.*$") or request_path:find("^/logout.*$") then
     return
 end
 
@@ -84,15 +84,6 @@ end
 
 -- allow /api/status endpoints
 if request_path:find("^/api/status.*$") then
-    return
-end
-
-
--- ------------------------------------------
---  handle logout
--- ------------------------------------------
-if request_path:find("^/logout.*$") then
-    isis.delete_legacy_cookie()
     return
 end
 

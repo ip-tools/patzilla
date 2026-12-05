@@ -51,11 +51,7 @@ local function assert_no_redirect(env)
 end
 
 local function assert_cookie_set(env)
-    local cookies = env.header['Set-Cookie']
-    assert.is_equal('table', type(cookies))
-    assert.is_equal(conftest.SESSION_COOKIE, cookies[1])
-    assert.is_equal(conftest.LEGACY_COOKIE_EXPIRY, cookies[2])
-    return cookies
+    assert.is_equal(conftest.SESSION_COOKIE, env.header['Set-Cookie'])
 end
 
 local tests = {}
@@ -90,14 +86,6 @@ function tests.test_authentication_basic_auth_missing_credentials()
         assert.is_nil(env.header['Set-Cookie'])
         assert_no_redirect(env)
     end
-end
-
-function tests.test_isis_delete_legacy_cookie()
-    -- The former nginx-auth cookie is expired, not accepted anymore.
-    local env = conftest.make_ngx()
-    isis.delete_legacy_cookie()
-
-    assert.is_equal(conftest.LEGACY_COOKIE_EXPIRY, env.header['Set-Cookie'])
 end
 
 function tests.test_isis_get_basic_credentials_rejects_malformed_credentials()

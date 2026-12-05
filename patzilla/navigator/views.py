@@ -14,7 +14,7 @@ from pyramid.view import view_config
 from patzilla.util.date import today_iso, parse_weekrange, date_iso, week_iso, month_iso, year
 from patzilla.util.render.phantomjs import render_pdf
 from patzilla.util.text.format import slugify
-from patzilla.util.web.identity.config import AuthSettings, LEGACY_AUTH_COOKIE_NAME
+from patzilla.util.web.identity.config import AuthSettings
 from patzilla.util.web.identity.magic_link import (
     MagicLinkError,
     consume_magic_link,
@@ -419,8 +419,6 @@ def auth_magic_verify(request):
 
         response = HTTPFound(location=redirect_url)
         set_session_cookie(response, raw_session_token, auth_settings, request=request)
-        # The former nginx-auth cookie is no longer accepted, expire it so it does not linger.
-        response.delete_cookie(name=LEGACY_AUTH_COOKIE_NAME, path='/')
         return response
 
     # GET: read-only inspection (does not consume the token).
@@ -482,7 +480,6 @@ def logout_view(request):
 
     response = HTTPFound(location='/login')
     clear_session_cookie(response, auth_settings, request=request)
-    response.delete_cookie(name=LEGACY_AUTH_COOKIE_NAME, path='/')
     return response
 
 @view_config(route_name='help-hotkeys', renderer='patzilla.navigator:templates/help.html')

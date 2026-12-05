@@ -26,7 +26,6 @@ local function run_access(request_uri, options)
     options = options or {}
     local env = conftest.make_ngx({ request_uri = request_uri, request_path = options.path })
     env.var['cookie_' .. SESSION_COOKIE_NAME] = options.cookie
-    env.var.cookie_Auth = options.legacy_cookie
     env.var.host = options.host or env.var.host
     if options.cookie then
         env.location.capture = function(_, _)
@@ -115,11 +114,6 @@ function tests.test_access_admin_requires_staff_tag()
     assert_allowed(run_access('/admin/users', { cookie = 'session-token', user = staff }))
 end
 
-function tests.test_access_legacy_auth_cookie_is_ignored()
-    -- The former nginx-auth HMAC cookie no longer authenticates requests.
-    assert_api_denied(run_access('/api/foo', { legacy_cookie = 'legacy-token' }))
-end
-
 function tests.test_access_invalid_session_is_anonymous()
     -- Failed, malformed, or unauthenticated identity responses are treated like anonymous requests.
     local responses = {
@@ -131,14 +125,6 @@ function tests.test_access_invalid_session_is_anonymous()
     for _, response in ipairs(responses) do
         assert_api_denied(run_access('/api/foo', { cookie = 'session-token', response = response }))
     end
-end
-
-function tests.test_access_logout_expires_legacy_cookie()
-    -- Logging out expires the former nginx-auth cookie. The session cookie is cleared by the application.
-    local env = run_access('/logout')
-
-    assert_allowed(env)
-    assert.is_equal('Auth=; Path=/; Max-Age=0', env.header['Set-Cookie'])
 end
 
 function tests.test_access_rules_apply_to_normalized_path()

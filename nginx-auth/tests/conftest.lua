@@ -90,14 +90,13 @@ local ngx_emulator = {
 
 -- Mimic the identity service which `isis.authenticate_user` talks to.
 local SESSION_COOKIE = 'patzilla_session=session-token; Path=/; HttpOnly'
-local LEGACY_COOKIE_EXPIRY = 'Auth=; Path=/; Max-Age=0'
 
 local function identity_response(credentials)
     if credentials.username == 'Hotzenplotz' and credentials.password == 'geheim' then
         return {
             status = 200,
             body = cjson.encode(USER),
-            header = { ['Set-Cookie'] = { SESSION_COOKIE, LEGACY_COOKIE_EXPIRY } },
+            header = { ['Set-Cookie'] = SESSION_COOKIE },
         }
     end
 
@@ -155,6 +154,5 @@ return {
     make_ngx=make_ngx,
     now=now,
     SESSION_COOKIE=SESSION_COOKIE,
-    LEGACY_COOKIE_EXPIRY=LEGACY_COOKIE_EXPIRY,
     USER=USER,
 }

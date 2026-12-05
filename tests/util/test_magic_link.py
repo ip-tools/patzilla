@@ -603,9 +603,8 @@ def test_identity_api_and_verify_views_end_to_end(mongo_db):
     set_cookie_header = " ".join(resp_post.headers.getall("Set-Cookie"))
     assert "patzilla_session=" in set_cookie_header
     assert "HttpOnly" in set_cookie_header
-    # The login is recorded after the session was created, and the nginx-auth cookie is expired.
+    # The login is recorded after the session was created.
     assert UserHistory.objects.order_by("-id").first().action == "magic-link-login"
-    assert any(h.startswith("Auth=") and "Max-Age=0" in h for h in resp_post.headers.getall("Set-Cookie"))
 
     # Extract session cookie value and verify /api/identity/session.
     cookie_val = set_cookie_header.split("patzilla_session=", 1)[1].split(";", 1)[0]
@@ -697,10 +696,7 @@ def test_password_sign_in_creates_revocable_session(mongo_db):
     assert auth_user is not None and auth_user.userid == user.userid
     assert auth_session is not None and auth_session.userid == user.userid
 
-    # The former nginx-auth cookie is expired during password sign-in.
-    assert any(header.startswith("Auth=") and "Max-Age=0" in header for header in headers)
-
-    # Unlike the former stateless HMAC cookie, the session can be revoked server-side.
+    # The session can be revoked server-side.
     assert revoke_session(raw_token) is True
     assert authenticate_session(raw_token, settings) == (None, None, False)
 

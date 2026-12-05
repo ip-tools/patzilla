@@ -21,10 +21,6 @@ DEFAULT_MAGIC_LINK_RATE_LIMIT_WINDOW_SECONDS = 180  # 3 minutes
 DEFAULT_SESSION_TTL_SECONDS = 14 * 24 * 60 * 60  # 14 days
 DEFAULT_SESSION_RENEWAL_THRESHOLD_SECONDS = 7 * 24 * 60 * 60  # 7 days
 
-# Cookie of the former nginx-auth login. It is no longer accepted, only expired
-# during sign-in/sign-out so browsers drop it.
-LEGACY_AUTH_COOKIE_NAME = "Auth"
-
 
 def is_valid_public_base_url(url: str) -> bool:
     """Check that emailed links can use this absolute HTTP(S) URL, with an optional path prefix."""
