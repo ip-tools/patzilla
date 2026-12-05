@@ -146,6 +146,7 @@ if request_path:find("^/api/.*$") then
     return
 end
 
--- For all other requests, rewrite the URL so that we serve /auth if there's no valid token.
+-- For all other requests, hand over to the application's `/auth` endpoint.
+-- It decides whether to show the login form or send an HTTP Basic challenge.
 ngx.log(ngx.INFO, 'Require authentication to "' .. ngx.var.request_uri .. '"')
-return ngx.exec("/auth")
+return ngx.exec('/auth?' .. ngx.encode_args({came_from=ngx.var.request_uri}))

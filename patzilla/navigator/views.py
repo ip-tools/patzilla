@@ -1,14 +1,18 @@
 # -*- coding: utf-8 -*-
 # (c) 2013-2017 Andreas Motl, Elmyra UG
+import base64
+import binascii
 import re
 import os
 import json
 import logging
+from urllib.parse import parse_qs, urlsplit
+
 from pkg_resources import resource_filename
 from mongoengine.errors import NotUniqueError
 from pyramid.encode import urlencode
-from pyramid.httpexceptions import HTTPFound, HTTPNotFound
-from pyramid.response import FileResponse
+from pyramid.httpexceptions import HTTPFound, HTTPNotFound, HTTPUnauthorized
+from pyramid.response import FileResponse, Response
 from pyramid.settings import asbool
 from pyramid.view import view_config
 from patzilla.util.date import today_iso, parse_weekrange, date_iso, week_iso, month_iso, year
@@ -25,6 +29,7 @@ from patzilla.util.web.identity.magic_link import (
     sanitize_redirect_url,
     to_local_path,
 )
+from patzilla.util.web.identity.service import authenticate_password
 from patzilla.util.web.identity.session import (
     clear_session_cookie,
     create_session,
@@ -48,6 +53,7 @@ def includeme(config):
 
     # serve login and auth pages
     config.add_route('login', '/login')
+    config.add_route('auth', '/auth')
     config.add_route('auth-magic-verify', '/auth/magic/verify')
     config.add_route('logout', '/logout')
 
@@ -340,6 +346,156 @@ def login_page(request):
         'magic_link_enabled': auth_settings.magic_link_enabled,
     }
     return tplvars
+
+
+def _basic_credentials(request):
+    """Extract HTTP Basic credentials, returning `None` for missing or malformed input."""
+    header = request.headers.get('Authorization', '')
+    if not header.startswith('Basic '):
+        return None
+
+    try:
+        decoded = base64.b64decode(header[6:].strip(), validate=True).decode('utf-8')
+    except (binascii.Error, UnicodeDecodeError, ValueError):
+        return None
+
+    if ':' not in decoded:
+        return None
+
+    return decoded.split(':', 1)
+
+
+def _basic_auth_challenge():
+    """Respond with an HTTP Basic challenge, mirroring the former nginx-auth behavior."""
+    response = HTTPUnauthorized()
+    response.headers['WWW-Authenticate'] = 'Basic realm=""'
+    response.content_type = 'text/plain'
+    response.text = '401 Unauthorized'
+    return response
+
+
+def _login_came_from(request, auth_settings):
+    """
+    Determine the safe post-login target from the form, the original request, or the referer.
+    """
+    came_from = None
+    if request.method == 'POST':
+        came_from = request.POST.get('came_from')
+    if not came_from:
+        came_from = request.params.get('came_from')
+    if not came_from:
+        referer = request.headers.get('Referer')
+        if referer:
+            try:
+                values = parse_qs(urlsplit(referer).query).get('came_from')
+            except ValueError:
+                values = None
+            if values:
+                came_from = values[0]
+
+    return sanitize_redirect_url(to_local_path(came_from, request, auth_settings), default='/')
+
+
+def _redirect_to_login(username, reason, came_from):
+    """Redirect back to the login form with an error reason."""
+    params = {'username': username or '', 'error': 'true', 'reason': reason}
+    if came_from and came_from != '/':
+        params['came_from'] = came_from
+    return HTTPFound(location='/login?' + urlencode(params))
+
+
+def _start_password_session(request, user, auth_settings, response):
+    """
+    Create a server-side session for a password login and attach the cookie.
+    Returns the response, or `None` when session creation failed.
+    """
+    try:
+        raw_session_token, _ = create_session(
+            user=user,
+            settings=auth_settings,
+            ip_address=get_client_ip(request, trusted_proxies=auth_settings.trusted_proxies),
+            user_agent=request.headers.get('User-Agent'),
+        )
+    except Exception:
+        log.exception('Creating session after password sign-in failed')
+        return None
+
+    # Record the login only after the session exists. A failing audit record
+    # must not invalidate an already created session.
+    try:
+        UserHistory(userid=user.userid, action='login').save()
+    except Exception:
+        log.exception('Failed to record password login in user history')
+
+    set_session_cookie(response, raw_session_token, auth_settings, request=request)
+    return response
+
+
+@view_config(route_name='auth')
+@view_config(route_name='auth-root')
+def auth_view(request):
+    """
+    Password sign-in endpoint for the login form and HTTP Basic authentication.
+
+    `nginx-auth` rewrites unauthenticated page requests to `/auth`. This view
+    decides whether to challenge for HTTP Basic credentials or redirect to the
+    login form, so the authentication mode lives in the application.
+    """
+    auth_settings = AuthSettings.from_registry(request.registry)
+    form_login = (
+        request.method == 'POST'
+        and 'username' in request.POST
+        and 'password' in request.POST
+    )
+
+    if form_login:
+        username = request.POST.get('username', '')
+        password = request.POST.get('password', '')
+        came_from = _login_came_from(request, auth_settings)
+
+        user, reason = authenticate_password(username, password)
+        if user is None:
+            return _redirect_to_login(username, reason, came_from)
+
+        response = _start_password_session(
+            request, user, auth_settings, HTTPFound(location=came_from))
+        if response is None:
+            return _redirect_to_login(username, 'session-failed', came_from)
+        return response
+
+    if auth_settings.basic_auth_enabled:
+        credentials = _basic_credentials(request)
+        if credentials is None:
+            return _basic_auth_challenge()
+
+        username, password = credentials
+        user, _ = authenticate_password(username, password)
+        if user is None:
+            return _basic_auth_challenge()
+
+        response = Response(
+            body="<html><head><script>location.reload()</script></head></html>",
+            content_type='text/html',
+        )
+        response = _start_password_session(request, user, auth_settings, response)
+        if response is None:
+            return Response(
+                body='Sign-in failed. Please try again later.',
+                status=503,
+                content_type='text/plain',
+            )
+        return response
+
+    if request.method == 'POST':
+        # A protected non-form request was rewritten to `/auth`; send the browser
+        # to the login form instead of treating the request body as credentials.
+        return _redirect_to_login('', 'login-failed', _login_came_from(request, auth_settings))
+
+    came_from = _login_came_from(request, auth_settings)
+    location = '/login'
+    if came_from != '/':
+        location += '?' + urlencode({'came_from': came_from})
+    return HTTPFound(location=location)
 
 
 @view_config(route_name='auth-magic-verify', renderer='patzilla.navigator:templates/magic-link-verify.html')

@@ -34,20 +34,65 @@ def includeme(config):
 # ------------------------------------------
 #   user injection
 # ------------------------------------------
+SESSION_INTROSPECTION_PATH = "/api/identity/session"
+
+
+def _proxy_user(request, auth_settings):
+    """
+    Resolve the identity asserted by a trusted reverse proxy.
+
+    `nginx-auth` validates the session cookie once by calling
+    `/api/identity/session`, then forwards the user id with the proxied request.
+    The application must not validate the same cookie a second time, so a
+    trusted `X-User-Id` header takes precedence over the session cookie.
+
+    Returns `(user, authoritative)`. `authoritative` is True when the request
+    came from a configured trusted proxy and carried an `X-User-Id` header.
+    A missing or inactive user then yields an anonymous placeholder.
+    """
+    if getattr(request, "path", "").rstrip("/") == SESSION_INTROSPECTION_PATH:
+        # The introspection endpoint always validates the cookie itself. Otherwise
+        # a forged header could make it report an authenticated user.
+        return None, False
+
+    userid = request.headers.get("X-User-Id")
+    if not userid:
+        return None, False
+
+    # Only trust the header from a configured proxy. `nginx-auth` overwrites it
+    # on every proxied request, so clients cannot inject their own user id.
+    if getattr(request, "remote_addr", None) not in auth_settings.trusted_proxies:
+        return None, False
+
+    user = User.objects(userid=userid).first()  # ty: ignore[unresolved-attribute]
+    if user is None or not user.is_active:
+        return User(), True
+    return user, True
+
+
 def attach_user(event):
     """
     Attach `request.user` and `request.auth_session` to incoming requests.
 
     Resolution order:
-    1. Native Pyramid HttpOnly session cookie (`patzilla_session`), validated
+    1. Reverse-proxy `X-User-Id` header from a configured trusted proxy
+       (`nginx-auth`), which has already validated the session once.
+    2. Native Pyramid HttpOnly session cookie (`patzilla_session`), validated
        against MongoDB `UserSession` with automatic sliding renewal.
-    2. Reverse-proxy `X-User-Id` header (e.g. from `nginx-auth`).
     3. Anonymous placeholder `User()`.
     """
     request = event.request
     request.auth_session = None
 
     auth_settings = AuthSettings.from_registry(request.registry)
+
+    proxy_user, proxy_authoritative = _proxy_user(request, auth_settings)
+    if proxy_authoritative:
+        # The edge already performed the single session lookup and forwarded the
+        # resulting identity. No cookie validation here.
+        request.user = proxy_user
+        return
+
     raw_session_token = request.cookies.get(auth_settings.session_cookie_name)
 
     if raw_session_token:
@@ -83,11 +128,7 @@ def attach_user(event):
 
             request.add_response_callback(_clear_cookie)
 
-    userid = request.headers.get('X-User-Id')
-    if userid:
-        request.user = User.objects(userid=userid).first() or User()  # ty: ignore[unresolved-attribute]
-    else:
-        request.user = User()
+    request.user = User()
 
 
 # ------------------------------------------
@@ -128,6 +169,43 @@ identity_user_password = Service(
 
 
 # ------------------------------------------
+#   password authentication
+# ------------------------------------------
+def authenticate_password(username, password):
+    """
+    Validate username/password credentials.
+
+    Returns `(user, reason)` where reason is `ok`, `login-failed`, or
+    `login-disabled`. Used by the JSON API, the login form, and HTTP Basic
+    authentication, so every password login follows the same rules.
+    """
+    # mitigate timing attacks
+    # see also:
+    # http://codahale.com/a-lesson-in-timing-attacks/
+    # http://emerose.com/timing-attacks-explained
+    # http://carlos.bueno.org/2011/10/timing.html
+    # https://code.djangoproject.com/ticket/20760
+    User.crypt500(password if isinstance(password, str) else "")
+
+    if not isinstance(username, str) or not isinstance(password, str):
+        return None, "login-failed"
+
+    username = username.strip().lower()
+    if not username or not password:
+        return None, "login-failed"
+
+    # find user
+    user = User.objects(username__iexact=username).first()  # ty: ignore[unresolved-attribute]
+    if user is None or not user.check_password(password):
+        return None, "login-failed"
+
+    if not user.is_active:
+        return None, "login-disabled"
+
+    return user, "ok"
+
+
+# ------------------------------------------
 #   handlers
 # ------------------------------------------
 @identity_auth.decorator("post", accept="application/json")
@@ -135,9 +213,8 @@ def identity_auth_handler(request):
     """
     Authenticate a user with username and password and create a server-side session.
 
-    The response carries the `patzilla_session` cookie. `nginx-auth` forwards this
-    `Set-Cookie` header after calling this endpoint for the login form, so password
-    logins use exactly the same session model as magic-link logins.
+    The response carries the `patzilla_session` cookie. Kept for API clients;
+    the browser login form and HTTP Basic authentication use `/auth`.
     """
 
     try:
@@ -150,45 +227,33 @@ def identity_auth_handler(request):
         request.errors.add('identity subsystem', 'authentication-failed', 'Incomplete credentials')
         return
 
-    # mitigate timing attacks
-    # see also:
-    # http://codahale.com/a-lesson-in-timing-attacks/
-    # http://emerose.com/timing-attacks-explained
-    # http://carlos.bueno.org/2011/10/timing.html
-    # https://code.djangoproject.com/ticket/20760
-    User.crypt500(password)
-
-    # find user
-    user = User.objects(username__iexact=username).first()  # ty: ignore[unresolved-attribute]
+    user, _ = authenticate_password(username, password)
     if user is not None:
+        auth_settings = AuthSettings.from_registry(request.registry)
+        try:
+            raw_session_token, _ = create_session(
+                user=user,
+                settings=auth_settings,
+                ip_address=get_client_ip(request, trusted_proxies=auth_settings.trusted_proxies),
+                user_agent=request.headers.get('User-Agent'),
+            )
+        except Exception:
+            log.exception('Creating session after password sign-in failed')
+            request.errors.status = 503
+            request.errors.add('identity subsystem', 'session-failed', 'Could not create session')
+            return
 
-        # check password
-        if user.check_password(password) and user.is_active:
-            auth_settings = AuthSettings.from_registry(request.registry)
-            try:
-                raw_session_token, _ = create_session(
-                    user=user,
-                    settings=auth_settings,
-                    ip_address=get_client_ip(request, trusted_proxies=auth_settings.trusted_proxies),
-                    user_agent=request.headers.get('User-Agent'),
-                )
-            except Exception:
-                log.exception('Creating session after password sign-in failed')
-                request.errors.status = 503
-                request.errors.add('identity subsystem', 'session-failed', 'Could not create session')
-                return
-
-            # Record the login only after the session exists.
-            UserHistory(userid=user.userid, action='login').save()
-            set_session_cookie(request.response, raw_session_token, auth_settings, request=request)
-            response = {
-                'userid': user.userid,
-                'username': user.username,
-                'fullname': user.fullname,
-                'tags': user.tags,
-                'modules': user.modules,
-            }
-            return response
+        # Record the login only after the session exists.
+        UserHistory(userid=user.userid, action='login').save()
+        set_session_cookie(request.response, raw_session_token, auth_settings, request=request)
+        response = {
+            'userid': user.userid,
+            'username': user.username,
+            'fullname': user.fullname,
+            'tags': user.tags,
+            'modules': user.modules,
+        }
+        return response
 
     request.errors.add('identity subsystem', 'authentication-failed', 'Authentication failed')
 

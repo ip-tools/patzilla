@@ -1,40 +1,47 @@
 Authentication flow
 ===================
 
-``nginx-auth`` does not issue an authentication cookie of its own. Credential
-checks and session management are owned by the application, so all sign-in
-methods create the same revocable server-side session.
+``nginx-auth`` is an access gate in front of the application. It does not
+check credentials, issue authentication cookies, or manage sessions. The
+application owns all of that, so password sign-in, HTTP Basic authentication,
+and magic links share the same revocable server-side session.
 
 
 Signing in
 ----------
-A browser submits the login form to ``/auth`` (``login-form`` mode), or sends
-HTTP Basic credentials when ``config.auth.mode`` is ``basic-auth``. In both
-cases, ``authentication.lua`` calls ``isis.authenticate_user()``, which posts
-the credentials to the application's ``/api/identity/auth`` endpoint.
+All sign-in requests are handled by the application:
+
+- The login form posts to ``/auth`` (``[auth] basic_auth_enabled = false``).
+- With ``basic_auth_enabled = true``, ``/auth`` returns an HTTP Basic challenge
+  instead. Credentials are verified by the application, not by Lua.
+- Magic links are requested and verified through the application as well.
 
 On success, the application creates a ``UserSession`` and responds with a
-``patzilla_session`` cookie. ``nginx-auth`` forwards the application's
-``Set-Cookie`` header to the browser.
-
-The session cookie is HttpOnly, uses ``Path=/``, the configured ``SameSite``
-policy, and ``Secure`` when the application sees HTTPS or when
-``[auth] session_cookie_secure`` is enabled. Its name, lifetime, and renewal
-threshold are configured in the application's ``[auth]`` section. The
+``patzilla_session`` cookie. The cookie is HttpOnly, uses ``Path=/``, the
+configured ``SameSite`` policy, and ``Secure`` when the application sees HTTPS
+or when ``[auth] session_cookie_secure`` is enabled. Its name, lifetime, and
+renewal threshold are configured in the application's ``[auth]`` section. The
 ``session_cookie_name`` setting in ``nginx-auth/lua/config.lua`` must match it.
 
 
 Authenticated requests
 ----------------------
-On every request, ``access.lua`` calls ``isis.verify_session_cookie()`` with
-the browser's ``patzilla_session`` cookie. The application validates the
-session against MongoDB, performs sliding renewal when necessary, and returns
-the public user profile. ``nginx-auth`` then propagates ``X-User-Id``,
-``X-User-Username``, ``X-User-Fullname``, ``X-User-Tags``, and
-``X-User-Modules`` to the upstream application.
+On every protected request, ``access.lua`` applies the path, host, and admin
+rules. It then calls ``isis.verify_session_cookie()``, which asks the
+application's ``/api/identity/session`` endpoint to validate the browser's
+``patzilla_session`` cookie exactly once.
 
-A renewed session cookie is forwarded to the browser in the same way. Revoked,
-expired, malformed, or unknown sessions are treated as anonymous requests.
+The application validates the session against MongoDB, performs sliding
+renewal when necessary, and returns the public user profile. ``nginx-auth``
+forwards a renewed or cleared ``Set-Cookie`` header to the browser and passes
+only ``X-User-Id`` to the upstream application.
+
+The application trusts ``X-User-Id`` only when the transport peer is listed in
+``[auth] trusted_proxies``. It then loads the user by id and does not validate
+the session cookie a second time. Configure this with the address nginx uses to
+reach the application, usually ``127.0.0.1``. In container deployments, use the
+container-network address or a shared-secret setup, and make sure every proxy
+location overwrites ``X-User-Id``.
 
 
 Signing out
@@ -45,6 +52,6 @@ session and expires the ``patzilla_session`` cookie.
 
 Configuration
 -------------
-``nginx-auth/lua/config.lua`` only needs ``session_cookie_name``, which must
-match the application's ``[auth] session_cookie_name``. The application owns
-the session lifetime and renewal policy.
+``nginx-auth/lua/config.lua`` only contains the session cookie name and the
+anonymous host list. Authentication mode, session lifetime, renewal policy,
+and proxy trust are configured in the application's ``[auth]`` section.

@@ -49,8 +49,15 @@ local function assert_api_denied(env)
     assert.spy(env.exit).was.called_with(401)
 end
 
-local function assert_login_required(env)
-    assert.spy(env.exec).was.called_with('/auth')
+local function assert_login_required(env, came_from)
+    assert.spy(env.exec).was.called(1)
+
+    local target = env.exec.calls[1].vals[1]
+    local path, query = target:match('^([^?]*)%?(.*)$')
+    assert.is_equal('/auth', path)
+    if came_from then
+        assert.is_equal(came_from, (query or ''):match('came_from=([^&]*)'))
+    end
 end
 
 local tests = {}
@@ -61,11 +68,11 @@ function tests.test_util_log()
 end
 
 function tests.test_access_anonymous_index()
-    -- Anonymous access to /index is permitted, but redirect to authentication page.
-    local env = run_access('/index')
+    -- Anonymous access to /index is denied and forwarded to the application's `/auth` endpoint.
+    local env = run_access('/index?foo=bar')
 
-    assert.spy(env.log).was.called_with(match._, match.has_match('Require authentication to "/index"'))
-    assert_login_required(env)
+    assert.spy(env.log).was.called_with(match._, match.has_match('Require authentication to "/index%?foo=bar"'))
+    assert_login_required(env, '%2Findex%3Ffoo%3Dbar')
 end
 
 function tests.test_access_anonymous_whitelisted_paths()
@@ -93,19 +100,21 @@ function tests.test_access_anonymous_api()
 end
 
 function tests.test_access_authenticated_api()
-    -- Access using an authenticated session is permitted.
+    -- Access using an authenticated session is permitted. The user id is passed
+    -- to the upstream through `$user_id`, not through response headers.
     local env = run_access('/api/foo', { cookie = 'session-token' })
 
     assert_allowed(env)
-    assert.is_equal(999, env.header['X-User-Id'])
-    assert.is_equal('Hotzenplotz', env.header['X-User-Username'])
-    assert.is_equal('Räuber Hotzenplotz', env.header['X-User-Fullname'])
-    assert.is_equal('["foo","bar"]', env.header['X-User-Tags'])
-    assert.is_equal('["feat1","feat2"]', env.header['X-User-Modules'])
+    assert.is_equal(999, env.var.user_id)
+    assert.is_nil(env.header['X-User-Id'])
+    assert.is_nil(env.header['X-User-Username'])
+    assert.is_nil(env.header['X-User-Fullname'])
+    assert.is_nil(env.header['X-User-Tags'])
+    assert.is_nil(env.header['X-User-Modules'])
 end
 
 function tests.test_access_admin_requires_staff_tag()
-    local staff = util.deepcopy(conftest.USER)
+    local staff = conftest.deepcopy(conftest.USER)
     staff.tags = { 'staff' }
 
     assert_api_denied(run_access('/api/admin/users', { cookie = 'session-token' }))

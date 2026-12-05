@@ -11,6 +11,7 @@ from __future__ import annotations
 import datetime
 from types import SimpleNamespace
 from typing import Any
+from unittest.mock import Mock
 from urllib.parse import parse_qs, urlsplit
 
 import pytest
@@ -92,6 +93,7 @@ def test_auth_settings_defaults():
     assert settings.session_renewal_threshold_seconds == 7 * 24 * 60 * 60
     assert settings.session_cookie_name == "patzilla_session"
     assert settings.session_cookie_samesite == "Lax"
+    assert settings.basic_auth_enabled is False
 
 
 def test_auth_settings_from_mapping():
@@ -103,6 +105,7 @@ def test_auth_settings_from_mapping():
         "session_ttl_seconds": "3600",
         "session_cookie_secure": "true",
         "session_cookie_samesite": "InvalidValue",
+        "basic_auth_enabled": "true",
         "public_base_url": "https://patzilla.example.org/",
     })
     assert settings.magic_link_enabled is False
@@ -112,6 +115,7 @@ def test_auth_settings_from_mapping():
     assert settings.session_ttl_seconds == 3600
     assert settings.session_cookie_secure is True
     assert settings.session_cookie_samesite == "Lax"
+    assert settings.basic_auth_enabled is True
     assert settings.public_base_url == "https://patzilla.example.org"
 
 
@@ -539,7 +543,7 @@ def test_magic_link_record_is_kept_for_complete_rate_limit_window(mongo_db):
     assert (token.purge_at - token.created_at).total_seconds() == pytest.approx(900)
 
 
-def test_attach_user_cookie_and_nginx_coexistence(mongo_db):
+def test_attach_user_cookie_and_trusted_proxy_identity(mongo_db, monkeypatch):
     settings = _enabled()
     cookie_user = User(username="cookie@example.org", email="cookie@example.org", email_verified=True)
     cookie_user.save()
@@ -548,22 +552,45 @@ def test_attach_user_cookie_and_nginx_coexistence(mongo_db):
 
     raw_session, _ = create_session(cookie_user, settings)
 
-    # 1. Native Pyramid session cookie takes precedence.
-    req1 = _make_request(cookies={settings.session_cookie_name: raw_session})
+    # 1. A trusted proxy identity takes precedence and skips cookie validation,
+    #    because nginx-auth already performed the single session lookup.
+    req1 = _make_request(
+        cookies={settings.session_cookie_name: raw_session},
+        headers={"X-User-Id": nginx_user.userid},
+        remote_addr="10.0.0.1",
+    )
+    req1.registry.application_settings["auth"]["trusted_proxies"] = "10.0.0.1"
+    authenticate = Mock(side_effect=AssertionError("cookie must not be validated twice"))
+    monkeypatch.setattr("patzilla.util.web.identity.service.authenticate_session", authenticate)
+
     attach_user(SimpleNamespace(request=req1))
-    assert req1.user.userid == cookie_user.userid
-    assert req1.auth_session is not None
 
-    # 2. Fallback to nginx-auth X-User-Id header when no session cookie is set.
-    req2 = _make_request(headers={"X-User-Id": nginx_user.userid})
+    assert req1.user.userid == nginx_user.userid
+    assert req1.auth_session is None
+    authenticate.assert_not_called()
+
+    monkeypatch.undo()
+
+    # 2. Without a trusted proxy header, the native session cookie is validated.
+    req2 = _make_request(cookies={settings.session_cookie_name: raw_session})
     attach_user(SimpleNamespace(request=req2))
-    assert req2.user.userid == nginx_user.userid
-    assert req2.auth_session is None
+    assert req2.user.userid == cookie_user.userid
+    assert req2.auth_session is not None
 
-    # 3. Anonymous placeholder when neither is present.
-    req3 = _make_request()
+    # 3. A proxy header from an untrusted peer is ignored.
+    req3 = _make_request(
+        headers={"X-User-Id": nginx_user.userid},
+        remote_addr="203.0.113.50",
+    )
+    req3.registry.application_settings["auth"]["trusted_proxies"] = "10.0.0.1"
     attach_user(SimpleNamespace(request=req3))
     assert req3.user.is_authenticated is False
+    assert req3.auth_session is None
+
+    # 4. Anonymous placeholder when neither is present.
+    req4 = _make_request()
+    attach_user(SimpleNamespace(request=req4))
+    assert req4.user.is_authenticated is False
 
 
 def test_identity_api_and_verify_views_end_to_end(mongo_db):

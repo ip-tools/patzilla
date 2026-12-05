@@ -13,7 +13,6 @@ description = {
    homepage = "https://github.com/ip-tools/patzilla/tree/main/nginx-auth",
 }
 dependencies = {
-   "base64",
    -- "inspect",
    "lua >= 5.1",
    "luatest",

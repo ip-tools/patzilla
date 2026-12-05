@@ -61,6 +61,8 @@ class AuthSettings:
     session_cookie_secure: bool = False
     session_cookie_samesite: str = "Lax"
 
+    basic_auth_enabled: bool = False
+
     public_base_url: str = ""
     trusted_proxies: tuple[str, ...] = ()
     log_magic_link_in_dev: bool = True
@@ -129,6 +131,7 @@ class AuthSettings:
             or "patzilla_session",
             session_cookie_secure=secure,
             session_cookie_samesite=samesite,
+            basic_auth_enabled=asbool(raw.get("basic_auth_enabled", False)),
             public_base_url=public_base_url,
             trusted_proxies=tuple(read_list(raw.get("trusted_proxies", ""))),
             log_magic_link_in_dev=asbool(raw.get("log_magic_link_in_dev", True)),

@@ -5,11 +5,8 @@ config = {
 
     auth = {
 
-        -- http basic authentication
-        --mode = 'basic-auth',
-
-        -- login-form authentication
-        mode = 'login-form',
+        -- Login form vs. HTTP Basic authentication is configured in the application's
+        -- `[auth] basic_auth_enabled` setting, because the application owns `/auth`.
 
         -- Host names whose visitors do not need to sign in, e.g. public "patentview" domains.
         -- Names must match exactly, lowercase and without port. Admin resources stay protected.
