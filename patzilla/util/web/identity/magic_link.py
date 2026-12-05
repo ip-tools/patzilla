@@ -16,7 +16,7 @@ from __future__ import annotations
 import datetime
 import logging
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Callable, Optional
 from urllib.parse import quote, urlsplit
 
@@ -197,10 +197,14 @@ def to_local_path(came_from: Any, request: Any, settings: AuthSettings) -> Any:
     if origin is None:
         return came_from
 
+    application_url = (
+        getattr(request, "application_url", "")
+        or str(getattr(request, "base_url", "") or "")
+    )
     own_origins = {
         item for item in (
             _origin_of(settings.public_base_url),
-            _origin_of(str(getattr(request, "application_url", "") or "")),
+            _origin_of(str(application_url)),
         ) if item is not None
     }
     if origin not in own_origins:
@@ -213,15 +217,17 @@ def to_local_path(came_from: Any, request: Any, settings: AuthSettings) -> Any:
 
 def get_client_ip(request: Any, trusted_proxies: tuple[str, ...] = ()) -> Optional[str]:
     """
-    Extract the client IP address from a Pyramid request.
+    Extract the client IP address from a request.
 
-    The transport peer (`remote_addr`) decides whether `X-Forwarded-For` is honored. It is only
-    honored when the peer is a trusted proxy, then the client is the right-most address that is not
-    a trusted proxy itself. Note that `client_addr` can already reflect `X-Forwarded-For`, so it is not used.
+    The transport peer decides whether `X-Forwarded-For` is honored. It is only honored when the peer is
+    a trusted proxy, then the client is the right-most address that is not a trusted proxy itself.
     """
     if request is None:
         return None
     peer = getattr(request, "remote_addr", None)
+    if peer is None:
+        client = getattr(request, "client", None)
+        peer = getattr(client, "host", None)
     forwarded = getattr(request, "headers", {}).get("X-Forwarded-For")
     if forwarded and peer in trusted_proxies:
         hops = [hop.strip() for hop in forwarded.split(",") if hop.strip()]
@@ -319,18 +325,37 @@ def _is_smtp_configured(smtp_settings: dict[str, Any]) -> bool:
     return True
 
 
-def _is_development_mode(request: Any) -> bool:
-    try:
-        return asbool(request.registry.application_settings.get("ip_navigator", {}).get("development_mode", False))
-    except Exception:
-        return False
+@dataclass(frozen=True)
+class MagicLinkMail:
+    """
+    Email delivery context: SMTP settings, and the vendor's product name and email settings.
+    """
+
+    smtp: dict = field(default_factory=dict)
+    addressbook: dict = field(default_factory=dict)
+    content: dict = field(default_factory=dict)
+    productname: str = "PatZilla"
+    development_mode: bool = True
+
+    @classmethod
+    def from_settings(cls, application_settings: Any, vendor: Any = None) -> "MagicLinkMail":
+        vendor = vendor or {}
+        vendor_email = vendor.get("email") or {}
+        navigator = (application_settings.get("ip_navigator") if application_settings else None) or {}
+        return cls(
+            smtp=dict((application_settings.get("smtp") if application_settings else None) or {}),
+            addressbook=dict(vendor_email.get("addressbook", {}) or {}),
+            content=dict(vendor_email.get("content", {}) or {}),
+            productname=vendor.get("productname", "PatZilla"),
+            development_mode=asbool(navigator.get("development_mode", False)),
+        )
 
 
 def send_magic_link_email(
     email: str,
     verify_url: str,
     ttl_minutes: int,
-    request: Any = None,
+    mail: Optional[MagicLinkMail] = None,
     settings: Optional[AuthSettings] = None,
 ) -> bool:
     """
@@ -338,24 +363,13 @@ def send_magic_link_email(
     In development mode with unconfigured SMTP, logs the link instead of raising.
     """
     auth_settings = settings or AuthSettings()
-    smtp_settings: dict[str, Any] = {}
-    email_settings: dict[str, Any] = {"addressbook": {}, "content": {}}
-    productname = "PatZilla"
-
-    if request is not None:
-        app_settings = getattr(request.registry, "application_settings", {}) or {}
-        smtp_settings = dict(app_settings.get("smtp", {}) or {})
-        runtime_settings = getattr(request, "runtime_settings", None)
-        if runtime_settings is not None:
-            vendor = getattr(runtime_settings, "vendor", None)
-            if vendor is not None:
-                productname = vendor.get("productname", productname)
-                vendor_email = vendor.get("email") or {}
-                email_settings["addressbook"] = dict(vendor_email.get("addressbook", {}) or {})
-                email_settings["content"] = dict(vendor_email.get("content", {}) or {})
+    mail = mail or MagicLinkMail()
+    smtp_settings = dict(mail.smtp)
+    email_settings: dict[str, Any] = {"addressbook": dict(mail.addressbook), "content": dict(mail.content)}
+    productname = mail.productname
 
     if not _is_smtp_configured(smtp_settings):
-        if auth_settings.log_magic_link_in_dev and (request is None or _is_development_mode(request)):
+        if auth_settings.log_magic_link_in_dev and mail.development_mode:
             log.warning(
                 "SMTP is not configured; logging magic link for %s (valid %d min): %s",
                 email,
@@ -392,7 +406,7 @@ def request_magic_link(
     came_from: Optional[str] = None,
     request_ip: Optional[str] = None,
     user_agent: Optional[str] = None,
-    request: Any = None,
+    mail: Optional[MagicLinkMail] = None,
     send_mail_fn: Optional[Callable[..., bool]] = None,
 ) -> MagicLinkRequestResult:
     """
@@ -447,7 +461,7 @@ def request_magic_link(
             email=normalized_email,
             verify_url=verify_url,
             ttl_minutes=ttl_minutes,
-            request=request,
+            mail=mail,
             settings=settings,
         )
     except MagicLinkError:

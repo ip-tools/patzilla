@@ -2,21 +2,13 @@
 import datetime
 from http.cookies import SimpleCookie
 from types import SimpleNamespace
-from unittest.mock import Mock
 
 import pytest
-from webob import Response
+from starlette.responses import Response
 
-from patzilla.util.web.identity.service import includeme, attach_user
 import patzilla.util.web.identity.session as session_module
 from patzilla.util.web.identity.config import AuthSettings
 from patzilla.util.web.identity.store import User, UserSession, utcnow
-
-
-def test_identity_service_baseline():
-    config = Mock()
-    includeme(config)
-    config.add_subscriber.assert_called_once_with(attach_user, 'pyramid.events.ContextFound')
 
 
 def _make_session():
@@ -147,13 +139,13 @@ def test_authenticate_session_reloads_after_update_race(
     "configured_secure,req,expected_secure",
     [
         (True, None, True),
-        (False, SimpleNamespace(scheme="https", headers={}), True),
+        (False, SimpleNamespace(url=SimpleNamespace(scheme="https"), headers={}), True),
         (
             False,
-            SimpleNamespace(scheme="http", headers={"X-Forwarded-Proto": "HTTPS"}),
+            SimpleNamespace(url=SimpleNamespace(scheme="http"), headers={"X-Forwarded-Proto": "HTTPS"}),
             True,
         ),
-        (False, SimpleNamespace(scheme="http", headers={}), False),
+        (False, SimpleNamespace(url=SimpleNamespace(scheme="http"), headers={}), False),
         (False, None, False),
     ],
 )

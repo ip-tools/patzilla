@@ -217,24 +217,31 @@ signature =
 
 
 ###
-# Pyramid application configuration
-# http://docs.pylonsproject.org/projects/pyramid/en/latest/narr/environment.html
+# Reverse proxy configuration
 ###
 
-[filter:prefix-middleware]
-use = egg:PasteDeploy#prefix
+# Evaluate `X-Forwarded-Proto` and `X-Forwarded-For` headers set by a reverse proxy.
+# Only enable this when the application is exclusively reachable through the reverse proxy.
+[proxy]
+trusted_hosts = *
+
+# Serve the application below a path prefix, e.g. `/patzilla`.
+#root_path = /patzilla
+
+
+
+###
+# Web application configuration
+###
 
 [app:main]
-use = egg:patzilla#web
-filter-with = prefix-middleware
 
-pyramid.reload_templates = false
-pyramid.debug_authorization = false
-pyramid.debug_notfound = false
-pyramid.debug_routematch = false
-pyramid.default_locale_name = en
-pyramid.includes =
+# Whether to reload Mako templates when they change.
+reload_templates = false
 
+# Whether to publish the OpenAPI schema and documentation at `/api/openapi.json` and `/api/docs`.
+# Beware: Some endpoints are only protected by the reverse proxy.
+api.docs = false
 
 # Database configuration
 mongodb.patzilla.uri = mongodb://localhost:27017/patzilla
@@ -274,17 +281,18 @@ cache.static.expire = 2592000
 
 
 ###
-# wsgi server configuration
+# HTTP server configuration, used by `patzilla serve`
 ###
 
 [server:main]
-use = egg:waitress#main
 host = 0.0.0.0
 port = 6543
+# Number of worker threads for processing requests. Default: 40.
+#threads = 40
 
 ###
 # logging configuration
-# http://docs.pylonsproject.org/projects/pyramid/en/latest/narr/logging.html
+# https://docs.python.org/3/library/logging.config.html#configuration-file-format
 ###
 
 [loggers]

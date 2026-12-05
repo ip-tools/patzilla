@@ -183,7 +183,7 @@ def _should_set_secure_cookie(settings: AuthSettings, request: Any = None) -> bo
     if settings.session_cookie_secure:
         return True
     if request is not None:
-        scheme = getattr(request, "scheme", None)
+        scheme = getattr(getattr(request, "url", None), "scheme", None)
         forwarded_proto = getattr(request, "headers", {}).get("X-Forwarded-Proto", "")
         if scheme == "https" or forwarded_proto.lower() == "https":
             return True
@@ -197,10 +197,10 @@ def set_session_cookie(
     request: Any = None,
 ) -> None:
     """
-    Attach a hardened HttpOnly session cookie to a Pyramid response.
+    Attach a hardened HttpOnly session cookie to a Starlette response.
     """
     response.set_cookie(
-        name=settings.session_cookie_name,
+        key=settings.session_cookie_name,
         value=raw_token,
         max_age=settings.session_ttl_seconds,
         path="/",
@@ -216,17 +216,17 @@ def clear_session_cookie(
     request: Any = None,
 ) -> None:
     """
-    Delete the session cookie from a Pyramid response.
+    Delete the session cookie from a Starlette response.
     """
     response.delete_cookie(
-        name=settings.session_cookie_name,
+        key=settings.session_cookie_name,
         path="/",
     )
 
 
 def response_sets_session_cookie(response: Any, settings: AuthSettings) -> bool:
     """
-    Whether a Pyramid response already sets or clears the session cookie.
+    Whether a Starlette response already sets or clears the session cookie.
     """
     prefix = settings.session_cookie_name + "="
-    return any(value.startswith(prefix) for value in response.headers.getall("Set-Cookie"))
+    return any(value.startswith(prefix) for value in response.headers.getlist("set-cookie"))

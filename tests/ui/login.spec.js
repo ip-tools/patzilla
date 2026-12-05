@@ -1,0 +1,14 @@
+const { test, expect } = require('@playwright/test');
+
+test('magic link requests stay on the login page', async ({ page }) => {
+  await page.goto('/navigator/login');
+
+  // `a@b` passes the browser's email validation, but is rejected by the
+  // application, so this exercises the feedback path without sending mail.
+  await page.fill('#magic-link-email', 'a@b');
+  await page.click('#magic-link-submit');
+
+  await expect(page).toHaveURL(/\/navigator\/login$/);
+  await expect(page.locator('#magic-link-feedback')).toBeVisible();
+  await expect(page.locator('#magic-link-feedback')).toContainText('valid email address');
+});
