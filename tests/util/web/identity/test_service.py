@@ -3,7 +3,7 @@ import mock
 import pytest
 from pyramid import testing
 
-from patzilla.util.web.identity.service import identity_auth_handler, identity_pwhash_handler
+from patzilla.util.web.identity.service import authenticate_password, identity_auth_handler, identity_pwhash_handler
 
 
 @mock.patch("patzilla.util.web.identity.service.set_session_cookie")
@@ -89,6 +89,22 @@ def test_identity_pwhash():
     request = testing.DummyRequest(matchdict={"password": "foobar"})
     pwhash = identity_pwhash_handler(request)
     assert '$p5k2$' in pwhash
+
+
+@pytest.mark.parametrize(
+    ("username", "password"),
+    [
+        (None, "secret-password"),
+        (123, "secret-password"),
+        ("user@example.org", None),
+        ("user@example.org", 123),
+        ("", "secret-password"),
+        ("   ", "secret-password"),
+        ("user@example.org", ""),
+    ],
+)
+def test_authenticate_password_rejects_invalid_input(username, password):
+    assert authenticate_password(username, password) == (None, "login-failed")
 
 
 @pytest.mark.parametrize("payload",

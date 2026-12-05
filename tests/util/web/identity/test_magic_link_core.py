@@ -338,6 +338,9 @@ def test_request_magic_link_when_disabled(mongo_db):
             send_mail_fn=lambda **kwargs: True,
         )
 
+    with pytest.raises(MagicLinkDisabledError):
+        consume_magic_link("some-token", settings)
+
 
 def test_send_magic_link_email_logs_in_dev_when_smtp_unconfigured(caplog):
     settings = _enabled(log_magic_link_in_dev=True)
@@ -448,6 +451,8 @@ def test_resolve_base_url_never_trusts_host_header():
 
 
 def test_get_client_ip_honors_forwarded_for_only_from_trusted_proxies():
+    assert get_client_ip(None) is None
+
     def make(peer, forwarded=None):
         request = _make_request(headers={"X-Forwarded-For": forwarded} if forwarded else {})
         request.remote_addr = peer
@@ -483,6 +488,7 @@ def test_get_client_ip_honors_forwarded_for_only_from_trusted_proxies():
     ({"Origin": "https://patzilla.example.org?x=1"}, False),
     ({"Origin": "https://patzilla.example.org/"}, False),
     ({"Origin": "patzilla.example.org"}, False),
+    ({"Origin": "http://[::1"}, False),
     # Contradicting headers, either one rejects.
     ({"Origin": "https://evil.example.org", "Sec-Fetch-Site": "same-origin"}, False),
     ({"Origin": "https://patzilla.example.org", "Sec-Fetch-Site": "cross-site"}, False),
@@ -519,6 +525,10 @@ def test_development_mode_flag_is_parsed_as_boolean():
 
     request.registry.application_settings["ip_navigator"] = {"development_mode": "true"}
     assert _is_development_mode(request) is True
+
+    # Malformed configuration must not break magic-link delivery.
+    request.registry.application_settings["ip_navigator"] = None
+    assert _is_development_mode(request) is False
 
 
 def test_response_sets_session_cookie_detects_view_changes():
@@ -1126,6 +1136,25 @@ def test_record_login_ignores_audit_failure(monkeypatch, caplog):
     magic_link_module.record_login(SimpleNamespace(userid="user-1"))  # ty: ignore[invalid-argument-type]
 
     assert "Failed to record magic-link login in user history" in caplog.text
+
+
+def test_request_magic_link_ignores_request_audit_failure(mongo_db, monkeypatch, caplog):
+    user = User(username="audit@example.org", email="audit@example.org")
+    user.save()
+    monkeypatch.setattr(
+        magic_link_module.UserHistory, "save", Mock(side_effect=RuntimeError("audit unavailable"))
+    )
+
+    result = request_magic_link(
+        email="audit@example.org",
+        settings=_enabled(),
+        base_url="http://localhost:6543",
+        send_mail_fn=lambda **kwargs: True,
+    )
+
+    assert result.delivered is True
+    assert MagicLinkToken.objects.count() == 1
+    assert "Failed to record magic-link request in user history" in caplog.text
 
 
 def test_verify_rejects_cross_site_post_before_consuming(monkeypatch):
