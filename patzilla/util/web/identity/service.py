@@ -208,7 +208,7 @@ def authenticate_password(username, password):
 # ------------------------------------------
 #   handlers
 # ------------------------------------------
-@identity_auth.decorator("post", accept="application/json")
+@identity_auth.decorator("post", accept="application/json", content_type="application/json")
 def identity_auth_handler(request):
     """
     Authenticate a user with username and password and create a server-side session.
@@ -216,6 +216,14 @@ def identity_auth_handler(request):
     The response carries the `patzilla_session` cookie. Kept for API clients;
     the browser login form and HTTP Basic authentication use `/auth`.
     """
+
+    # Cornice also matches requests without a Content-Type header. Reject those
+    # explicitly, so a cross-site request cannot smuggle a JSON body past the
+    # media-type allow-list above.
+    if request.content_type != "application/json":
+        request.errors.status = 415
+        request.errors.add('header', 'Content-Type', 'Content-Type header must be application/json')
+        return
 
     try:
         payload = request.json
@@ -243,8 +251,13 @@ def identity_auth_handler(request):
             request.errors.add('identity subsystem', 'session-failed', 'Could not create session')
             return
 
-        # Record the login only after the session exists.
-        UserHistory(userid=user.userid, action='login').save()
+        # Record the login only after the session exists. A failing audit record
+        # must not invalidate an already created session.
+        try:
+            UserHistory(userid=user.userid, action='login').save()
+        except Exception:
+            log.exception('Failed to record password login in user history')
+
         set_session_cookie(request.response, raw_session_token, auth_settings, request=request)
         response = {
             'userid': user.userid,
