@@ -10,8 +10,11 @@ b) configuring the application object cache at runtime.
 """
 import logging
 import os
+import uuid
 
+import mongoengine
 import pytest
+from testcontainers.community.mongodb import MongoDbContainer
 
 from patzilla.boot.cache import configure_cache_backend, get_cache_directory
 from patzilla.boot.config import BootConfiguration
@@ -126,6 +129,35 @@ def pytest_report_header(config):
         "app-cache-clear:     {}".format(options.cache_clear),
     ]
     return lines
+
+
+@pytest.fixture(scope="session")
+def mongo_container():
+    with MongoDbContainer("docker.io/mongo:9") as container:
+        yield container
+
+
+@pytest.fixture
+def mongo_db(mongo_container):
+    """
+    Ephemeral MongoDB container and isolated database for MongoEngine tests.
+    """
+    # The identity documents use MongoEngine's default connection alias.
+    mongoengine.disconnect(alias="default")
+    database_name = f"patzilla_test_{uuid.uuid4().hex}"
+    client = mongoengine.connect(
+        db=database_name,
+        alias="default",
+        host=mongo_container.get_connection_url(),
+        authentication_source="admin",
+    )
+    try:
+        yield client[database_name]
+    finally:
+        try:
+            client.drop_database(database_name)
+        finally:
+            mongoengine.disconnect(alias="default")
 
 
 # When running software tests, mask specific environment variables.

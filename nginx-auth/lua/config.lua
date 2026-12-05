@@ -34,6 +34,10 @@ config = {
         anonymous_hosts = {
             --'patentview.ip-tools.io',
         },
+
+        -- name of the native session cookie, keep aligned with `session_cookie_name` in the `[auth]` section of the application configuration
+        session_cookie_name = 'patzilla_session',
+
     },
 
 };

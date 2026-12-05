@@ -104,14 +104,53 @@ api_password = {depatech_api_password}
 
 
 # ========================
+# Authentication settings
+# ========================
+
+[auth]
+
+# Passwordless email magic-link authentication
+# Single-use links, valid for 15 minutes
+magic_link_enabled                   = true
+magic_link_allow_signup              = true
+magic_link_ttl_seconds               = 900
+# Rate limits, counted per window of 15 minutes
+magic_link_rate_limit_count          = 5
+magic_link_rate_limit_window_seconds = 900
+magic_link_default_tags              = self-registered
+magic_link_default_modules           =
+
+# Server-side session & cookie settings
+# Session lifetime: 14 days, renewed when less than 7 days remain
+session_ttl_seconds                  = 1209600
+session_renewal_threshold_seconds    = 604800
+session_cookie_name                  = patzilla_session
+session_cookie_secure                = false
+session_cookie_samesite              = Lax
+
+# Public base URL for links sent via email, required for magic-link authentication
+public_base_url                      = http://localhost:6543
+
+# Reverse proxies whose X-Forwarded-For header is trusted, comma separated IP addresses,
+# e.g. the address of nginx-auth, which sends the header with the client address (see nginx-auth/etc/nginx.conf)
+trusted_proxies                      =
+
+# Log generated magic links to server console when SMTP is not configured in development mode
+log_magic_link_in_dev                = true
+
+
+
+# ========================
 # Email/SMTP configuration
 # ========================
 
 [smtp]
 # smtp host information
+# Port: smtp submission port, default: 25
+# TLS: use TLS, default: true
 hostname = {smtp_hostname}
-port     = 587              ; smtp submission port, default: 25
-tls      = true             ; use TLS, default: true
+port     = 587
+tls      = true
 username = {smtp_username}
 password = {smtp_password}
 

@@ -31,8 +31,8 @@ end
 
 -- always permit access to ...
 
--- the authentication endpoint
-if request_path == "/auth" then
+-- the authentication endpoints (password login & email magic links)
+if request_path == "/auth" or request_path:find("^/auth/magic.*$") then
     return
 end
 
@@ -47,7 +47,10 @@ if request_path:find("^/static.*$") then
 end
 
 -- some api endpoints
-if request_path:find("^/api/identity/pwhash.*$") then
+if request_path:find("^/api/identity/pwhash.*$")
+    or request_path:find("^/api/identity/magic%-link.*$")
+    or request_path:find("^/api/identity/session.*$")
+    or request_path:find("^/api/identity/logout.*$") then
     return
 end
 
@@ -95,9 +98,9 @@ end
 
 
 -- ------------------------------------------
---  verify cookie
+--  verify cookie (nginx-auth HMAC cookie or Pyramid session cookie)
 -- ------------------------------------------
-local user = isis.verify_cookie()
+local user = isis.verify_cookie() or isis.verify_session_cookie()
 if user then
 
     -- permit admin access only to users with tag "staff"

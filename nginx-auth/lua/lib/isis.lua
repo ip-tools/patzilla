@@ -193,6 +193,62 @@ function verify_cookie()
 
 end
 
+function verify_session_cookie()
+
+    local session_token = ngx.var['cookie_' .. config.auth.session_cookie_name]
+    if not session_token or session_token == "" then
+        return nil
+    end
+
+    local response = ngx.location.capture('/api/identity/session', { method = ngx.HTTP_GET })
+    if response.status ~= 200 or not response.body then
+        return nil
+    end
+
+    -- Forward a renewed session cookie, issued by the application on the subrequest, to the client.
+    if response.header['Set-Cookie'] then
+        ngx.header['Set-Cookie'] = response.header['Set-Cookie']
+    end
+
+    local ok, payload = pcall(cjson.decode, response.body)
+    if not ok or not payload or not payload.authenticated or not payload.user then
+        return nil
+    end
+
+    local user = payload.user
+    ngx.var.user_id = user.userid
+    ngx.header['X-User-Id'] = user.userid
+    ngx.header['X-User-Username'] = user.username
+    ngx.header['X-User-Fullname'] = user.fullname or ''
+    if user.tags then
+        ngx.header['X-User-Tags'] = cjson.encode(user.tags)
+    end
+    if user.modules then
+        ngx.header['X-User-Modules'] = cjson.encode(user.modules)
+    end
+
+    return user
+
+end
+
+function set_password_login_cookies(user)
+    -- This sets the [REDACTED] cookie.
+    set_cookie(user)
+    local auth_cookie = ngx.header["Set-Cookie"]
+
+    -- Match the native cookie's host-only scope and Path=/.
+    local name = config.auth.session_cookie_name
+    local expired_session = name ..
+        "=; Path=/; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT"
+
+    -- Browsers require Secure when deleting cookies with these prefixes.
+    if name:sub(1, 9) == "__Secure-" or name:sub(1, 7) == "__Host-" then
+        expired_session = expired_session .. "; Secure"
+    end
+
+    ngx.header["Set-Cookie"] = {auth_cookie, expired_session}
+end
+
 return {
     authenticate_user=authenticate_user,
     encode_token=encode_token,
@@ -200,5 +256,7 @@ return {
     set_cookie=set_cookie,
     delete_cookie=delete_cookie,
     verify_cookie=verify_cookie,
+    verify_session_cookie=verify_session_cookie,
     decode_referer=decode_referer,
+    set_password_login_cookies=set_password_login_cookies,
 }
