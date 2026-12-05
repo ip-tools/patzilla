@@ -140,17 +140,17 @@ class AuthSettings:
     @classmethod
     def from_registry(cls, registry: Any) -> AuthSettings:
         """
-        Extract `[auth]` settings from a Pyramid application registry.
+        Extract `[auth]` settings from application settings.
         """
         app_settings = getattr(registry, "application_settings", None)
         if isinstance(app_settings, Mapping) and "auth" in app_settings:
             return cls.from_mapping(app_settings.get("auth"))
 
-        pyramid_settings = getattr(registry, "settings", None)
-        if isinstance(pyramid_settings, Mapping):
+        local_settings = getattr(registry, "settings", None)
+        if isinstance(local_settings, Mapping):
             auth_prefixed = {
                 key.removeprefix("auth."): value
-                for key, value in pyramid_settings.items()
+                for key, value in local_settings.items()
                 if isinstance(key, str) and key.startswith("auth.")
             }
             if auth_prefixed:
