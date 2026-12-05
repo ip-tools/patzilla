@@ -9,7 +9,7 @@ import patzilla.util.web.identity.service as identity_service
 from patzilla.util.web.identity.magic_link import InvalidEmailError, MagicLinkDisabledError, RateLimitExceededError, \
     MagicLinkError
 from patzilla.util.web.identity.store import User
-from tests.util.test_magic_link import _make_request
+from tests.util.web.identity.test_magic_link_core import _make_request
 from webob import Response
 
 
@@ -60,12 +60,7 @@ def test_attach_user_cookie_callbacks(monkeypatch, outcome, view_set_cookie):
 
 
 def test_attach_user_keeps_cookie_on_authentication_error(mongo_db, monkeypatch):
-    user = User(username="***REDACTED_SECRET_ASSIGNMENT***")
-    user.save()
-    request = _make_request(
-        cookies={"patzilla_session": "old-token"},
-        headers={"X-User-Id": user.userid},
-    )
+    request = _make_request(cookies={"patzilla_session": "old-token"})
     callbacks = []
     request.add_response_callback = callbacks.append
     monkeypatch.setattr(
@@ -74,18 +69,77 @@ def test_attach_user_keeps_cookie_on_authentication_error(mongo_db, monkeypatch)
 
     identity_service.attach_user(SimpleNamespace(request=request))
 
-    assert request.user.userid == user.userid
+    assert request.user.is_authenticated is False
     assert request.auth_session is None
     assert callbacks == []
 
 
 def test_attach_user_unknown_proxy_user_is_anonymous(mongo_db):
-    request = _make_request(headers={"X-User-Id": "unknown-user"})
+    request = _make_request(
+        headers={"X-User-Id": "unknown-user"},
+        remote_addr="10.0.0.1",
+    )
+    request.registry.application_settings["auth"]["trusted_proxies"] = "10.0.0.1"
 
     identity_service.attach_user(SimpleNamespace(request=request))
 
     assert request.user.is_authenticated is False
     assert request.auth_session is None
+
+
+def test_attach_user_trusted_proxy_skips_session_lookup(mongo_db, monkeypatch):
+    user = User(username="proxy-user")
+    user.save()
+    request = _make_request(
+        cookies={"patzilla_session": "old-token"},
+        headers={"X-User-Id": user.userid},
+        remote_addr="10.0.0.1",
+    )
+    request.registry.application_settings["auth"]["trusted_proxies"] = "10.0.0.1"
+    authenticate = Mock(side_effect=AssertionError("must not validate the session twice"))
+    monkeypatch.setattr(identity_service, "authenticate_session", authenticate)
+
+    identity_service.attach_user(SimpleNamespace(request=request))
+
+    assert request.user.userid == user.userid
+    assert request.auth_session is None
+    authenticate.assert_not_called()
+
+
+def test_attach_user_ignores_untrusted_proxy_header(mongo_db):
+    user = User(username="proxy-user")
+    user.save()
+    request = _make_request(
+        headers={"X-User-Id": user.userid},
+        remote_addr="203.0.113.50",
+    )
+    request.registry.application_settings["auth"]["trusted_proxies"] = "10.0.0.1"
+
+    identity_service.attach_user(SimpleNamespace(request=request))
+
+    assert request.user.is_authenticated is False
+    assert request.auth_session is None
+
+
+def test_attach_user_session_endpoint_ignores_proxy_header(mongo_db, monkeypatch):
+    proxy_user = User(username="proxy-user")
+    proxy_user.save()
+    session_user = User(username="session-user")
+    session_user.save()
+    request = _make_request(
+        path="/api/identity/session",
+        cookies={"patzilla_session": "old-token"},
+        headers={"X-User-Id": proxy_user.userid},
+        remote_addr="10.0.0.1",
+    )
+    request.registry.application_settings["auth"]["trusted_proxies"] = "10.0.0.1"
+    authenticate = Mock(return_value=(session_user, object(), False))
+    monkeypatch.setattr(identity_service, "authenticate_session", authenticate)
+
+    identity_service.attach_user(SimpleNamespace(request=request))
+
+    assert request.user.userid == session_user.userid
+    authenticate.assert_called_once_with("old-token", AuthSettings.from_registry(request.registry))
 
 
 @pytest.mark.parametrize(

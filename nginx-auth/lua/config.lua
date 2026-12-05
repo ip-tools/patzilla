@@ -5,27 +5,8 @@ config = {
 
     auth = {
 
-        -- http basic authentication
-        --mode = 'basic-auth',
-
-        -- login-form authentication
-        mode = 'login-form',
-
-        -- secret used for signing cookies with hmac
-        hmac_secret = 'franz jagt im komplett verwahrlosten taxi quer durch bayern',
-
-        -- cookie expiration time
-        cookie_expiration   = 60 * 60 * 3,  -- 3 hours
-        --cookie_expiration = 60 * 60,      -- 1 hour
-        --cookie_expiration = 1 * 60,       -- 1 minute
-        --cookie_expiration = 10,           -- 10 seconds
-
-        -- cookie renewal threshold
-        -- if expiration time delta is below this threshold, automatically issue a new cookie
-        cookie_renewal      = 60 * 60,      -- 1 hour
-
-        -- name of the cookie
-        cookie_name = 'Auth',
+        -- Login form vs. HTTP Basic authentication is configured in the application's
+        -- `[auth] basic_auth_enabled` setting, because the application owns `/auth`.
 
         -- Host names whose visitors do not need to sign in, e.g. public "patentview" domains.
         -- Names must match exactly, lowercase and without port. Admin resources stay protected.

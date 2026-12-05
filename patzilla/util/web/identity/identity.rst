@@ -10,6 +10,15 @@ Authenticate a user (password)
 
     curl -i -XPOST -H 'Content-Type: application/json' -d '{"username":"huhu","password":"haha"}' localhost:6543/api/identity/auth
 
+Sign in through the browser
+---------------------------
+The login form posts ``username``, ``password``, and ``came_from`` to ``/auth``.
+With ``[auth] basic_auth_enabled = true``, ``/auth`` returns an HTTP Basic
+challenge instead. Both paths create the same server-side session and set the
+``patzilla_session`` cookie::
+
+    curl -i -u huhu:haha localhost:6543/auth
+
 Request an email magic link
 ---------------------------
 ::

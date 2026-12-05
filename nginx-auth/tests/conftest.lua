@@ -1,14 +1,10 @@
 local cjson = require('cjson')
-local base64 = require('base64')
-local sha1 = require('sha1')
 
 local spy = require('luassert.spy')
 
 
 -- Resolve modules like `lib/isis` the same way `access.lua` does.
 package.path = 'lua/?.lua;' .. package.path
-
-local util = require('lib/util')
 
 
 local NOW = 1796260400
@@ -25,6 +21,22 @@ local function now()
     return NOW
 end
 
+-- Deep-copy a table, used to give each test its own `ngx` environment.
+local function deepcopy(orig)
+    local orig_type = type(orig)
+    local copy
+    if orig_type == 'table' then
+        copy = {}
+        for orig_key, orig_value in next, orig, nil do
+            copy[deepcopy(orig_key)] = deepcopy(orig_value)
+        end
+        setmetatable(copy, deepcopy(getmetatable(orig)))
+    else
+        copy = orig
+    end
+    return copy
+end
+
 -- Percent-encode a single value like `ngx.encode_args` does.
 local function url_encode(value)
     return (tostring(value):gsub('([^%w%-%._~])', function(char)
@@ -33,7 +45,7 @@ local function url_encode(value)
 end
 
 -- A small replacement for `ngx.encode_args`, which is not part of the default
--- Lua environment. It is used by `util.get_uri` to build redirect URLs.
+-- Lua environment. `access.lua` uses it to preserve the original request URI.
 local function encode_args(args)
     local parts = {}
     for key, value in pairs(args or {}) do
@@ -45,101 +57,45 @@ local function encode_args(args)
     return table.concat(parts, '&')
 end
 
-local function url_decode(value)
-    value = value:gsub('+', ' ')
-    return (value:gsub('%%(%x%x)', function(hex)
-        return string.char(tonumber(hex, 16))
-    end))
-end
-
--- A small replacement for `ngx.decode_args`, used by `util.decode_referer`.
-local function decode_args(query)
-    local args = {}
-    for pair in (query or ''):gmatch('[^&]+') do
-        local key, value = pair:match('^([^=]*)=(.*)$')
-        if key then
-            args[url_decode(key)] = url_decode(value)
-        else
-            args[url_decode(pair)] = ''
-        end
-    end
-    return args
-end
-
-
--- `sha1.hmac_binary` also returns the digest length; only return the digest.
-local function hmac_sha1(key, message)
-    return (sha1.hmac_binary(key, message))
-end
-
 
 -- Mimic/emulate the `ngx` API.
 -- TODO: Find a better/real emulator.
 local ngx_emulator = {
     header = {},
     var = {
-        host = "patzilla.example.org",
+        host = 'patzilla.example.org',
         scheme = 'http',
     },
-    INFO  = "INFO:    ",
-    WARN  = "WARNING: ",
-    ERROR = "ERROR:   ",
-    HTTP_POST = 8,
+    INFO  = 'INFO:    ',
+    WARN  = 'WARNING: ',
+    ERROR = 'ERROR:   ',
+    HTTP_GET = 2,
     HTTP_UNAUTHORIZED = 401,
     HTTP_INTERNAL_SERVER_ERROR = 500,
     time = now,
     utctime = now,
-    decode_base64 = base64.decode,
-    encode_base64 = base64.encode,
-    hmac_sha1 = hmac_sha1,
     encode_args = encode_args,
-    decode_args = decode_args,
 }
-
-
--- Mimic the identity service which `isis.authenticate_user` talks to.
-local function identity_response(credentials)
-    if credentials.username == 'Hotzenplotz' and credentials.password == 'geheim' then
-        return { status = 200, body = cjson.encode(USER) }
-    end
-
-    if credentials.username == 'disabled' then
-        local disabled = util.deepcopy(USER)
-        disabled.tags = { 'login:disabled' }
-        return { status = 200, body = cjson.encode(disabled) }
-    end
-
-    return { status = 401, body = cjson.encode({ status = 'error' }) }
-end
 
 
 -- Provide a fresh `ngx` environment, recording all calls which decide about the request.
 local function make_ngx(options)
     options = options or {}
 
-    local env = util.deepcopy(ngx_emulator)
+    local env = deepcopy(ngx_emulator)
     env.var.request_uri = options.request_uri
     env.var.request_path = options.request_path or options.request_uri
     env.var.http_referer = options.referer
     env.var.scheme = options.scheme or 'http'
-
-    env.req = {
-        get_headers = function()
-            return options.headers or {}
-        end,
-        get_method = function()
-            return options.method or 'GET'
-        end,
-        get_post_args = function()
-            return options.post_args or {}, nil
-        end,
-        set_header = spy.new(function() end),
-    }
+    env.var.host = options.host or env.var.host
 
     env.location = {
-        capture = function(_, request)
-            local credentials = cjson.decode(request.body)
-            return (options.identity or identity_response)(credentials)
+        capture = function(_, _)
+            return options.response or {
+                status = 200,
+                body = cjson.encode({ authenticated = true, user = options.user or USER }),
+                header = {},
+            }
         end,
     }
 
@@ -153,7 +109,7 @@ end
 
 
 return {
-    decode_args=decode_args,
+    deepcopy=deepcopy,
     make_ngx=make_ngx,
     now=now,
     USER=USER,

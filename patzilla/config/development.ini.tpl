@@ -128,12 +128,17 @@ session_cookie_name                  = patzilla_session
 session_cookie_secure                = false
 session_cookie_samesite              = Lax
 
+# Respond to unauthenticated page requests with an HTTP Basic challenge
+# instead of the login form.
+basic_auth_enabled                   = false
+
 # Public base URL for links sent via email, required for magic-link authentication
 public_base_url                      = http://localhost:6543
 
-# Reverse proxies whose X-Forwarded-For header is trusted, comma separated IP addresses,
-# e.g. the address of nginx-auth, which sends the header with the client address (see nginx-auth/etc/nginx.conf)
-trusted_proxies                      =
+# Reverse proxies whose X-User-Id and X-Forwarded-For headers are trusted, comma separated
+# IP addresses, e.g. the address of nginx-auth (see nginx-auth/etc/nginx.conf). When the
+# application is reached through the bundled local nginx-auth, this is 127.0.0.1.
+trusted_proxies                      = 127.0.0.1
 
 # Log generated magic links to server console when SMTP is not configured in development mode
 log_magic_link_in_dev                = true

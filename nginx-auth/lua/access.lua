@@ -36,8 +36,8 @@ if request_path == "/auth" or request_path:find("^/auth/magic.*$") then
     return
 end
 
--- the login form
-if request_path:find("^/login.*$") then
+-- the login form and the logout endpoint
+if request_path:find("^/login.*$") or request_path:find("^/logout.*$") then
     return
 end
 
@@ -89,18 +89,9 @@ end
 
 
 -- ------------------------------------------
---  handle logout
+--  verify the session cookie
 -- ------------------------------------------
-if request_path:find("^/logout.*$") then
-    isis.delete_cookie()
-    return
-end
-
-
--- ------------------------------------------
---  verify cookie (nginx-auth HMAC cookie or Pyramid session cookie)
--- ------------------------------------------
-local user = isis.verify_cookie() or isis.verify_session_cookie()
+local user = isis.verify_session_cookie()
 if user then
 
     -- permit admin access only to users with tag "staff"
@@ -155,6 +146,7 @@ if request_path:find("^/api/.*$") then
     return
 end
 
--- For all other requests, rewrite the URL so that we serve /auth if there's no valid token.
+-- For all other requests, hand over to the application's `/auth` endpoint.
+-- It decides whether to show the login form or send an HTTP Basic challenge.
 ngx.log(ngx.INFO, 'Require authentication to "' .. ngx.var.request_uri .. '"')
-return ngx.exec("/auth")
+return ngx.exec('/auth?' .. ngx.encode_args({came_from=ngx.var.request_uri}))

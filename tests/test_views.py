@@ -1,10 +1,10 @@
 import pytest
 
-from tests.util.test_magic_link import _make_request
+import patzilla.util.web.identity.views as views
+from tests.util.web.identity.test_magic_link_core import _make_request
 
 
 def test_verify_rejects_cross_site_post_before_consuming(monkeypatch):
-    import patzilla.navigator.views as views
 
     request = _make_request(post={"token": "***REDACTED_SECRET_ASSIGNMENT***"})
     request.method = "POST"

@@ -1,9 +1,10 @@
 # -*- coding: utf-8 -*-
-# (c) 2013-2017 Andreas Motl, Elmyra UG
+# (c) 2013-2026 Andreas Motl, Elmyra UG
 import re
 import os
 import json
 import logging
+
 from pkg_resources import resource_filename
 from mongoengine.errors import NotUniqueError
 from pyramid.encode import urlencode
@@ -11,32 +12,14 @@ from pyramid.httpexceptions import HTTPFound, HTTPNotFound
 from pyramid.response import FileResponse
 from pyramid.settings import asbool
 from pyramid.view import view_config
+
 from patzilla.util.date import today_iso, parse_weekrange, date_iso, week_iso, month_iso, year
 from patzilla.util.render.phantomjs import render_pdf
 from patzilla.util.text.format import slugify
-from patzilla.util.web.identity.config import AuthSettings
-from patzilla.util.web.identity.magic_link import (
-    MagicLinkError,
-    consume_magic_link,
-    get_client_ip,
-    inspect_magic_link_token,
-    is_same_site_request,
-    record_login,
-    sanitize_redirect_url,
-    to_local_path,
-)
-from patzilla.util.web.identity.session import (
-    clear_session_cookie,
-    create_session,
-    revoke_session,
-    set_session_cookie,
-)
-from patzilla.util.web.identity.store import User, UserHistory
+from patzilla.util.web.identity.store import User
 
 log = logging.getLogger(__name__)
 
-# Cookie of the HMAC-signed login, issued by nginx-auth. See `nginx-auth/lua/config.lua`.
-LEGACY_AUTH_COOKIE_NAME = 'Auth'
 
 def includeme(config):
 
@@ -50,6 +33,7 @@ def includeme(config):
 
     # serve login and auth pages
     config.add_route('login', '/login')
+    config.add_route('auth', '/auth')
     config.add_route('auth-magic-verify', '/auth/magic/verify')
     config.add_route('logout', '/logout')
 
@@ -330,162 +314,6 @@ def admin_user_create(request):
     tplvars['error'] = asbool(tplvars['error'])
     return tplvars
 
-@view_config(route_name='login', renderer='patzilla.navigator:templates/login.html')
-def login_page(request):
-    auth_settings = AuthSettings.from_registry(request.registry)
-    tplvars = {
-        'username': request.params.get('username', ''),
-        'came_from': sanitize_redirect_url(
-            to_local_path(request.params.get('came_from', ''), request, auth_settings), default=''),
-        'error': asbool(request.params.get('error')),
-        'reason': request.params.get('reason', ''),
-        'magic_link_enabled': auth_settings.magic_link_enabled,
-    }
-    return tplvars
-
-
-@view_config(route_name='auth-magic-verify', renderer='patzilla.navigator:templates/magic-link-verify.html')
-@view_config(route_name='auth-magic-verify-root', renderer='patzilla.navigator:templates/magic-link-verify.html')
-def auth_magic_verify(request):
-    """
-    Two-step magic-link verification endpoint protecting against email link scanners:
-    - GET: validates token read-only and renders a confirmation form.
-    - POST: atomically consumes the token, provisions/updates the user, creates a
-      server-side session, sets the HttpOnly cookie, and redirects.
-    """
-    auth_settings = AuthSettings.from_registry(request.registry)
-
-    if request.method == 'POST':
-        raw_token = request.POST.get('token', '').strip()
-
-        # Consuming a token logs the browser in. Refuse submissions initiated from other sites (CSRF).
-        if not is_same_site_request(request, auth_settings):
-            return {
-                'token': '',
-                'email': '',
-                'valid': False,
-                'error': True,
-                'error_code': 'cross-site-request',
-                'error_message': 'This sign-in request was rejected.',
-                'magic_link_enabled': auth_settings.magic_link_enabled,
-            }
-
-        try:
-            user, redirect_url = consume_magic_link(raw_token, auth_settings)
-        except MagicLinkError as ex:
-            return {
-                'token': '',
-                'email': '',
-                'valid': False,
-                'error': True,
-                'error_code': ex.code,
-                'error_message': ex.message,
-                'magic_link_enabled': auth_settings.magic_link_enabled,
-            }
-        except Exception:
-            # Persistence failed after the token was claimed. The token stays used, the user gets a new link.
-            log.exception('Consuming magic link failed')
-            return {
-                'token': '',
-                'email': '',
-                'valid': False,
-                'error': True,
-                'error_code': 'session-failed',
-                'error_message': 'Sign-in could not be completed. Please request a new sign-in link.',
-                'magic_link_enabled': auth_settings.magic_link_enabled,
-            }
-
-        # The token is claimed now. If the session cannot be created, it stays claimed,
-        # so the user needs a replacement link.
-        try:
-            raw_session_token, _ = create_session(
-                user=user,
-                settings=auth_settings,
-                ip_address=get_client_ip(request, trusted_proxies=auth_settings.trusted_proxies),
-                user_agent=request.headers.get('User-Agent'),
-            )
-        except Exception:
-            log.exception('Creating session after magic-link sign-in failed')
-            return {
-                'token': '',
-                'email': '',
-                'valid': False,
-                'error': True,
-                'error_code': 'session-failed',
-                'error_message': 'Sign-in could not be completed. Please request a new sign-in link.',
-                'magic_link_enabled': auth_settings.magic_link_enabled,
-            }
-
-        # Record the login only after the session exists.
-        record_login(user)
-
-        response = HTTPFound(location=redirect_url)
-        set_session_cookie(response, raw_session_token, auth_settings, request=request)
-        # The nginx-auth cookie takes precedence over the session cookie. Expire it, otherwise
-        # a previous login of another account would stay in effect.
-        response.delete_cookie(name=LEGACY_AUTH_COOKIE_NAME, path='/')
-        return response
-
-    # GET: read-only inspection (does not consume the token).
-    raw_token = request.params.get('token', '').strip()
-    if not auth_settings.magic_link_enabled:
-        return {
-            'token': '',
-            'email': '',
-            'valid': False,
-            'error': True,
-            'error_code': 'magic-link-disabled',
-            'error_message': 'Magic-link authentication is currently disabled.',
-            'magic_link_enabled': False,
-        }
-
-    try:
-        token_doc = inspect_magic_link_token(raw_token)
-        return {
-            'token': raw_token,
-            'email': token_doc.email,
-            'valid': True,
-            'error': False,
-            'error_code': '',
-            'error_message': '',
-            'magic_link_enabled': True,
-        }
-    except MagicLinkError as ex:
-        return {
-            'token': '',
-            'email': '',
-            'valid': False,
-            'error': True,
-            'error_code': ex.code,
-            'error_message': ex.message,
-            'magic_link_enabled': True,
-        }
-
-
-@view_config(route_name='logout')
-@view_config(route_name='logout-root')
-def logout_view(request):
-    """
-    Revoke active session cookie and redirect to the login page.
-    """
-    auth_settings = AuthSettings.from_registry(request.registry)
-    raw_token = request.cookies.get(auth_settings.session_cookie_name)
-    user = getattr(request, 'user', None)
-
-    # A failing revocation is reported, it is not treated as a successful logout.
-    if raw_token:
-        revoke_session(raw_token)
-
-    # The audit record must not prevent the redirect and the cookie deletion.
-    if user is not None and user.is_authenticated:
-        try:
-            UserHistory(userid=user.userid, action='logout').save()
-        except Exception:
-            log.exception('Failed to record logout in user history')
-
-    response = HTTPFound(location='/login')
-    clear_session_cookie(response, auth_settings, request=request)
-    return response
 
 @view_config(route_name='help-hotkeys', renderer='patzilla.navigator:templates/help.html')
 @view_config(route_name='help-ificlaims', renderer='patzilla.navigator:templates/help.html')
@@ -503,4 +331,3 @@ def favicon_view(request):
 @view_config(name='portfolio-demo', renderer='patzilla.navigator:templates/portfolio-demo.mako')
 def portfolio(request):
     return {}
-

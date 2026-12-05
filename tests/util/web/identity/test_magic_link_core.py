@@ -11,6 +11,7 @@ from __future__ import annotations
 import datetime
 from types import SimpleNamespace
 from typing import Any
+from unittest.mock import Mock
 from urllib.parse import parse_qs, urlsplit
 
 import pytest
@@ -19,7 +20,7 @@ from pyramid.registry import Registry
 from pyramid.testing import DummyRequest
 from webob import Response
 
-from patzilla.navigator.views import auth_magic_verify, login_page, logout_view
+import patzilla.util.web.identity.views as views
 from patzilla.util.web.identity.config import AuthSettings
 import patzilla.util.web.identity.magic_link as magic_link_module
 from patzilla.util.web.identity.magic_link import (
@@ -92,6 +93,7 @@ def test_auth_settings_defaults():
     assert settings.session_renewal_threshold_seconds == 7 * 24 * 60 * 60
     assert settings.session_cookie_name == "patzilla_session"
     assert settings.session_cookie_samesite == "Lax"
+    assert settings.basic_auth_enabled is False
 
 
 def test_auth_settings_from_mapping():
@@ -103,6 +105,7 @@ def test_auth_settings_from_mapping():
         "session_ttl_seconds": "3600",
         "session_cookie_secure": "true",
         "session_cookie_samesite": "InvalidValue",
+        "basic_auth_enabled": "true",
         "public_base_url": "https://patzilla.example.org/",
     })
     assert settings.magic_link_enabled is False
@@ -112,6 +115,7 @@ def test_auth_settings_from_mapping():
     assert settings.session_ttl_seconds == 3600
     assert settings.session_cookie_secure is True
     assert settings.session_cookie_samesite == "Lax"
+    assert settings.basic_auth_enabled is True
     assert settings.public_base_url == "https://patzilla.example.org"
 
 
@@ -334,6 +338,9 @@ def test_request_magic_link_when_disabled(mongo_db):
             send_mail_fn=lambda **kwargs: True,
         )
 
+    with pytest.raises(MagicLinkDisabledError):
+        consume_magic_link("some-token", settings)
+
 
 def test_send_magic_link_email_logs_in_dev_when_smtp_unconfigured(caplog):
     settings = _enabled(log_magic_link_in_dev=True)
@@ -444,6 +451,8 @@ def test_resolve_base_url_never_trusts_host_header():
 
 
 def test_get_client_ip_honors_forwarded_for_only_from_trusted_proxies():
+    assert get_client_ip(None) is None
+
     def make(peer, forwarded=None):
         request = _make_request(headers={"X-Forwarded-For": forwarded} if forwarded else {})
         request.remote_addr = peer
@@ -479,6 +488,7 @@ def test_get_client_ip_honors_forwarded_for_only_from_trusted_proxies():
     ({"Origin": "https://patzilla.example.org?x=1"}, False),
     ({"Origin": "https://patzilla.example.org/"}, False),
     ({"Origin": "patzilla.example.org"}, False),
+    ({"Origin": "http://[::1"}, False),
     # Contradicting headers, either one rejects.
     ({"Origin": "https://evil.example.org", "Sec-Fetch-Site": "same-origin"}, False),
     ({"Origin": "https://patzilla.example.org", "Sec-Fetch-Site": "cross-site"}, False),
@@ -516,6 +526,10 @@ def test_development_mode_flag_is_parsed_as_boolean():
     request.registry.application_settings["ip_navigator"] = {"development_mode": "true"}
     assert _is_development_mode(request) is True
 
+    # Malformed configuration must not break magic-link delivery.
+    request.registry.application_settings["ip_navigator"] = None
+    assert _is_development_mode(request) is False
+
 
 def test_response_sets_session_cookie_detects_view_changes():
     settings = _enabled()
@@ -539,7 +553,7 @@ def test_magic_link_record_is_kept_for_complete_rate_limit_window(mongo_db):
     assert (token.purge_at - token.created_at).total_seconds() == pytest.approx(900)
 
 
-def test_attach_user_cookie_and_nginx_coexistence(mongo_db):
+def test_attach_user_cookie_and_trusted_proxy_identity(mongo_db, monkeypatch):
     settings = _enabled()
     cookie_user = User(username="cookie@example.org", email="cookie@example.org", email_verified=True)
     cookie_user.save()
@@ -548,22 +562,45 @@ def test_attach_user_cookie_and_nginx_coexistence(mongo_db):
 
     raw_session, _ = create_session(cookie_user, settings)
 
-    # 1. Native Pyramid session cookie takes precedence.
-    req1 = _make_request(cookies={settings.session_cookie_name: raw_session})
+    # 1. A trusted proxy identity takes precedence and skips cookie validation,
+    #    because nginx-auth already performed the single session lookup.
+    req1 = _make_request(
+        cookies={settings.session_cookie_name: raw_session},
+        headers={"X-User-Id": nginx_user.userid},
+        remote_addr="10.0.0.1",
+    )
+    req1.registry.application_settings["auth"]["trusted_proxies"] = "10.0.0.1"
+    authenticate = Mock(side_effect=AssertionError("cookie must not be validated twice"))
+    monkeypatch.setattr("patzilla.util.web.identity.service.authenticate_session", authenticate)
+
     attach_user(SimpleNamespace(request=req1))
-    assert req1.user.userid == cookie_user.userid
-    assert req1.auth_session is not None
 
-    # 2. Fallback to nginx-auth X-User-Id header when no session cookie is set.
-    req2 = _make_request(headers={"X-User-Id": nginx_user.userid})
+    assert req1.user.userid == nginx_user.userid
+    assert req1.auth_session is None
+    authenticate.assert_not_called()
+
+    monkeypatch.undo()
+
+    # 2. Without a trusted proxy header, the native session cookie is validated.
+    req2 = _make_request(cookies={settings.session_cookie_name: raw_session})
     attach_user(SimpleNamespace(request=req2))
-    assert req2.user.userid == nginx_user.userid
-    assert req2.auth_session is None
+    assert req2.user.userid == cookie_user.userid
+    assert req2.auth_session is not None
 
-    # 3. Anonymous placeholder when neither is present.
-    req3 = _make_request()
+    # 3. A proxy header from an untrusted peer is ignored.
+    req3 = _make_request(
+        headers={"X-User-Id": nginx_user.userid},
+        remote_addr="203.0.113.50",
+    )
+    req3.registry.application_settings["auth"]["trusted_proxies"] = "10.0.0.1"
     attach_user(SimpleNamespace(request=req3))
     assert req3.user.is_authenticated is False
+    assert req3.auth_session is None
+
+    # 4. Anonymous placeholder when neither is present.
+    req4 = _make_request()
+    attach_user(SimpleNamespace(request=req4))
+    assert req4.user.is_authenticated is False
 
 
 def test_identity_api_and_verify_views_end_to_end(mongo_db):
@@ -591,21 +628,20 @@ def test_identity_api_and_verify_views_end_to_end(mongo_db):
     # 2. GET /auth/magic/verify renders confirmation without consuming token.
     req_get = _make_request(params={"token": raw_token})
     req_get.method = "GET"
-    ctx_get = auth_magic_verify(req_get)
+    ctx_get = views.auth_magic_verify(req_get)
     assert ctx_get["valid"] is True
     assert ctx_get["email"] == "founder2@example.org"
 
     # 3. POST /auth/magic/verify consumes token, sets HttpOnly cookie, redirects.
     req_post = _make_post_request(post={"token": raw_token})
-    resp_post = auth_magic_verify(req_post)
+    resp_post = views.auth_magic_verify(req_post)
     assert isinstance(resp_post, HTTPFound)
     assert resp_post.location == "/navigator/?query=battery"
     set_cookie_header = " ".join(resp_post.headers.getall("Set-Cookie"))
     assert "patzilla_session=" in set_cookie_header
     assert "HttpOnly" in set_cookie_header
-    # The login is recorded after the session was created, and the nginx-auth cookie is expired.
+    # The login is recorded after the session was created.
     assert UserHistory.objects.order_by("-id").first().action == "magic-link-login"
-    assert any(h.startswith("Auth=") and "Max-Age=0" in h for h in resp_post.headers.getall("Set-Cookie"))
 
     # Extract session cookie value and verify /api/identity/session.
     cookie_val = set_cookie_header.split("patzilla_session=", 1)[1].split(";", 1)[0]
@@ -619,7 +655,7 @@ def test_identity_api_and_verify_views_end_to_end(mongo_db):
 
     # 4. Second POST with same token returns error context (single-use).
     req_replay = _make_post_request(post={"token": raw_token})
-    ctx_replay = auth_magic_verify(req_replay)
+    ctx_replay = views.auth_magic_verify(req_replay)
     assert ctx_replay["valid"] is False
     assert ctx_replay["error_code"] == "consumed-token"
 
@@ -637,7 +673,7 @@ def test_identity_api_and_verify_views_end_to_end(mongo_db):
     assert browser_session is not None
     req_logout_view = _make_request(cookies={settings.session_cookie_name: browser_token})
     attach_user(SimpleNamespace(request=req_logout_view))
-    resp_logout_view = logout_view(req_logout_view)
+    resp_logout_view = views.logout_view(req_logout_view)
     assert isinstance(resp_logout_view, HTTPFound)
     assert resp_logout_view.location == "/login"
     assert authenticate_session(browser_token, settings) == (None, None, False)
@@ -652,7 +688,7 @@ def test_identity_api_and_verify_views_end_to_end(mongo_db):
 
     # 7. Login page exposes magic_link_enabled and sanitizes came_from.
     req_login = _make_request(params={"came_from": "https://evil.example"})
-    ctx_login = login_page(req_login)
+    ctx_login = views.login_view(req_login)
     assert ctx_login["magic_link_enabled"] is True
     assert ctx_login["came_from"] == ""
 
@@ -663,9 +699,45 @@ def test_password_sign_in_rejects_inactive_account(mongo_db):
     user.save()
 
     request = _make_request(content_type="application/json",
-                            json_body={"username": "suspended@example.org", "password": "secret-password"})
+                            json={"username": "suspended@example.org", "password": "secret-password"})
     assert identity_auth_handler(request) is None
     assert request.errors.items[0][1] == "authentication-failed"
+
+
+def test_password_sign_in_creates_revocable_session(mongo_db):
+    # Password sign-in uses the same server-side session model as magic links.
+    settings = _enabled()
+    user = User(
+        username="password@example.org",
+        email="password@example.org",
+        email_verified=True,
+        password=User.crypt500("secret-password"),
+    )
+    user.save()
+
+    request = _make_request(
+        content_type="application/json",
+        json={"username": "password@example.org", "password": "secret-password"},
+    )
+    payload = identity_auth_handler(request)
+
+    assert payload["userid"] == user.userid
+    headers = request.response.headers.getall("Set-Cookie")
+    session_headers = [header for header in headers if header.startswith("patzilla_session=")]
+    assert len(session_headers) == 1
+    raw_token = session_headers[0].split(";", 1)[0].split("=", 1)[1]
+    assert raw_token
+
+    # The cookie maps to a valid server-side session.
+    auth_user, auth_session, _ = authenticate_session(raw_token, settings)
+    assert auth_user is not None and auth_user.userid == user.userid
+    assert auth_session is not None and auth_session.userid == user.userid
+
+    # The session can be revoked server-side.
+    assert revoke_session(raw_token) is True
+    assert authenticate_session(raw_token, settings) == (None, None, False)
+
+    assert UserHistory.objects.order_by("-id").first().action == "login"
 
 
 def _request_and_extract_token(email: str) -> str:
@@ -690,7 +762,7 @@ def test_magic_link_signup_creates_session_when_creation_audit_fails(mongo_db, m
     token = _request_and_extract_token("signup@example.org")
     request = _make_post_request(post={"token": token})
 
-    response = auth_magic_verify(request)
+    response = views.auth_magic_verify(request)
 
     assert isinstance(response, HTTPFound)
     assert response_sets_session_cookie(response, _enabled())
@@ -830,7 +902,7 @@ def test_login_only_advertises_configured_magic_link(prefixed_settings, auth, ex
         request.registry.settings = {f"auth.{key}": value for key, value in auth.items()}
     else:
         request.registry.application_settings["auth"] = auth
-    assert login_page(request)["magic_link_enabled"] is expected
+    assert views.login_view(request)["magic_link_enabled"] is expected
 
 
 def test_non_object_json_body_yields_empty_payload():
@@ -1066,18 +1138,36 @@ def test_record_login_ignores_audit_failure(monkeypatch, caplog):
     assert "Failed to record magic-link login in user history" in caplog.text
 
 
+def test_request_magic_link_ignores_request_audit_failure(mongo_db, monkeypatch, caplog):
+    user = User(username="audit@example.org", email="audit@example.org")
+    user.save()
+    monkeypatch.setattr(
+        magic_link_module.UserHistory, "save", Mock(side_effect=RuntimeError("audit unavailable"))
+    )
+
+    result = request_magic_link(
+        email="audit@example.org",
+        settings=_enabled(),
+        base_url="http://localhost:6543",
+        send_mail_fn=lambda **kwargs: True,
+    )
+
+    assert result.delivered is True
+    assert MagicLinkToken.objects.count() == 1
+    assert "Failed to record magic-link request in user history" in caplog.text
+
+
 def test_verify_rejects_cross_site_post_before_consuming(monkeypatch):
-    import patzilla.navigator.views as views
 
     request = _make_request(post={"token": "***REDACTED_SECRET_ASSIGNMENT***"})
     request.method = "POST"
 
-    monkeypatch.setattr(views, "is_same_site_request", lambda request, settings: False)
+    monkeypatch.setattr(magic_link_module, "is_same_site_request", lambda request, settings: False)
 
     def unexpected_consume(*args, **kwargs):
         pytest.fail("A rejected request must not consume the token")
 
-    monkeypatch.setattr(views, "consume_magic_link", unexpected_consume)
+    monkeypatch.setattr(magic_link_module, "consume_magic_link", unexpected_consume)
 
     result = views.auth_magic_verify(request)
 
@@ -1097,7 +1187,7 @@ def test_verify_rejected_post_keeps_token_and_creates_no_session(mongo_db, heade
     request = _make_request(headers=headers, post={"token": token})
     request.method = "POST"
 
-    result = auth_magic_verify(request)
+    result = views.auth_magic_verify(request)
 
     assert not isinstance(result, HTTPFound)
     assert result["valid"] is False
@@ -1106,7 +1196,7 @@ def test_verify_rejected_post_keeps_token_and_creates_no_session(mongo_db, heade
     assert User.objects.count() == 0
     # The token is still unused, the legitimate verification from the confirmation page works.
     assert inspect_magic_link_token(token).email == "victim@example.org"
-    response = auth_magic_verify(_make_post_request(post={"token": token}))
+    response = views.auth_magic_verify(_make_post_request(post={"token": token}))
     assert isinstance(response, HTTPFound)
     assert UserSession.objects.count() == 1
 
@@ -1116,7 +1206,7 @@ def test_verify_get_does_not_consume_token(mongo_db):
     request = _make_request(params={"token": token})
     request.method = "GET"
 
-    result = auth_magic_verify(request)
+    result = views.auth_magic_verify(request)
 
     assert result["valid"] is True
     assert UserSession.objects.count() == 0
