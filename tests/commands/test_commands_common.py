@@ -31,3 +31,7 @@ def test_command_make_config(capsys):
     config = ConfigParser()
     config.read_string(string=config_payload, source="{}.ini".format("production"))
     assert config.get("app:main", "mongodb.patzilla.uri") == "mongodb://mongodb:27017/patzilla"
+    assert config.get("proxy", "trusted_hosts") == "*"
+    assert not config.has_option("app:main", "use")
+    assert not config.has_option("app:main", "filter-with")
+    assert not config.has_section("filter:prefix-middleware")

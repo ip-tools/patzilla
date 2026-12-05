@@ -217,18 +217,24 @@ signature =
 
 
 ###
-# Web application configuration
+# Reverse proxy configuration
 ###
 
 # Evaluate `X-Forwarded-Proto` and `X-Forwarded-For` headers set by a reverse proxy.
-# Use `prefix = /path` to serve the application below a path prefix.
-# Only enable it when the application is exclusively reachable through the reverse proxy.
-[filter:prefix-middleware]
-use = egg:PasteDeploy#prefix
+# Only enable this when the application is exclusively reachable through the reverse proxy.
+[proxy]
+trusted_hosts = *
+
+# Serve the application below a path prefix, e.g. `/patzilla`.
+#root_path = /patzilla
+
+
+
+###
+# Web application configuration
+###
 
 [app:main]
-use = egg:patzilla#web
-filter-with = prefix-middleware
 
 # Whether to reload Mako templates when they change.
 reload_templates = false

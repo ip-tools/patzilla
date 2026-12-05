@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 # (c) 2026 Andreas Motl <andreas.motl@ip-tools.org>
 """
-Web application settings, read from the `[app:main]`, `[filter:*]`, and `[server:main]`
-sections of the INI file. The file format is retained from PasteDeploy times.
+Web application settings, read from the `[app:main]`, `[proxy]`, and `[server:main]`
+sections of the INI file.
 """
 import os
 import typing as t
@@ -12,8 +12,6 @@ from pathlib import Path
 from pydantic import BaseModel, Field
 
 from patzilla.util.config import asbool
-
-PROXY_FILTER = "egg:PasteDeploy#prefix"
 
 
 class ProxySettings(BaseModel):
@@ -50,22 +48,22 @@ class WebSettings(BaseModel):
         parser.read(path)
 
         app = _section(parser, "app:main")
-        flavor = app.pop("use", "#web").rsplit("#", 1)[-1] or "web"
-        proxy = None
-        filter_name = app.pop("filter-with", None)
-        if filter_name:
-            options = _section(parser, f"filter:{filter_name}")
-            if options.get("use", "").strip() != PROXY_FILTER:
-                raise ValueError(f"Unsupported filter `{filter_name}`, only `{PROXY_FILTER}` is supported")
-            proxy = ProxySettings(root_path=options.get("prefix", "").rstrip("/"))
+        flavor = app.pop("flavor", "web")
+
+        proxy_options = _section(parser, "proxy")
+        if proxy_options:
+            proxy_options["root_path"] = proxy_options.get("root_path", "").rstrip("/")
+            proxy = ProxySettings(**proxy_options)
+        else:
+            proxy = None
+
         server = _section(parser, "server:main")
-        server.pop("use", None)
 
         return cls(
             configfile=path,
             flavor=flavor,  # ty: ignore[invalid-argument-type]
             mongodb_uri=app.get("mongodb.patzilla.uri"),
-            reload_templates=asbool(app.get("reload_templates", app.get("pyramid.reload_templates"))),
+            reload_templates=asbool(app.get("reload_templates")),
             api_docs=asbool(app.get("api.docs")),
             proxy=proxy,
             server=ServerSettings(**server),
@@ -82,7 +80,7 @@ class WebSettings(BaseModel):
 
 
 def _section(parser: ConfigParser, name: str) -> t.Dict[str, str]:
-    """Read a section, resolving `%(here)s` like PasteDeploy, using raw values otherwise."""
+    """Read a section, resolving `%(here)s` interpolation, using raw values otherwise."""
     if not parser.has_section(name):
         return {}
     result = {}

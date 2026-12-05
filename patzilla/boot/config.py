@@ -6,7 +6,7 @@ from copy import copy
 
 class BootConfiguration:
     """
-    Provide configuration file snippets to the Pyramid environment bootloader.
+    Provide configuration file snippets to the application bootloader.
     It is needed when configuring the application at runtime.
     """
 
@@ -18,7 +18,7 @@ class BootConfiguration:
 # https://github.com/ip-tools/patzilla/blob/main/patzilla/config/development.ini.tpl
 
 [app:main]
-use = egg:patzilla#{flavor}
+flavor = {flavor}
 
 [ip_navigator]
 datasources = {datasources}

@@ -11,5 +11,5 @@ implementation map like this:
 - Cornice services            -> `APIRouter`s with typed parameters
 - `request.errors`            -> `ServiceError` exceptions, rendered as JSON error envelope
 - Renderers, `BeforeRender`   -> `Response` classes, `patzilla.web.templating.Page`
-- PasteDeploy, `pserve`       -> `WebSettings` from the INI file, `patzilla serve` (uvicorn)
+- INI configuration           -> `WebSettings`, served by `patzilla serve` (uvicorn)
 """

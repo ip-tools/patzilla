@@ -35,9 +35,16 @@ Host, port, and the number of worker threads are configured within the
 ``[server:main]`` section of the configuration file, and can be overridden on the
 command line, see ``patzilla serve --help``.
 
-When running behind a reverse proxy, the ``filter-with = prefix-middleware`` setting
-within the ``[app:main]`` section evaluates the ``X-Forwarded-Proto`` and ``X-Forwarded-For``
-headers it submits, and ``prefix = /path`` serves the application below a path prefix.
+When running behind a reverse proxy, the ``[proxy]`` section controls whether
+the application evaluates the ``X-Forwarded-Proto`` and ``X-Forwarded-For``
+headers submitted by the proxy. Only enable it when the application is
+exclusively reachable through the reverse proxy::
+
+    [proxy]
+    trusted_hosts = *
+
+Use ``root_path = /path`` to serve the application below a path prefix, for
+example ``root_path = /patzilla``.
 
 Alternatively, run the application using any ASGI server, for example::
 

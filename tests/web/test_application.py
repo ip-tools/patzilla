@@ -1,7 +1,6 @@
 """
 Integration tests for the web application, see `patzilla.web`.
 """
-import pytest
 from fastapi.testclient import TestClient
 
 from patzilla.web.app import create_app
@@ -99,14 +98,9 @@ def test_settings(web_configfile):
     assert settings.flavor == "web"
     assert settings.mongodb_uri == "mongodb://localhost:27017/patzilla_testing"
     assert settings.proxy is not None
+    assert settings.proxy.trusted_hosts == "*"
+    assert settings.proxy.root_path == ""
     assert (settings.server.host, settings.server.port, settings.server.threads) == ("127.0.0.1", 6543, 8)
-
-
-def test_settings_unsupported_filter(tmp_path):
-    path = tmp_path / "patzilla.ini"
-    path.write_text(WEB_CONFIGURATION.replace("use = egg:PasteDeploy#prefix", "use = egg:Paste#translogger"))
-    with pytest.raises(ValueError, match="Unsupported filter"):
-        WebSettings.from_ini(path)
 
 
 def test_routes_match_pyramid(web_app):
@@ -198,6 +192,6 @@ def test_proxy_headers(web_client):
 
 
 def test_proxy_prefix(tmp_path):
-    configuration = WEB_CONFIGURATION.replace("use = egg:PasteDeploy#prefix\n", "use = egg:PasteDeploy#prefix\nprefix = /patzilla\n")
+    configuration = WEB_CONFIGURATION.replace("trusted_hosts = *", "trusted_hosts = *\nroot_path = /patzilla")
     with make_client(tmp_path, configuration) as client:
         assert client.get("/patzilla/api/identity/session").json() == {"authenticated": False, "user": None}

@@ -78,12 +78,10 @@ hostname = {smtp_hostname}
 support = support@example.org
 purchase = purchase@example.org
 
-[filter:prefix-middleware]
-use = egg:PasteDeploy#prefix
+[proxy]
+trusted_hosts = *
 
 [app:main]
-use = egg:patzilla#web
-filter-with = prefix-middleware
 mongodb.patzilla.uri = mongodb://localhost:27017/patzilla_testing
 cache.regions = search, static
 cache.search.type = memory
