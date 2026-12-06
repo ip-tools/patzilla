@@ -5,17 +5,20 @@ Configure and bootstrap the test harness.
 
 The most important topics are:
 
-a) bringing up a Pyramid environment at runtime.
+a) bringing up an application environment at runtime.
 b) configuring the application object cache at runtime.
 """
 import logging
 import os
+import uuid
 
+import mongoengine
 import pytest
+from testcontainers.community.mongodb import MongoDbContainer
 
 from patzilla.boot.cache import configure_cache_backend, get_cache_directory
 from patzilla.boot.config import BootConfiguration
-from patzilla.boot.framework import pyramid_setup, pyramid_dispatch_events
+from patzilla.boot.framework import setup_environment
 
 logger = logging.getLogger(__name__)
 
@@ -23,32 +26,82 @@ logger = logging.getLogger(__name__)
 @pytest.fixture(scope="session")
 def app_environment():
     """
-    Provide and configure a Pyramid environment at runtime, a minimal application flavor.
+    Provide and configure an application environment at runtime, a minimal application flavor.
     """
-    return pyramid_setup(bootconfiguration=BootConfiguration(flavor="minimal", datasources=["ops", "ificlaims"]))
+    return setup_environment(bootconfiguration=BootConfiguration(flavor="minimal", datasources=["ops", "ificlaims"]))
 
 
-@pytest.fixture(scope="function")
-def app_request(app_environment):
-
-    env = app_environment
-
-    # Reset the errors recorded within the request object.
-    request = env['request']
-    del request.errors[:]
-
-    # Make sure each test case has a fresh environment.
-    pyramid_dispatch_events(env)
-
-    return request
+@pytest.fixture(scope="session")
+def ops_client(app_environment):
+    """
+    Provide an EPO OPS client, using credentials from environment variables.
+    """
+    client = app_environment["state"].client("ops")
+    if client is None:
+        pytest.skip("No OPS credentials provided")
+    return client
 
 
 @pytest.fixture(scope="session")
 def web_environment():
     """
-    Provide and configure a Pyramid environment at runtime, this time the full web application flavor.
+    Provide and configure an application environment at runtime, this time the full web application flavor.
     """
-    return pyramid_setup(bootconfiguration=BootConfiguration(flavor="web", datasources=["ops", "ificlaims"]))
+    return setup_environment(bootconfiguration=BootConfiguration(flavor="web", datasources=["ops", "ificlaims"]))
+
+
+WEB_CONFIGURATION = """
+[app:main]
+mongodb.patzilla.uri = mongodb://localhost:27017/patzilla_testing
+
+[server:main]
+host = 127.0.0.1
+port = 6543
+threads = 8
+
+[ip_navigator]
+datasources = ops, depatisnet, espacenet
+development_mode = true
+
+[auth]
+magic_link_enabled = true
+magic_link_allow_signup = true
+public_base_url = http://patzilla.example.org
+trusted_proxies = 127.0.0.1
+log_magic_link_in_dev = true
+
+[smtp]
+hostname = {smtp_hostname}
+
+[email_addressbook]
+support = support@example.org
+purchase = purchase@example.org
+
+[proxy]
+trusted_hosts = *
+"""
+
+
+@pytest.fixture
+def web_configfile(tmp_path):
+    path = tmp_path / "patzilla.ini"
+    path.write_text(WEB_CONFIGURATION)
+    return str(path)
+
+
+@pytest.fixture
+def web_app(web_configfile):
+    from patzilla.web.app import create_app
+    from patzilla.web.settings import WebSettings
+    return create_app(WebSettings.from_ini(web_configfile))
+
+
+@pytest.fixture
+def web_client(web_app):
+    """A test client for the web application, running its lifespan."""
+    from fastapi.testclient import TestClient
+    with TestClient(web_app, base_url="http://patzilla.example.org") as client:
+        yield client
 
 
 @pytest.fixture(scope='session', autouse=True)
@@ -126,6 +179,36 @@ def pytest_report_header(config):
         "app-cache-clear:     {}".format(options.cache_clear),
     ]
     return lines
+
+
+@pytest.fixture(scope="session")
+def mongo_container():
+    with MongoDbContainer("docker.io/mongo:9") as container:
+        yield container
+
+
+@pytest.fixture
+def mongo_db(mongo_container):
+    """
+    Ephemeral MongoDB container and isolated database for MongoEngine tests.
+    """
+    # The identity documents use MongoEngine's default connection alias.
+    mongoengine.disconnect(alias="default")
+    database_name = f"patzilla_test_{uuid.uuid4().hex}"
+    client = mongoengine.connect(
+        db=database_name,
+        alias="default",
+        host=mongo_container.get_connection_url(),
+        authentication_source="admin",
+        uuidRepresentation="standard",
+    )
+    try:
+        yield client[database_name]
+    finally:
+        try:
+            client.drop_database(database_name)
+        finally:
+            mongoengine.disconnect(alias="default")
 
 
 # When running software tests, mask specific environment variables.

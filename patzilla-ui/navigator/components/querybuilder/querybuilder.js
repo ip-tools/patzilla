@@ -112,7 +112,7 @@ const QueryBuilderView = View.extend({
         // User interface flavor chooser
         // -----------------------------
 
-        $('#querybuilder-flavor-chooser button[data-toggle="tab"]').on('shown', function (e) {
+        $('#querybuilder-flavor-chooser button[data-toggle="tab"]').on('shown.bs.tab', function (e) {
 
             //e.target // activated tab
             //e.relatedTarget // previous tab

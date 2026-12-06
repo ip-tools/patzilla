@@ -7,14 +7,26 @@ Development
 ===========
 - [mw] Migrated to Python 3
 - [mw] Updated backend dependency packages
+- [mw] Updated MongoEngine to 0.29.3 and PyMongo to 4.x for compatibility.
+  Added integration tests for SIP concordance queries and GridFS cache operations.
 - [ui] Updated UI dependency packages
 - [mw] Fixed DEPATISnet connectivity
+- [mw] Validated support for Python up to 3.15
 - [mw] Validated support for MongoDB up to 9.x
 - [mw] Fixed URLs to CIPO. Thanks, @papoteur-mga.
 - [mw] Improved management of failing access to image from OPS.
   Thanks, @papoteur-mga.
 - [mw] Enabled access to Espacenet for claims and description (DE and US)
 - [feat] Export: Added text report in ODT format. Thanks, @papoteur-mga.
+- [mw] Replaced the Pyramid/Cornice stack with FastAPI and uvicorn.
+  Start the web application using ``patzilla serve /path/to/patzilla.ini``.
+  The INI configuration format is retained, with reverse-proxy headers and
+  path prefixes configured natively in the ``[proxy]`` section.
+  Behaviour changes: HTTP errors of API endpoints use the JSON error envelope,
+  endpoints do not respond to ``HEAD`` requests, XML responses must be requested
+  explicitly using the ``Accept`` header. The OpenAPI documentation is available
+  at ``/api/docs`` when enabled using ``api.docs = true``.
+- [ui] Use generic PatZilla branding when no vendor theme is configured.
 
 2026-10-20 0.170.0
 ==================

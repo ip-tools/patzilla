@@ -4,10 +4,6 @@
 
 import {View} from 'marionette';
 
-// TODO: Make ripple effect work.
-//import {MDCRipple} from '@material/ripple';
-const ripple = require('@material/ripple');
-
 export const MetadataView = View.extend({
     tagName: "div",
     template: require('./results-header.html'),
@@ -36,7 +32,7 @@ export const MetadataView = View.extend({
         log('MetadataView::setup_ui');
 
         // Display results either from OPS or from upstream
-        $('.content-chooser > button[data-toggle="tab"]').on('show', function (e) {
+        $('.content-chooser > button[data-toggle="tab"]').on('show.bs.tab', function (e) {
             // e.target // activated tab
             // e.relatedTarget // previous tab
 
@@ -89,18 +85,6 @@ export const MetadataView = View.extend({
 
         }
 
-    },
-
-
-    onDomRefresh: function() {
-        // Further UI enhancements: Material Design ripple
-        /*
-        $('.ripple').each(function(index, element) {
-            log('ripple:', index, element);
-            log('ripple:', $(element).hasClass('mdc-ripple-upgraded'));
-            const rippler = new ripple.MDCRipple(element);
-        });
-        */
     },
 
 });

@@ -15,7 +15,6 @@ from io import BytesIO
 from math import isfinite
 from textwrap import dedent
 
-from cornice.renderer import JSONError
 from lxml import etree as ET
 from munch import munchify, Munch
 from json.encoder import JSONEncoder
@@ -24,18 +23,16 @@ from zipfile import ZipFile, ZIP_DEFLATED
 from collections import OrderedDict
 
 from odfdo.style_base import StyleBase
-from pyramid.threadlocal import get_current_request
 from xlsxwriter.worksheet import Worksheet
-from pyramid.httpexceptions import HTTPError, HTTPNotFound
 from patzilla.access.generic.pdf import pdf_ziparchive_add
 from patzilla.access.epo.ops.api import ops_description, get_ops_biblio_data, get_ops_image, ops_register, ops_claims, \
     ops_family_members, ops_family_inpadoc
-from patzilla.access.generic.exceptions import ignored
+from patzilla.access.generic.exceptions import ignored, is_http_error
 from patzilla.util.date import humanize_date_english, date_iso, parse_date_universal
 from patzilla.util.numbers.common import decode_patent_number, encode_epodoc_number
 from patzilla.util.python import exception_traceback
 from patzilla.util.python.system import find_program_candidate
-from odfdo import Document, Paragraph, Section, Style, Text, Header, Element, Frame, TOC, Link
+from odfdo import Document, Paragraph, Section, Header, Element, Frame, TOC, Link
 from PIL import Image
 
 log = logging.getLogger(__name__)
@@ -112,13 +109,16 @@ class Dossier:
             # Wrap entries into DataFrame
             entries = self.data.collections[collection_name]
             df = pandas.DataFrame(entries, columns=['number', 'score', 'dismiss', 'seen', 'timestamp', 'url'])  # ty: ignore[invalid-argument-type,unused-ignore-comment,unused-ignore-comment]
-            df.rename(columns={'number': 'document'}, inplace=True)
+            df = df.rename(columns={'number': 'document'})
+
+            # Aggregate all DateFrame items
+            # FIXME: `lst` is never used?
             lst.append(df)
         self.df_documents = pandas.concat(lst)
 
         # Amend "NaN" boolean values to "False"
-        self.df_documents['seen'].fillna(value=False, inplace=True)
-        self.df_documents['dismiss'].fillna(value=False, inplace=True)
+        self.df_documents['seen'] = self.df_documents['seen'].fillna(value=False)
+        self.df_documents['dismiss'] = self.df_documents['dismiss'].fillna(value=False)
 
         # Cast to boolean type
         self.df_documents['seen']      = self.df_documents['seen'].astype('bool')
@@ -128,12 +128,12 @@ class Dossier:
         # Queries
         queries = list(map(self.query_criteria_smoother, self.data.get('queries', [])))
         self.df_queries = pandas.DataFrame(queries, columns=['criteria', 'query_expression', 'result_count', 'datasource', 'created'])  # ty: ignore[invalid-argument-type,unused-ignore-comment,unused-ignore-comment]
-        self.df_queries.rename(columns={'query_expression': 'expression', 'result_count': 'hits', 'created': 'timestamp'}, inplace=True)
+        self.df_queries = self.df_queries.rename(columns={'query_expression': 'expression', 'result_count': 'hits', 'created': 'timestamp'})
 
 
         # Comments
         self.df_comments = pandas.DataFrame(self.data.get('comments'), columns=['parent', 'text', 'modified'])  # ty: ignore[invalid-argument-type,unused-ignore-comment,unused-ignore-comment]
-        self.df_comments.rename(columns={'parent': 'document', 'text': 'comment', 'modified': 'timestamp'}, inplace=True)
+        self.df_comments = self.df_comments.rename(columns={'parent': 'document', 'text': 'comment', 'modified': 'timestamp'})
 
 
     @staticmethod
@@ -179,8 +179,11 @@ class Dossier:
         return json.dumps(dataframe.to_dict(orient='records'), indent=4, cls=PandasJSONEncoder)
         #return dataframe.to_json(orient='records', date_format='iso')
 
-    def to_zip(self, request=None, options=None):
+    def to_zip(self, client=None, options=None):
         """
+        Create a Zip archive containing reports and media files.
+        `client` is the EPO OPS client, required for acquiring media files.
+
          u'options': {u'media': {u'biblio': False,
                                  u'claims': False,
                                  u'description': False,
@@ -199,7 +202,7 @@ class Dossier:
 
 
         # Remove entries with empty/undefined document numbers
-        self.df_documents.dropna(subset=['document'], inplace=True)
+        self.df_documents = self.df_documents.dropna(subset=['document'])
 
         # Reject entries with `seen == True`.
         #filtered = self.df_documents[(self.df_documents.seen == False)]
@@ -232,7 +235,7 @@ class Dossier:
             # Add report in ODT format
             if options.report.get("odt", False):
                 try:
-                    zipfile.writestr('report/@dossier.odt', DossierText(self.data).create())
+                    zipfile.writestr('report/@dossier.odt', DossierText(self.data, client=client).create())
                 except Exception as ex:
                     log.error('Rendering dossier to ODT failed. ' \
                               'Exception: {ex}\n{trace}'.format(ex=ex, trace=exception_traceback()))
@@ -268,7 +271,7 @@ class Dossier:
 
             # Add full PDF documents
             if options.media.pdf:
-                pdf_ziparchive_add(zipfile, documents, path='media/pdf')
+                pdf_ziparchive_add(client, zipfile, documents, path='media/pdf')
 
             # Add XML data
             # TODO: Add @report.txt for reflecting missing documents, differentiate between different XML kinds.
@@ -290,15 +293,13 @@ class Dossier:
                 # Add XML "bibliographic" data (full-cycle)
                 if options.media.biblio:
                     try:
-                        biblio_payload = get_ops_biblio_data('publication', document, xml=True)
+                        biblio_payload = get_ops_biblio_data(client, 'publication', document, xml=True)
                         zipfile.writestr('media/xml/{document}.biblio.xml'.format(document=document), biblio_payload)
                         status[document]['biblio'] = True
 
                     except Exception as ex:
                         status[document]['biblio'] = False
                         self.handle_exception(ex, 'biblio', document)
-
-                    self.clear_request_errors(request)
 
                 # Add XML "description" full text data
                 # OPS does not have full texts for US, ...
@@ -308,7 +309,7 @@ class Dossier:
                         try:
                             # Write XML
                             document_number = encode_epodoc_number(patent)
-                            description_payload = ops_description(document_number, xml=True)
+                            description_payload = ops_description(client, document_number, xml=True)
                             zipfile.writestr('media/xml/{document}.description.xml'.format(document=document), description_payload)
                             status[document]['description'] = True
 
@@ -321,8 +322,6 @@ class Dossier:
                         except Exception as ex:
                             self.handle_exception(ex, 'description', document)
 
-                    self.clear_request_errors(request)
-
                 # Add XML "claims" full text data
                 # OPS does not have full texts for US, ...
                 if options.media.claims:
@@ -331,7 +330,7 @@ class Dossier:
                         try:
                             # Write XML
                             document_number = encode_epodoc_number(patent)
-                            claims_payload = ops_claims(document_number, xml=True)
+                            claims_payload = ops_claims(client, document_number, xml=True)
                             zipfile.writestr('media/xml/{document}.claims.xml'.format(document=document), claims_payload)
                             status[document]['claims'] = True
 
@@ -344,13 +343,11 @@ class Dossier:
                         except Exception as ex:
                             self.handle_exception(ex, 'claims', document)
 
-                    self.clear_request_errors(request)
-
                 # Add XML register data
                 if options.media.register:
 
                     try:
-                        register_payload = ops_register('publication', document, xml=True)
+                        register_payload = ops_register(client, 'publication', document, xml=True)
                         zipfile.writestr('media/xml/{document}.register.xml'.format(document=document), register_payload)
                         status[document]['register'] = True
 
@@ -358,21 +355,17 @@ class Dossier:
                         status[document]['register'] = False
                         self.handle_exception(ex, 'register', document)
 
-                    self.clear_request_errors(request)
-
                 # Add XML family data
                 if options.media.family:
                     try:
                         document_number = encode_epodoc_number(patent, options={'nokind': True})
-                        family_payload = ops_family_inpadoc('publication', document_number, 'biblio', xml=True)
+                        family_payload = ops_family_inpadoc(client, 'publication', document_number, 'biblio', xml=True)
                         zipfile.writestr('media/xml/{document}.family.xml'.format(document=document), family_payload)
                         status[document]['family'] = True
 
                     except Exception as ex:
                         status[document]['family'] = False
                         self.handle_exception(ex, 'family', document)
-
-                    self.clear_request_errors(request)
 
 
             #from pprint import pprint; print '====== status:'; pprint(status)
@@ -427,7 +420,7 @@ class Dossier:
         return payload
 
     def handle_exception(self, ex, service_name, document):
-        if isinstance(ex, (JSONError, HTTPError)) and hasattr(ex, 'status_int') and ex.status_int == 404:
+        if is_http_error(ex, 404):
             log.warning('XML({service_name}, {document}) not found'.format(service_name=service_name, document=document))
 
             # Signal exception has been handled (ignored)
@@ -438,11 +431,6 @@ class Dossier:
 
         # Signal exception should be re-raised, maybe
         return False
-
-    @staticmethod
-    def clear_request_errors(request):
-        # Reset cornice error store to prevent errors adding up on bulkyfied OPS requests
-        del request.errors[:]
 
     @staticmethod
     def get_fulltext(payload, what):
@@ -605,7 +593,7 @@ class DossierXlsx(Dossier):
 
             elif isinstance(first, (dict, Munch)):
                 df = pandas.DataFrame(entries, columns=['number', 'score', 'timestamp', 'url'])  # ty: ignore[invalid-argument-type,unused-ignore-comment,unused-ignore-comment]
-                df.rename(columns={'number': 'document', 'url': 'display'}, inplace=True)
+                df = df.rename(columns={'number': 'document', 'url': 'display'})
 
             # Export DataFrame to Excel
             df.to_excel(self.writer, sheet_name=sheet_name, index=False)
@@ -764,8 +752,9 @@ class DossierXlsx(Dossier):
 
 class DossierText(Dossier):
 
-    def __init__(self, data):
+    def __init__(self, data, client=None):
         super(DossierText, self).__init__(data)
+        self.client = client
         self.writer = Document('text')
         self.section_counter = 1
 
@@ -876,19 +865,13 @@ class DossierText(Dossier):
 
             patent = decode_patent_number(document.number)
 
-            # Keep errors that existed before this lookup.
-            request = get_current_request()
-            errors = getattr(request, "errors", None)
-            error_count = len(errors) if errors is not None else 0
-
             # Recover "bibliographic" data (full-cycle)
             try:
-                biblio_payload = get_ops_biblio_data('publication', document.number, xml=True)
+                biblio_payload = get_ops_biblio_data(self.client, 'publication', document.number, xml=True)
 
             except Exception as ex:
-                self.handle_exception(ex, 'biblio', document.number)
-                if errors is not None:
-                    del errors[error_count:]
+                if not self.handle_exception(ex, 'biblio', document.number):
+                    raise
                 continue
             namespace = "http://www.epo.org/exchange"
             self.u = len(namespace) + 2
@@ -955,20 +938,12 @@ class DossierText(Dossier):
                 self.print_classification("Classification:", info, section)
 
             # Other publications
-            request = get_current_request()
-            errors = getattr(request, "errors", None)
-            error_count = len(errors) if errors is not None else 0
-
             # Recover "family" data
             try:
-                family = ops_family_members(document.number)
-            except (JSONError, HTTPError) as ex:
-                if getattr(ex, "status_int", None) != 404:
+                family = ops_family_members(self.client, document.number)
+            except Exception as ex:
+                if not is_http_error(ex, 404):
                     raise
-
-                # Remove errors added by this handled lookup only.
-                if errors is not None:
-                    del errors[error_count:]
                 log.warning("Family data not found for %s", document.number)
             else:
                 #if len(family) != 0:
@@ -996,17 +971,11 @@ class DossierText(Dossier):
                     ("Drawing", None),
                     ("FullDocumentDrawing", None),
             ):
-                request = get_current_request()
-                errors = getattr(request, "errors", None)
-                error_count = len(errors) if errors is not None else 0
-
                 try:
-                    image_payload = get_ops_image(patent, 1, kind, image_format)
-                except (JSONError, HTTPError) as ex:
-                    if getattr(ex, "status_int", None) != 404:
+                    image_payload = get_ops_image(self.client, patent, 1, kind, image_format)
+                except Exception as ex:
+                    if not is_http_error(ex, 404):
                         raise
-                    if errors is not None:
-                        del errors[error_count:]
                 else:
                     break
             else:

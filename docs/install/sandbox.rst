@@ -115,9 +115,19 @@ Run Python linters and software tests::
 
     make check
 
+A few tests use external programs and are skipped when those are missing.
+The PDF tests need PDFtk_, see :ref:`install-minimum-requirements`, and the
+Espacenet tests need Microsoft Edge::
+
+    playwright install --with-deps msedge
+
 Run JavaScript software tests::
 
     make test-ui
+
+Run Nginx/Lua software tests (this requires an installation of Lua and Luarocks)::
+
+    make test-nginx
 
 Run tests in parallel
 =====================

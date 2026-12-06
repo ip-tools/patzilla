@@ -15,38 +15,27 @@ requires = [
     #   Backend
     # ----------------------------------------------
 
-    # Pyramid core
-    'pyramid>=2,<2.2',
+    # Web framework
+    'fastapi<1',
+    'uvicorn[standard]<1',
+    'pydantic>=2,<3',
+    'python-multipart<1',
     'simplejson<5',
-    'pyramid-debugtoolbar<5',
-    'Pygments<3',
-    'pyramid-mako<2',
     'Mako<2',
     'Jinja2>=2.11.3,<4',
     'MarkupSafe<4',
-    'Akhet<3',
-    'waitress>=1,<4',
-    'Paste<3',                  # 3.10.1
-    'PasteDeploy<4',
-    'PasteScript<3',            # 3.7.0
 
     # Caching
     'Beaker<2',
-    'pyramid_beaker<0.10',
     'dogpile.cache<2',
     'platformdirs<5',
     'repoze-lru<0.9',
 
     # Database and storage
-    # Can't upgrade to pymongo-3.5.1 due to "from pymongo.connection import Connection"
-    # usage in "mongodb_gridfs_beaker" module.
-    'pymongo<5',
+    'pymongo>=4,<5',
     'mongodb_gridfs_beaker @ git+https://github.com/loucash/mongodb_gridfs_beaker@main',
-    'mongoengine==0.20.0',      # 0.29.3
+    'mongoengine==0.29.3',
     'python-magic<1',
-
-    # Web services
-    'cornice>=5.2,<6',
 
     # Authorization
     'pycryptodome>=3,<4',
@@ -78,7 +67,7 @@ requires = [
     'html2text', 
 
     # XML
-    'lxml>=4.6.5,<7',
+    'lxml>=4.6.5,<7,!=6.2.1',
     'xmljson<1',
 
     # JSON
@@ -93,12 +82,12 @@ requires = [
     'attrs<27',
     'munch<5',
     'pyparsing<4',
-    'python-dateutil<3',
+    'python-dateutil<5',
     'ago<0.2',
     'arrow<2',
     'validate_email<2',
     'numpy>=1.16.6,<3',
-    'pandas<3',
+    'pandas<3.2',
     'pathlib2',
 
     # Data formatting
@@ -137,12 +126,14 @@ test_requires = [
     # -----------
     #   Testing
     # -----------
-    'mock',
+    'httpx<1',
     'pytest>=4,<10',
     'pytest-cov>=2,<8',
+    'pytest-mock<4',
     'pytest-xdist<4',
     'testfixtures>=6,<8',
     'pytest-forked>=1,<2',
+    'testcontainers==4.15.0',  # The MongoDB extra requires PyMongo 4.
     'types-lxml',
 ]
 
@@ -156,8 +147,7 @@ setup(name='patzilla',
         "Development Status :: 5 - Production/Stable",
         "Environment :: Console",
         "Environment :: Web Environment",
-        "Framework :: Paste",
-        "Framework :: Pyramid",
+        "Framework :: FastAPI",
         "Intended Audience :: Developers",
         "Intended Audience :: Education",
         "Intended Audience :: End Users/Desktop",
@@ -225,10 +215,6 @@ setup(name='patzilla',
       },
 
       entry_points={
-        'paste.app_factory': [
-            'web     = patzilla:web',
-            'minimal = patzilla:minimal',
-        ],
 
         # This is now a Beaker builtin as per "ext:mongodb"
         #'beaker.backends': [

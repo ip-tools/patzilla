@@ -8,6 +8,10 @@ on:
   # Allow job to be triggered manually.
   workflow_dispatch:
 
+  # Run validation each night.
+  schedule:
+    - cron: '0 3 * * *'
+
 # Cancel in-progress jobs when pushing to the same branch.
 concurrency:
   cancel-in-progress: true
@@ -27,7 +31,7 @@ jobs:
           # - 'windows-latest'
         python-version:
           - '3.10'
-          - '3.14'
+          - '3.15'
 
     defaults:
       run:
@@ -51,12 +55,12 @@ jobs:
       if: runner.os == 'Linux'
       run: |
         sudo apt update
-        sudo apt install --yes pdftk poppler-utils
+        sudo apt install --yes pdftk imagemagick poppler-utils
 
     - name: Install dependencies for macOS
       if: runner.os == 'macOS'
       run: |
-        brew install poppler
+        brew install imagemagick poppler
 
     - name: Configure policy for ImageMagick
       # https://stackoverflow.com/q/52998331
@@ -164,7 +168,7 @@ jobs:
       with:
         activate-environment: true
         enable-cache: true
-        python-version: '3.14'
+        python-version: '3.15'
 
     - name: Install Python project
       run: |
@@ -195,3 +199,15 @@ jobs:
 
     - name: Run release
       run: yarn release
+
+  tests-nginx:
+    runs-on: 'ubuntu-latest'
+    name: Nginx/Lua
+    steps:
+    - name: Acquire sources
+      uses: actions/checkout@v7
+    - uses: leafo/gh-actions-lua@v13
+    - uses: leafo/gh-actions-luarocks@v6
+    - name: Run tests
+      run: |
+        make test-nginx

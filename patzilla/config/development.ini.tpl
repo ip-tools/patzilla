@@ -2,17 +2,7 @@
 # PatZilla application configuration (development)
 # ================================================
 
-[main]
-include     = vendors.ini
-
-
 [ip_navigator]
-
-# Which vendors are enabled?
-# The selection process will use the first configured vendor as default, after that it
-# will search through the other configured vendors and will select the one which matches
-# the "hostname_matches" pattern on a first come, first serve basis.
-vendors     = patzilla
 
 # Which datasources are configured?
 # Choose one or more of ops, depatisnet, espacenet, depatisconnect, ificlaims, depatech, sip.
@@ -23,19 +13,6 @@ datasources_protected_fields = api_consumer_key, api_consumer_secret, api_uri, a
 
 # Whether to run the instance in development mode
 development_mode    = true
-
-
-# ====================
-# Vendor configuration
-# ====================
-
-[vendor:patzilla]
-organization        = PatZilla
-productname         = PatZilla IP Navigator
-productname_html    = <span class="header-logo">PatZilla <i class="circle-icon">IP</i> Navigator</span>
-page_title          = Patent search
-copyright_html      = &copy; 2013-2026, <a href="https://patzilla.readthedocs.io/" class="incognito pointer" target="_blank">The PatZilla Developers</a> — All rights reserved.
-stylesheet_uri      = /static/patzilla.css
 
 
 # ========================
@@ -104,14 +81,58 @@ api_password = {depatech_api_password}
 
 
 # ========================
+# Authentication settings
+# ========================
+
+[auth]
+
+# Passwordless email magic-link authentication
+# Single-use links, valid for 15 minutes
+magic_link_enabled                   = true
+magic_link_allow_signup              = true
+magic_link_ttl_seconds               = 900
+# Rate limits, counted per window of 15 minutes
+magic_link_rate_limit_count          = 5
+magic_link_rate_limit_window_seconds = 900
+magic_link_default_tags              = self-registered
+magic_link_default_modules           =
+
+# Server-side session & cookie settings
+# Session lifetime: 14 days, renewed when less than 7 days remain
+session_ttl_seconds                  = 1209600
+session_renewal_threshold_seconds    = 604800
+session_cookie_name                  = patzilla_session
+session_cookie_secure                = false
+session_cookie_samesite              = Lax
+
+# Respond to unauthenticated page requests with an HTTP Basic challenge
+# instead of the login form.
+basic_auth_enabled                   = false
+
+# Public base URL for links sent via email, required for magic-link authentication
+public_base_url                      = http://localhost:6543
+
+# Reverse proxies whose X-User-Id and X-Forwarded-For headers are trusted, comma separated
+# IP addresses, e.g. the address of nginx-auth (see nginx-auth/etc/nginx.conf). When the
+# application is reached through the bundled local nginx-auth, this is 127.0.0.1.
+trusted_proxies                      = 127.0.0.1
+
+# Log generated magic links to server console when SMTP is not configured in development mode
+log_magic_link_in_dev                = true
+
+
+
+# ========================
 # Email/SMTP configuration
 # ========================
 
 [smtp]
 # smtp host information
+# Port: smtp submission port, default: 25
+# TLS: use TLS, default: true
 hostname = {smtp_hostname}
-port     = 587              ; smtp submission port, default: 25
-tls      = true             ; use TLS, default: true
+port     = 587
+tls      = true
 username = {smtp_username}
 password = {smtp_password}
 
@@ -172,30 +193,31 @@ signature =
 
 
 ###
-# Pyramid application configuration
-# http://docs.pylonsproject.org/projects/pyramid/en/latest/narr/environment.html
+# Reverse proxy configuration
 ###
 
-[filter:prefix-middleware]
-use = egg:PasteDeploy#prefix
+# Evaluate `X-Forwarded-Proto` and `X-Forwarded-For` headers set by a reverse proxy.
+# Only enable this when the application is exclusively reachable through the reverse proxy.
+[proxy]
+trusted_hosts = *
+
+# Serve the application below a path prefix, e.g. `/patzilla`.
+#root_path = /patzilla
+
+
+
+###
+# Web application configuration
+###
 
 [app:main]
-use = egg:patzilla#web
-filter-with = prefix-middleware
-#filter-with = translogger
 
-pyramid.reload_templates = true
-pyramid.debug_authorization = false
-pyramid.debug_notfound = false
-pyramid.debug_routematch = false
-pyramid.default_locale_name = en
-#pyramid.includes =
-#    pyramid_debugtoolbar
+# Whether to reload Mako templates when they change.
+reload_templates = true
 
-# By default, the toolbar only appears for clients from IP addresses
-# '127.0.0.1' and '::1'.
-# debugtoolbar.hosts = 127.0.0.1 ::1
-
+# Whether to publish the OpenAPI schema and documentation at `/api/openapi.json` and `/api/docs`.
+# Beware: Some endpoints are only protected by the reverse proxy.
+api.docs = false
 
 # Database configuration
 mongodb.patzilla.uri = mongodb://localhost:27017/patzilla_development
@@ -239,17 +261,18 @@ cache.static.expire = 2592000
 
 
 ###
-# wsgi server configuration
+# HTTP server configuration, used by `patzilla serve`
 ###
 
 [server:main]
-use = egg:waitress#main
 host = 0.0.0.0
 port = 6543
+# Number of worker threads for processing requests. Default: 40.
+#threads = 40
 
 ###
 # logging configuration
-# http://docs.pylonsproject.org/projects/pyramid/en/latest/narr/logging.html
+# https://docs.python.org/3/library/logging.config.html#configuration-file-format
 ###
 
 [loggers]
@@ -293,27 +316,3 @@ formatter = generic
 [formatter_generic]
 format = %(asctime)s %(levelname)-8.8s [%(name)-40s][%(threadName)s] %(message)s
 
-
-# ---------------------------
-#   Paste translogger
-#   for having an accesslog
-# ---------------------------
-# http://pyramid.readthedocs.org/en/latest/narr/logging.html#request-logging-with-paste-s-translogger
-[filter:translogger]
-use = egg:Paste#translogger
-setup_console_handler = False
-
-[logger_wsgi]
-level = INFO
-handlers = accesslog
-qualname = wsgi
-propagate = 0
-
-#[handler_accesslog]
-#class = FileHandler
-#args = ('/var/log/patzilla/access.log','a')
-#level = INFO
-#formatter = accesslog
-
-[formatter_accesslog]
-format = %(message)s

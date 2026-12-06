@@ -5,7 +5,7 @@ $(eval venvpath     := .venv)
 $(eval pip          := $(venvpath)/bin/pip)
 $(eval twine        := $(venvpath)/bin/twine)
 $(eval python       := $(venvpath)/bin/python)
-$(eval pserve       := $(venvpath)/bin/pserve)
+$(eval patzilla     := $(venvpath)/bin/patzilla)
 $(eval pytest       := $(venvpath)/bin/pytest)
 $(eval bumpversion  := $(venvpath)/bin/bumpversion)
 $(eval fab          := $(venvpath)/bin/fab)
@@ -21,7 +21,7 @@ jswatch:
 	NODE_OPTIONS=--openssl-legacy-provider npx yarn watch
 
 pywatch:
-	HUPPER_DEFAULT_MONITOR=hupper.watchdog.WatchdogFileMonitor $(pserve) --reload patzilla/config/development-local.ini
+	$(patzilla) serve patzilla/config/development-local.ini --reload
 
 
 js:
@@ -108,7 +108,7 @@ test:
 	@$(pytest) $(options)
 
 test-coverage:
-	@$(MAKE) test options="$(options) --cov --no-cov-on-fail --cov-report=term-missing --cov-report=xml"
+	@$(MAKE) test options="$(options) --cov --cov-report=term-missing --cov-report=xml"
 
 test-parallel:
 	@$(pytest) $(options) --numprocesses=auto
@@ -116,6 +116,15 @@ test-parallel:
 test-ui:
 	yarn playwright install --with-deps chromium
 	NODE_OPTIONS=--openssl-legacy-provider yarn test:browser
+
+test-nginx:
+	cd nginx-auth; luarocks make
+	cd nginx-auth; luatest --verbose --no-capture
+
+test-nginx-coverage:
+	cd nginx-auth; luarocks make
+	cd nginx-auth; luatest --verbose --no-capture --cov=lua
+	cd nginx-auth; lcov -l lcov.info
 
 format:
 	@$(pyproject-fmt) --keep-full-version pyproject.toml

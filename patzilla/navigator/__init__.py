@@ -1,14 +1,5 @@
 # -*- coding: utf-8 -*-
-# (c) 2013-2018 Andreas Motl <andreas.motl@ip-tools.org>
-def includeme(config):
-
-    # Register application components: URL generator, renderer globals
-    config.include("patzilla.navigator.opaquelinks")
-    config.include("patzilla.navigator.subscribers")
-    config.include("patzilla.navigator.views", route_prefix='/navigator')
-
-    # Views and routes
-    #config.add_static_view('static', 'static')
-    config.add_static_view('static', 'static', cache_max_age=0)
-    #config.add_static_view('static', 'static', cache_max_age=3600)
-    config.add_route('home', '/')
+# (c) 2013-2026 Andreas Motl <andreas.motl@ip-tools.org>
+"""
+PatZilla's navigator application. Routes are registered by `patzilla.web.app`.
+"""

@@ -8,7 +8,7 @@ from zipfile import ZipFile
 import pytest
 from munch import munchify
 from openpyxl import load_workbook
-from pyramid.httpexceptions import HTTPNotFound
+from starlette.exceptions import HTTPException
 
 from patzilla.navigator import export
 from patzilla.navigator.export import Dossier, DossierXlsx
@@ -108,7 +108,7 @@ def test_xlsx_contains_queries_and_comments(dossier_data, tmp_path, monkeypatch)
 
 def test_zip_reports_delivered_and_missing_media(dossier_data, monkeypatch):
     biblio = Mock(return_value=b"<biblio/>")
-    register = Mock(side_effect=HTTPNotFound())
+    register = Mock(side_effect=HTTPException(404))
     monkeypatch.setattr(export, "get_ops_biblio_data", biblio)
     monkeypatch.setattr(export, "ops_register", register)
 
@@ -119,9 +119,9 @@ def test_zip_reports_delivered_and_missing_media(dossier_data, monkeypatch):
             "claims": False, "register": True, "family": False,
         },
     })
-    request = SimpleNamespace(errors=["stale error"])
+    client = Mock()
 
-    payload = Dossier(dossier_data).to_zip(request=request, options=options)
+    payload = Dossier(dossier_data).to_zip(client=client, options=options)
 
     with ZipFile(BytesIO(payload)) as archive:
         assert archive.read("media/xml/EP0007054A1.biblio.xml") == b"<biblio/>"
@@ -132,9 +132,8 @@ def test_zip_reports_delivered_and_missing_media(dossier_data, monkeypatch):
         assert "biblio" in report
         assert "register" in report
 
-    assert request.errors == []
-    biblio.assert_called_once_with("publication", "EP0007054A1", xml=True)
-    register.assert_called_once_with("publication", "EP0007054A1", xml=True)
+    biblio.assert_called_once_with(client, "publication", "EP0007054A1", xml=True)
+    register.assert_called_once_with(client, "publication", "EP0007054A1", xml=True)
 
 
 @pytest.mark.parametrize("conversion_fails", [False, True])
@@ -172,11 +171,8 @@ def test_zip_handles_pdf_conversion(dossier_data, monkeypatch, conversion_fails)
 
 
 def test_odt_contains_document_details(dossier_data, monkeypatch):
-    from types import SimpleNamespace
-    from unittest.mock import Mock
     from xml.etree import ElementTree
 
-    from pyramid.httpexceptions import HTTPNotFound
     from patzilla.navigator import export
 
     biblio = """\
@@ -191,13 +187,14 @@ def test_odt_contains_document_details(dossier_data, monkeypatch):
 """
     get_biblio = Mock(return_value=biblio)
     get_family = Mock(return_value=SimpleNamespace(items=[]))
-    get_image = Mock(side_effect=HTTPNotFound())
+    get_image = Mock(side_effect=HTTPException(404))
+    client = Mock()
 
     monkeypatch.setattr(export, "get_ops_biblio_data", get_biblio)
     monkeypatch.setattr(export, "ops_family_members", get_family)
     monkeypatch.setattr(export, "get_ops_image", get_image)
 
-    payload = export.DossierText(dossier_data).create()
+    payload = export.DossierText(dossier_data, client=client).create()
 
     with ZipFile(BytesIO(payload)) as archive:
         assert archive.read("mimetype") == b"application/vnd.oasis.opendocument.text"
@@ -209,8 +206,8 @@ def test_odt_contains_document_details(dossier_data, monkeypatch):
         assert "Relevant document" in text
         assert "Test abstract" in text
 
-    get_biblio.assert_called_once_with("publication", "EP0007054A1", xml=True)
-    get_family.assert_called_once_with("EP0007054A1")
+    get_biblio.assert_called_once_with(client, "publication", "EP0007054A1", xml=True)
+    get_family.assert_called_once_with(client, "EP0007054A1")
     assert get_image.call_count == 3  # Both image alternatives returned 404.
 
 
@@ -236,17 +233,18 @@ def test_odt_orders_documents_by_rating(dossier_data, monkeypatch):
     ]
 
     get_biblio = Mock(return_value=biblio)
+    client = Mock()
     monkeypatch.setattr(export, "get_ops_biblio_data", get_biblio)
     monkeypatch.setattr(
         export, "ops_family_members", Mock(return_value=SimpleNamespace(items=[]))
     )
-    monkeypatch.setattr(export, "get_ops_image", Mock(side_effect=HTTPNotFound()))
+    monkeypatch.setattr(export, "get_ops_image", Mock(side_effect=HTTPException(404)))
 
-    export.DossierText(dossier_data).create()
+    export.DossierText(dossier_data, client=client).create()
 
     # Highest ratings come first. Equal ratings and missing or invalid
     # ratings keep their original order.
-    assert [call.args[1] for call in get_biblio.call_args_list] == [
+    assert [call.args[2] for call in get_biblio.call_args_list] == [
         "EP1000002A1",
         "EP1000004A1",
         "EP1000003A1",
@@ -258,11 +256,11 @@ def test_odt_orders_documents_by_rating(dossier_data, monkeypatch):
     ]
 
 
-@pytest.mark.parametrize("error_kind", ["json404", "http404", "json503"])
+@pytest.mark.parametrize("error_kind", ["http404", "service404", "service503"])
 def test_odt_family_lookup_errors(dossier_data, monkeypatch, error_kind):
     from xml.etree import ElementTree
 
-    from cornice.renderer import JSONError
+    from patzilla.access.generic.exceptions import ServiceError
 
     first_number = "EP0007054A1"
     second_number = "EP0666666A2"
@@ -283,37 +281,37 @@ def test_odt_family_lookup_errors(dossier_data, monkeypatch, error_kind):
   </exchange-document>
 </exchange-documents>
 """
-    request = SimpleNamespace(errors=["preexisting error"])
-    monkeypatch.setattr(export, "get_current_request", lambda: request)
+    client = Mock()
     monkeypatch.setattr(export, "get_ops_biblio_data", Mock(return_value=biblio))
 
     if error_kind == "http404":
-        error = HTTPNotFound()
+        error = HTTPException(404)
     else:
-        error = JSONError(serializer=json.dumps, serializer_kw={}, errors=[])
-        error.status = 404 if error_kind == "json404" else 503
+        status_code = 404 if error_kind == "service404" else 503
+        error = ServiceError(
+            "ops-family", "test", "family lookup failed", status_code=status_code
+        )
 
-    def get_family(number):
+    def get_family(ops_client, number):
+        assert ops_client is client
         if number == first_number:
             return SimpleNamespace(items=[])
         assert number == second_number
-        request.errors.append("family lookup error")
         raise error
 
     family_lookup = Mock(side_effect=get_family)
-    image_lookup = Mock(side_effect=HTTPNotFound())
+    image_lookup = Mock(side_effect=HTTPException(404))
     monkeypatch.setattr(export, "ops_family_members", family_lookup)
     monkeypatch.setattr(export, "get_ops_image", image_lookup)
 
-    if error_kind == "json503":
-        with pytest.raises(JSONError) as exc_info:
-            export.DossierText(dossier_data).create()
+    if error_kind == "service503":
+        with pytest.raises(ServiceError) as exc_info:
+            export.DossierText(dossier_data, client=client).create()
 
         assert exc_info.value is error
-        assert request.errors == ["preexisting error", "family lookup error"]
         return
 
-    payload = export.DossierText(dossier_data).create()
+    payload = export.DossierText(dossier_data, client=client).create()
 
     with ZipFile(BytesIO(payload)) as archive:
         assert archive.read("mimetype") == b"application/vnd.oasis.opendocument.text"
@@ -326,8 +324,7 @@ def test_odt_family_lookup_errors(dossier_data, monkeypatch, error_kind):
     assert text.count("Test applicant") == 2
     assert text.count("Test abstract") == 2
     assert family_lookup.call_count == 2
-    assert image_lookup.call_count == 6  # Both image alternatives for each card.
-    assert request.errors == ["preexisting error"]
+    assert image_lookup.call_count == 6  # All image alternatives for each card.
 
 
 def test_odt_embeds_full_document_drawing_fallback(dossier_data, monkeypatch):
@@ -349,19 +346,20 @@ def test_odt_embeds_full_document_drawing_fallback(dossier_data, monkeypatch):
     image_bytes = image_buffer.getvalue()
 
     get_image = Mock(side_effect=[
-        HTTPNotFound(),
-        HTTPNotFound(),
+        HTTPException(404),
+        HTTPException(404),
         image_bytes,
     ])
+    client = Mock()
     monkeypatch.setattr(export, "get_ops_biblio_data", Mock(return_value=biblio))
     monkeypatch.setattr(
         export, "ops_family_members", Mock(return_value=SimpleNamespace(items=[]))
     )
     monkeypatch.setattr(export, "get_ops_image", get_image)
 
-    payload = export.DossierText(dossier_data).create()
+    payload = export.DossierText(dossier_data, client=client).create()
 
-    assert [entry.args[1:] for entry in get_image.call_args_list] == [
+    assert [entry.args[2:] for entry in get_image.call_args_list] == [
         (1, "FirstPageClipping", "png"),
         (1, "Drawing", None),
         (1, "FullDocumentDrawing", None),
@@ -417,14 +415,14 @@ def test_odt_document_ids(dossier_data, monkeypatch):
   </exchange-document>
 </exchange-documents>
 """
-    monkeypatch.setattr(export, "get_current_request", lambda: SimpleNamespace(errors=[]))
+    client = Mock()
     monkeypatch.setattr(export, "get_ops_biblio_data", Mock(return_value=biblio))
     monkeypatch.setattr(
         export, "ops_family_members", Mock(return_value=SimpleNamespace(items=[]))
     )
-    monkeypatch.setattr(export, "get_ops_image", Mock(side_effect=HTTPNotFound()))
+    monkeypatch.setattr(export, "get_ops_image", Mock(side_effect=HTTPException(404)))
 
-    payload = export.DossierText(dossier_data).create()
+    payload = export.DossierText(dossier_data, client=client).create()
 
     with ZipFile(BytesIO(payload)) as archive:
         content = ElementTree.fromstring(archive.read("content.xml"))
@@ -470,16 +468,14 @@ def test_odt_contains_inventors(dossier_data, monkeypatch):
   </exchange-document>
 </exchange-documents>
 """
-    monkeypatch.setattr(
-        export, "get_current_request", lambda: SimpleNamespace(errors=[])
-    )
+    client = Mock()
     monkeypatch.setattr(export, "get_ops_biblio_data", Mock(return_value=biblio))
     monkeypatch.setattr(
         export, "ops_family_members", Mock(return_value=SimpleNamespace(items=[]))
     )
-    monkeypatch.setattr(export, "get_ops_image", Mock(side_effect=HTTPNotFound()))
+    monkeypatch.setattr(export, "get_ops_image", Mock(side_effect=HTTPException(404)))
 
-    payload = export.DossierText(dossier_data).create()
+    payload = export.DossierText(dossier_data, client=client).create()
 
     with ZipFile(BytesIO(payload)) as archive:
         content = ElementTree.fromstring(archive.read("content.xml"))
@@ -538,16 +534,14 @@ def test_odt_classifications(dossier_data, monkeypatch, scheme):
     </exchange-documents>
     """
 
-    monkeypatch.setattr(
-        export, "get_current_request", lambda: SimpleNamespace(errors=[])
-    )
+    client = Mock()
     monkeypatch.setattr(export, "get_ops_biblio_data", Mock(return_value=biblio))
     monkeypatch.setattr(
         export, "ops_family_members", Mock(return_value=SimpleNamespace(items=[]))
     )
-    monkeypatch.setattr(export, "get_ops_image", Mock(side_effect=HTTPNotFound()))
+    monkeypatch.setattr(export, "get_ops_image", Mock(side_effect=HTTPException(404)))
 
-    payload = export.DossierText(dossier_data).create()
+    payload = export.DossierText(dossier_data, client=client).create()
 
     with ZipFile(BytesIO(payload)) as archive:
         content = ElementTree.fromstring(archive.read("content.xml"))
@@ -581,11 +575,12 @@ def test_zip_odt_report(dossier_data, monkeypatch, odt_selected):
 </exchange-documents>
 """
     get_biblio = Mock(return_value=biblio)
+    client = Mock()
     monkeypatch.setattr(export, "get_ops_biblio_data", get_biblio)
     monkeypatch.setattr(
         export, "ops_family_members", Mock(return_value=SimpleNamespace(items=[]))
     )
-    monkeypatch.setattr(export, "get_ops_image", Mock(side_effect=HTTPNotFound()))
+    monkeypatch.setattr(export, "get_ops_image", Mock(side_effect=HTTPException(404)))
 
     report = {"xlsx": False, "pdf": False, "csv": True, "json": False}
     if odt_selected is not None:
@@ -599,7 +594,7 @@ def test_zip_odt_report(dossier_data, monkeypatch, odt_selected):
         },
     })
 
-    payload = Dossier(dossier_data).to_zip(options=options)
+    payload = Dossier(dossier_data).to_zip(client=client, options=options)
 
     with ZipFile(BytesIO(payload)) as archive:
         assert b"EP0007054A1" in archive.read("report/csv/02-documents.csv")
@@ -613,7 +608,7 @@ def test_zip_odt_report(dossier_data, monkeypatch, odt_selected):
                 assert "Test project" in text
                 assert "A test invention" in text
                 assert "Relevant document" in text
-            get_biblio.assert_called_once_with("publication", "EP0007054A1", xml=True)
+            get_biblio.assert_called_once_with(client, "publication", "EP0007054A1", xml=True)
         else:
             assert odt_name not in archive.namelist()
             get_biblio.assert_not_called()
@@ -624,7 +619,6 @@ def test_odt_ep_a4_nested_family_errors(dossier_data, monkeypatch, status):
     from uuid import uuid4
     from xml.etree import ElementTree
 
-    from cornice.renderer import JSONError
     from patzilla.access.epo.ops import api as ops
 
     # Use a unique synthetic number to avoid a cached image inquiry.
@@ -641,48 +635,38 @@ def test_odt_ep_a4_nested_family_errors(dossier_data, monkeypatch, status):
   </exchange-document>
 </exchange-documents>
 """
-    request = SimpleNamespace(errors=["preexisting error"])
-    monkeypatch.setattr(export, "get_current_request", lambda: request)
-    monkeypatch.setattr(
-        export, "get_ops_biblio_data", Mock(return_value=biblio)
-    )
-
-    def json_error(status_code):
-        error = JSONError(serializer=json.dumps, serializer_kw={}, errors=[])
-        error.status = status_code
-        return error
+    client = Mock()
+    get_biblio = Mock(return_value=biblio)
+    monkeypatch.setattr(export, "get_ops_biblio_data", get_biblio)
 
     # The report's direct family lookup has no family data.
-    def report_family_lookup(document_number):
-        request.errors.append("report family error")
-        raise json_error(404)
+    def report_family_lookup(ops_client, document_number):
+        assert ops_client is client
+        assert document_number == number
+        raise HTTPException(404)
 
     report_family = Mock(side_effect=report_family_lookup)
     monkeypatch.setattr(export, "ops_family_members", report_family)
 
     # The image lookup performs a separate family lookup for EP A4.
-    nested_error = json_error(status)
+    nested_error = HTTPException(status)
 
-    def image_family_lookup(document_number):
-        request.errors.append("image family error")
+    def image_family_lookup(ops_client, document_number):
+        assert ops_client is client
+        assert document_number == number_without_kind
         raise nested_error
 
     image_family = Mock(side_effect=image_family_lookup)
     monkeypatch.setattr(ops, "ops_family_members", image_family)
 
-    # No network access is expected after the family lookup fails.
-    get_client = Mock(side_effect=AssertionError("Unexpected OPS request"))
-    monkeypatch.setattr(ops, "get_ops_client", get_client)
-
     if status == 503:
-        with pytest.raises(JSONError) as exc_info:
-            export.DossierText(dossier_data).create()
+        with pytest.raises(HTTPException) as exc_info:
+            export.DossierText(dossier_data, client=client).create()
 
         assert exc_info.value is nested_error
-        assert request.errors == ["preexisting error", "image family error"]
         assert image_family.call_count == 1
     else:
-        payload = export.DossierText(dossier_data).create()
+        payload = export.DossierText(dossier_data, client=client).create()
 
         with ZipFile(BytesIO(payload)) as archive:
             assert archive.read("mimetype") == (
@@ -693,11 +677,10 @@ def test_odt_ep_a4_nested_family_errors(dossier_data, monkeypatch, status):
 
         assert number in text
         assert "A test invention" in text
-        assert request.errors == ["preexisting error"]
         assert image_family.call_count == 3
 
-    report_family.assert_called_once_with(number)
-    assert [call.args[0] for call in image_family.call_args_list] == [
+    get_biblio.assert_called_once_with(client, "publication", number, xml=True)
+    report_family.assert_called_once_with(client, number)
+    assert [call.args[1] for call in image_family.call_args_list] == [
         number_without_kind
     ] * image_family.call_count
-    get_client.assert_not_called()

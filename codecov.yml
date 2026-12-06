@@ -3,7 +3,7 @@ coverage:
 
     project:
       default:
-        target: 40%
+        target: 70%
 
     patch:
       default:

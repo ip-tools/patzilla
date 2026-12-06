@@ -1,51 +1,57 @@
-Anonymous access denied
------------------------
-curl -i localhost:6544/auth::
+Authentication flow
+===================
 
-    HTTP/1.1 401 Unauthorized
-    Server: ngx_openresty/1.2.7.6
-    Date: Fri, 11 Jul 2014 21:45:11 GMT
-    Content-Type: text/plain
-    Transfer-Encoding: chunked
-    Connection: keep-alive
-    www-authenticate: Basic realm=""
-
-    401 Access Denied
+``nginx-auth`` is an access gate in front of the application. It does not
+check credentials, issue authentication cookies, or manage sessions. The
+application owns all of that, so password sign-in, HTTP Basic authentication,
+and magic links share the same revocable server-side session.
 
 
-Authentication successful
--------------------------
-curl -i --basic --user 123:456 localhost:6544/auth::
+Signing in
+----------
+All sign-in requests are handled by the application:
 
-    HTTP/1.1 200 OK
-    Server: ngx_openresty/1.2.7.6
-    Date: Fri, 11 Jul 2014 23:01:20 GMT
-    Content-Type: text/html
-    Transfer-Encoding: chunked
-    Connection: keep-alive
-    Set-Cookie: Auth=1405123280:NTBlZGRjODkwYjFhMTEwMDJiNjBiNTJjZTdjZWMxYzdmYzg4YzljZQ==; Path=/; Domain=; Expires=Sat, 12-Jul-14 00:01:20 GMT; ; Max-Age=3600; HttpOnly
+- The login form posts to ``/auth`` (``[auth] basic_auth_enabled = false``).
+- With ``basic_auth_enabled = true``, ``/auth`` returns an HTTP Basic challenge
+  instead. Credentials are verified by the application, not by Lua.
+- Magic links are requested and verified through the application as well.
 
-    <html><head><script>location.reload()</script></head></html>
-
-
-Authentication failed
----------------------
-curl -i --basic --user abc:def localhost:6544/auth::
-
-    HTTP/1.1 401 Unauthorized
-    Server: ngx_openresty/1.2.7.6
-    Date: Fri, 11 Jul 2014 23:03:02 GMT
-    Content-Type: text/plain
-    Transfer-Encoding: chunked
-    Connection: keep-alive
-    www-authenticate: Basic realm=""
-
-    401 Access Denied
+On success, the application creates a ``UserSession`` and responds with a
+``patzilla_session`` cookie. The cookie is HttpOnly, uses ``Path=/``, the
+configured ``SameSite`` policy, and ``Secure`` when the application sees HTTPS
+or when ``[auth] session_cookie_secure`` is enabled. Its name, lifetime, and
+renewal threshold are configured in the application's ``[auth]`` section. The
+``session_cookie_name`` setting in ``nginx-auth/lua/config.lua`` must match it.
 
 
-Authenticated access successful
--------------------------------
-curl -i --cookie 'Auth=1405124337:YTNjODQ0MmUwMmI1OWFmMzBjNjY2ODFkZDdkOWQyYWVlNWRjNTU3Nw==' localhost:6544/abc::
+Authenticated requests
+----------------------
+On every protected request, ``access.lua`` applies the path, host, and admin
+rules. It then calls ``isis.verify_session_cookie()``, which asks the
+application's ``/api/identity/session`` endpoint to validate the browser's
+``patzilla_session`` cookie exactly once.
 
-    HTTP/1.1 200 OK
-    ...
+The application validates the session against MongoDB, performs sliding
+renewal when necessary, and returns the public user profile. ``nginx-auth``
+forwards a renewed or cleared ``Set-Cookie`` header to the browser and passes
+only ``X-User-Id`` to the upstream application.
+
+The application trusts ``X-User-Id`` only when the transport peer is listed in
+``[auth] trusted_proxies``. It then loads the user by id and does not validate
+the session cookie a second time. Configure this with the address nginx uses to
+reach the application, usually ``127.0.0.1``. In container deployments, use the
+container-network address or a shared-secret setup, and make sure every proxy
+location overwrites ``X-User-Id``.
+
+
+Signing out
+-----------
+``/logout`` is handled by the application, which revokes the server-side
+session and expires the ``patzilla_session`` cookie.
+
+
+Configuration
+-------------
+``nginx-auth/lua/config.lua`` only contains the session cookie name and the
+anonymous host list. Authentication mode, session lifetime, renewal policy,
+and proxy trust are configured in the application's ``[auth]`` section.

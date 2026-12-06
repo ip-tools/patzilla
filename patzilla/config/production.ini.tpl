@@ -104,14 +104,59 @@ api_password = {depatech_api_password}
 
 
 # ========================
+# Authentication settings
+# ========================
+
+[auth]
+
+# Passwordless email magic-link authentication
+# Disabled until `public_base_url` below is configured, sign-in links cannot be sent otherwise.
+# Single-use links, valid for 15 minutes
+magic_link_enabled                   = false
+magic_link_allow_signup              = true
+magic_link_ttl_seconds               = 900
+# Rate limits, counted per window of 15 minutes
+magic_link_rate_limit_count          = 5
+magic_link_rate_limit_window_seconds = 900
+magic_link_default_tags              = self-registered
+magic_link_default_modules           =
+
+# Server-side session & cookie settings
+# Session lifetime: 14 days, renewed when less than 7 days remain
+session_ttl_seconds                  = 1209600
+session_renewal_threshold_seconds    = 604800
+session_cookie_name                  = patzilla_session
+session_cookie_secure                = true
+session_cookie_samesite              = Lax
+
+# Respond to unauthenticated page requests with an HTTP Basic challenge
+# instead of the login form.
+basic_auth_enabled                   = false
+
+# Public base URL for links sent via email, required for magic-link authentication (e.g. https://patzilla.example.org)
+public_base_url                      =
+
+# Reverse proxies whose X-User-Id and X-Forwarded-For headers are trusted, comma separated
+# IP addresses, e.g. the address of nginx-auth (see nginx-auth/etc/nginx.conf). When the
+# application is reached through the bundled local nginx-auth, this is 127.0.0.1.
+trusted_proxies                      = 127.0.0.1
+
+# Never log magic links in production
+log_magic_link_in_dev                = false
+
+
+
+# ========================
 # Email/SMTP configuration
 # ========================
 
 [smtp]
 # smtp host information
+# Port: smtp submission port, default: 25
+# TLS: use TLS, default: true
 hostname = {smtp_hostname}
-port     = 587              ; smtp submission port, default: 25
-tls      = true             ; use TLS, default: true
+port     = 587
+tls      = true
 username = {smtp_username}
 password = {smtp_password}
 
@@ -172,24 +217,31 @@ signature =
 
 
 ###
-# Pyramid application configuration
-# http://docs.pylonsproject.org/projects/pyramid/en/latest/narr/environment.html
+# Reverse proxy configuration
 ###
 
-[filter:prefix-middleware]
-use = egg:PasteDeploy#prefix
+# Evaluate `X-Forwarded-Proto` and `X-Forwarded-For` headers set by a reverse proxy.
+# Only enable this when the application is exclusively reachable through the reverse proxy.
+[proxy]
+trusted_hosts = *
+
+# Serve the application below a path prefix, e.g. `/patzilla`.
+#root_path = /patzilla
+
+
+
+###
+# Web application configuration
+###
 
 [app:main]
-use = egg:patzilla#web
-filter-with = prefix-middleware
 
-pyramid.reload_templates = false
-pyramid.debug_authorization = false
-pyramid.debug_notfound = false
-pyramid.debug_routematch = false
-pyramid.default_locale_name = en
-pyramid.includes =
+# Whether to reload Mako templates when they change.
+reload_templates = false
 
+# Whether to publish the OpenAPI schema and documentation at `/api/openapi.json` and `/api/docs`.
+# Beware: Some endpoints are only protected by the reverse proxy.
+api.docs = false
 
 # Database configuration
 mongodb.patzilla.uri = mongodb://localhost:27017/patzilla
@@ -229,17 +281,18 @@ cache.static.expire = 2592000
 
 
 ###
-# wsgi server configuration
+# HTTP server configuration, used by `patzilla serve`
 ###
 
 [server:main]
-use = egg:waitress#main
 host = 0.0.0.0
 port = 6543
+# Number of worker threads for processing requests. Default: 40.
+#threads = 40
 
 ###
 # logging configuration
-# http://docs.pylonsproject.org/projects/pyramid/en/latest/narr/logging.html
+# https://docs.python.org/3/library/logging.config.html#configuration-file-format
 ###
 
 [loggers]
