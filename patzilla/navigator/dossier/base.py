@@ -188,6 +188,7 @@ class Dossier:
                                   u'pdf': False,
                                   u'xlsx': False}},
         """
+        from patzilla.navigator.dossier.pdf import DossierPdf
         from patzilla.navigator.dossier.xlsx import ExcelDossier
 
         # TODO: Text representations for biblio, register, family
@@ -245,6 +246,7 @@ class Dossier:
             if options.report.pdf:
                 try:
                     zipfile.writestr('report/@dossier.pdf', ExcelDossier(self.data).to_pdf(payload=workbook_payload))
+                    zipfile.writestr('report/@dossier.pdf', DossierPdf(self.data).create())
                 except Exception as ex:
                     failed_reports.append('pdf')
                     log.error('Rendering dossier to PDF failed. ' \

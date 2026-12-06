@@ -11,8 +11,9 @@ from munch import munchify
 from bson.json_util import LEGACY_JSON_OPTIONS
 from patzilla.access.generic.exceptions import ServiceError
 from patzilla.navigator.dossier.base import Dossier
-from patzilla.navigator.dossier.xlsx import ExcelDossier
 from patzilla.navigator.dossier.odt import OpenDocumentDossier
+from patzilla.navigator.dossier.pdf import DossierPdf
+from patzilla.navigator.dossier.xlsx import ExcelDossier
 from patzilla.navigator.services import handle_generic_exception
 from patzilla.util.config import asbool, read_list
 from patzilla.util.cql.util import pair_to_cql
@@ -317,9 +318,8 @@ def export_util_handler(kind: str, format: str, params: Params, state: State, us
                 payload = ExcelDossier(data).create()
 
             elif output_format == 'pdf':
-                # Generate Office Open XML Workbook and convert to PDF
-                dossier = ExcelDossier(data)
-                payload = dossier.to_pdf()
+                # Generate PDF report
+                payload = DossierPdf(data).create()
 
             elif output_format == 'csv':
                 # TODO: Add comments inline into numberlist

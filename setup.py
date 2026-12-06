@@ -98,10 +98,9 @@ requires = [
 
     # Data conversion
     'Pillow>=6,<14',
-    # 'unoconv<1',
 
-    # Does not work from within virtualenv?
-    # 'unoconv==0.8.2',          # 0.9.0
+    # PDF report generation
+    'reportlab>=4,<5',
 
 
     # ----------------------------------------------
@@ -116,7 +115,6 @@ requires = [
     # ----------------------------------------------
     'docopt-ng<1',
     'click>=7,<9',
-    'envoy<0.1',
     'where<2',
     'tqdm<5',
 
@@ -135,6 +133,7 @@ test_requires = [
     'pytest-forked>=1,<2',
     'testcontainers==4.15.0',  # The MongoDB extra requires PyMongo 4.
     'types-lxml',
+    'pypdf>=4,<7',
 ]
 
 setup(name='patzilla',
