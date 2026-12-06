@@ -55,8 +55,8 @@ class Dossier:
     def __init__(self, data):
         for query in data.get('queries', []):
             if isinstance(query, dict):
-                datasource = query.get('datasource')
-                query['datasource'] = str(datasource).strip() if datasource else 'unknown datasource'
+                datasource = str(query.get('datasource') or '').strip()
+                query['datasource'] = datasource or 'unknown datasource'
         self.data = munchify(data)
         self.prepare_dataframes()
         self.make_metadata()

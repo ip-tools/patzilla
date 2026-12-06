@@ -29,6 +29,15 @@ def test_metadata_and_csv(dossier_data):
     assert rows[0]["document"] == "EP0007054A1"
 
 
+def test_blank_query_datasource_is_normalized(dossier_data):
+    dossier_data["queries"][0]["datasource"] = "   "
+
+    dossier = Dossier(dossier_data)
+
+    assert dossier.metadata["datasource_list"] == "unknown datasource"
+    assert list(dossier.df_queries["datasource"]) == ["unknown datasource"]
+
+
 def test_zip_contains_selected_reports(dossier_data):
     dossier = Dossier(dossier_data)
     options = munchify({
