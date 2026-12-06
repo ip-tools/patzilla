@@ -90,11 +90,6 @@ PYRAMID_ROUTES = [
 MINIMAL_CONFIGURATION = """
 [app:main]
 mongodb.patzilla.uri = mongodb://localhost:27017/patzilla_testing
-cache.regions = search, static
-cache.search.type = memory
-cache.search.expire = 7200
-cache.static.type = memory
-cache.static.expire = 2592000
 
 [server:main]
 host = 127.0.0.1
