@@ -34,8 +34,8 @@ def status_upstream_depatech_handler(client: DepaTechClient):
 
 
 # TODO: implement as JSON POST
-@router.api_route("/api/depatech/published-data/search", methods=["GET", "POST"],
-                  name="depatech-published-data-search", summary="MTC depa.tech search interface")
+@router.get("/api/depatech/published-data/search", name="depatech-published-data-search", summary="MTC depa.tech search interface")
+@router.post("/api/depatech/published-data/search", name="depatech-published-data-search", summary="MTC depa.tech search interface")
 def depatech_published_data_search_handler(response: Response, client: DepaTechClient, params: Params):
     """Search for published-data at MTC depa.tech"""
 
@@ -119,10 +119,10 @@ def depatech_published_data_search_handler(response: Response, client: DepaTechC
         raise ServiceError('depatech-search', 'search', message)
 
 
-@router.api_route("/api/depatech/published-data/crawl", methods=["GET", "POST"],
-                  name="depatech-published-data-crawl", summary="MTC depa.tech crawler interface")
-@router.api_route("/api/depatech/published-data/crawl/{constituents:path}", methods=["GET", "POST"],
-                  name="depatech-published-data-crawl")
+@router.get("/api/depatech/published-data/crawl/{constituents:path}", name="depatech-published-data-crawl")
+@router.post("/api/depatech/published-data/crawl/{constituents:path}", name="depatech-published-data-crawl")
+@router.get("/api/depatech/published-data/crawl", name="depatech-published-data-crawl", summary="MTC depa.tech crawler interface")
+@router.post("/api/depatech/published-data/crawl", name="depatech-published-data-crawl", summary="MTC depa.tech crawler interface")
 def depatech_published_data_crawl_handler(client: DepaTechClient, params: Params, constituents: str = 'full-cycle'):
     """Crawl published-data at MTC depa.tech"""
 

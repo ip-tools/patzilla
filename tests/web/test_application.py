@@ -116,9 +116,13 @@ def test_routes_match_pyramid(web_app):
     routes = []
     for route in flatten(web_app.router.routes):
         name = getattr(route, "name", None)
-        if name in ("portfolio-demo", "openapi", "swagger_ui_html") or (routes and routes[-1][0] == name):
+        if name in ("portfolio-demo", "openapi", "swagger_ui_html"):
             continue
         methods = sorted(route.methods) if route.path.startswith("/api/") else []
+        if routes and routes[-1][0] == name:
+            previous_methods = routes[-1][1]
+            routes[-1] = (name, sorted(set(previous_methods) | set(methods)))
+            continue
         routes.append((name, methods))
     pages = [route for route in routes if not route[1]]
     assert pages == [route for route in PYRAMID_ROUTES if not route[1]]

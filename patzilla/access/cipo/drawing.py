@@ -53,13 +53,13 @@ def get_first_drawing_url(patent):
 
     # 1. fetch and parse document index page
     document_index_html = fetch_document_index(patent)
-    soup = BeautifulSoup(document_index_html)
-    anchors = soup.findAll('a')
+    soup = BeautifulSoup(document_index_html, "lxml")
+    anchors = soup.find_all('a')
 
     images_index_url = None
     for anchor in anchors:
         if "Drawings" in str(anchor):
-            images_index_url = cipo_baseurl + anchor['href']
+            images_index_url = cipo_baseurl + str(anchor['href'])
             break
 
     if not images_index_url:
@@ -67,7 +67,7 @@ def get_first_drawing_url(patent):
 
     # 2. fetch and parse images index page
     images_index_html = fetch_images_index(images_index_url)
-    soup = BeautifulSoup(images_index_html)
+    soup = BeautifulSoup(images_index_html, "lxml")
     # <img src="/opic-cipo/cpd/page/141597_20130713_drawings_page1_scale25_rotate0.gif?page=3&amp;section=drawings&amp;scale=25&amp;rotation=0&amp;type=" alt="Canadian Patent Document 141597. Drawings page. Image 1 of 3" />
     first_drawing_element = soup.find('img', src=re.compile(r'/opic-cipo/cpd/page'))
     if first_drawing_element:

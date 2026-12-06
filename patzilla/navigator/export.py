@@ -101,7 +101,7 @@ class Dossier:
             # Wrap entries into DataFrame
             entries = self.data.collections[collection_name]
             df = pandas.DataFrame(entries, columns=['number', 'score', 'dismiss', 'seen', 'timestamp', 'url'])  # ty: ignore[invalid-argument-type,unused-ignore-comment,unused-ignore-comment]
-            df.rename(columns={'number': 'document'}, inplace=True)
+            df = df.rename(columns={'number': 'document'})
 
             # Aggregate all DateFrame items
             # FIXME: `lst` is never used?
@@ -109,8 +109,8 @@ class Dossier:
         self.df_documents = pandas.concat(lst)
 
         # Amend "NaN" boolean values to "False"
-        self.df_documents['seen'].fillna(value=False, inplace=True)
-        self.df_documents['dismiss'].fillna(value=False, inplace=True)
+        self.df_documents['seen'] = self.df_documents['seen'].fillna(value=False)
+        self.df_documents['dismiss'] = self.df_documents['dismiss'].fillna(value=False)
 
         # Cast to boolean type
         self.df_documents['seen']      = self.df_documents['seen'].astype('bool')
@@ -120,12 +120,12 @@ class Dossier:
         # Queries
         queries = list(map(self.query_criteria_smoother, self.data.get('queries', [])))
         self.df_queries = pandas.DataFrame(queries, columns=['criteria', 'query_expression', 'result_count', 'datasource', 'created'])  # ty: ignore[invalid-argument-type,unused-ignore-comment,unused-ignore-comment]
-        self.df_queries.rename(columns={'query_expression': 'expression', 'result_count': 'hits', 'created': 'timestamp'}, inplace=True)
+        self.df_queries = self.df_queries.rename(columns={'query_expression': 'expression', 'result_count': 'hits', 'created': 'timestamp'})
 
 
         # Comments
         self.df_comments = pandas.DataFrame(self.data.get('comments'), columns=['parent', 'text', 'modified'])  # ty: ignore[invalid-argument-type,unused-ignore-comment,unused-ignore-comment]
-        self.df_comments.rename(columns={'parent': 'document', 'text': 'comment', 'modified': 'timestamp'}, inplace=True)
+        self.df_comments = self.df_comments.rename(columns={'parent': 'document', 'text': 'comment', 'modified': 'timestamp'})
 
 
     @staticmethod
@@ -194,7 +194,7 @@ class Dossier:
 
 
         # Remove entries with empty/undefined document numbers
-        self.df_documents.dropna(subset=['document'], inplace=True)
+        self.df_documents = self.df_documents.dropna(subset=['document'])
 
         # Reject entries with `seen == True`.
         #filtered = self.df_documents[(self.df_documents.seen == False)]
@@ -576,7 +576,7 @@ class DossierXlsx(Dossier):
 
             elif isinstance(first, (dict, Munch)):
                 df = pandas.DataFrame(entries, columns=['number', 'score', 'timestamp', 'url'])  # ty: ignore[invalid-argument-type,unused-ignore-comment,unused-ignore-comment]
-                df.rename(columns={'number': 'document', 'url': 'display'}, inplace=True)
+                df = df.rename(columns={'number': 'document', 'url': 'display'})
 
             # Export DataFrame to Excel
             df.to_excel(self.writer, sheet_name=sheet_name, index=False)

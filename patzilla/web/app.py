@@ -82,11 +82,11 @@ def create_app(settings: WebSettings) -> FastAPI:
         title="PatZilla",
         version=__version__,
         lifespan=lifespan,
-        root_path=settings.proxy.root_path if settings.proxy else "",
         openapi_url="/api/openapi.json" if settings.api_docs else None,
         docs_url="/api/docs" if settings.api_docs else None,
         redoc_url=None,
     )
+    app.root_path = settings.proxy.root_path if settings.proxy else ""
     install_exception_handlers(app)
 
     for index, reference in enumerate(ROUTERS):
