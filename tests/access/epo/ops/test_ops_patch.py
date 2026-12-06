@@ -1,0 +1,74 @@
+# -*- coding: utf-8 -*-
+from types import SimpleNamespace
+from unittest.mock import Mock
+
+from patzilla.access.epo.ops import _make_request
+
+
+def make_self(use_get=False, expired=None, quota=None):
+    fake = SimpleNamespace()
+    fake.access_token = SimpleNamespace(token="token-value")
+    fake.accept_type = "application/json"
+    fake.request = SimpleNamespace(post=Mock(), get=Mock())
+    fake._check_for_expired_token = Mock(
+        side_effect=lambda response: expired if expired is not None else response
+    )
+    fake._check_for_exceeded_quota = Mock(
+        side_effect=lambda response: quota if quota is not None else response
+    )
+    return fake
+
+
+def test_make_request_post_with_extra_headers():
+    fake = make_self(expired="raw-response")
+    fake.request.post.return_value = "raw-response"
+
+    result = _make_request(
+        fake,
+        "https://ops.example/search",
+        data={"q": "pn=EP666666"},
+        extra_headers={"X-OPS-Range": "1-10"},
+        params={"pagesize": 10},
+    )
+
+    assert result == "raw-response"
+    fake.request.post.assert_called_once_with(
+        "https://ops.example/search",
+        data={"q": "pn=EP666666"},
+        headers={
+            "Accept": "application/json",
+            "Content-Type": "text/plain",
+            "Authorization": "Bearer token-value",
+            "X-OPS-Range": "1-10",
+        },
+        params={"pagesize": 10},
+    )
+    fake.request.get.assert_not_called()
+    fake._check_for_expired_token.assert_called_once_with("raw-response")
+    fake._check_for_exceeded_quota.assert_called_once_with("raw-response")
+
+
+def test_make_request_get_returns_quota_check_result():
+    fake = make_self(quota="quota-response")
+    fake.request.get.return_value = "expired-response"
+    fake._check_for_expired_token.return_value = "expired-response"
+
+    result = _make_request(
+        fake,
+        "https://ops.example/usage",
+        data=None,
+        use_get=True,
+    )
+
+    assert result == "quota-response"
+    fake.request.get.assert_called_once_with(
+        "https://ops.example/usage",
+        data=None,
+        headers={
+            "Accept": "application/json",
+            "Content-Type": "text/plain",
+            "Authorization": "Bearer token-value",
+        },
+        params=None,
+    )
+    fake.request.post.assert_not_called()
