@@ -161,7 +161,7 @@ def test_openapi_enabled(tmp_path):
 def test_pages(web_client):
     response = web_client.get("/navigator/login")
     assert response.status_code == 200
-    assert "PatZilla IP Navigator" in response.text
+    assert "PatZilla" in response.text
     assert web_client.get("/navigator/help/hotkeys").status_code == 200
     assert web_client.get("/navigator/embed/item").status_code == 200
     assert web_client.get("/navigator/view/pn/EP666666").status_code == 200

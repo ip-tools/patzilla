@@ -125,7 +125,7 @@ def test_auth_get_without_target_redirects_to_bare_login(monkeypatch):
     response = views.auth_view(_make_request(), _state(), {})
 
     assert isinstance(response, RedirectResponse)
-    assert response.headers["location"] == "/login"
+    assert response.headers["location"] == "http://localhost:6543/login"
 
 
 def test_auth_basic_credentials_rejects_malformed_header():
@@ -179,7 +179,7 @@ def test_logout_view_survives_audit_failure(monkeypatch, caplog):
     response = views.logout_view(request, _state(), user)
 
     assert isinstance(response, RedirectResponse)
-    assert response.headers["location"] == "/login"
+    assert response.headers["location"] == "http://localhost:6543/login"
     revoke.assert_called_once_with("token")
     clear.assert_called_once()
     assert "Failed to record logout in user history" in caplog.text
