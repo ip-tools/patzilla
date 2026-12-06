@@ -4,8 +4,8 @@ import subprocess
 from unittest import TestCase
 
 import pytest
-from mock import mock
-from mock.mock import PropertyMock
+from unittest import mock
+from unittest.mock import PropertyMock
 from testfixtures import Replacer
 from testfixtures.popen import MockPopen
 
@@ -30,7 +30,7 @@ class TestPhantomJS(TestCase):
 
         # Define mock for `NamedTemporaryFile`.
         ntf = mock.MagicMock()
-        type(ntf).name = PropertyMock(return_value="/tmp/foo.pdf")  # ty: ignore[unresolved-attribute]
+        type(ntf).name = PropertyMock(return_value="/tmp/foo.pdf")
         ntf.read.return_value = b"out"
         ntf_factory.return_value = ntf
 
@@ -47,7 +47,7 @@ class TestPhantomJS(TestCase):
 
         # Define mock for `NamedTemporaryFile`.
         ntf = mock.MagicMock()
-        type(ntf).name = PropertyMock(return_value="/tmp/foo.pdf")  # ty: ignore[unresolved-attribute]
+        type(ntf).name = PropertyMock(return_value="/tmp/foo.pdf")
         ntf.read.return_value = b"out"
         ntf_factory.return_value = ntf
 

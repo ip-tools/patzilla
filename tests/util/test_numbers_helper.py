@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 # (c) 2022 Andreas Motl <andreas.motl@ip-tools.org>
-from mock.mock import patch, mock_open
+from unittest.mock import patch, mock_open
 
 from patzilla.util.numbers.helper import read_numbersfile
 

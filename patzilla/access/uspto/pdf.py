@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 # (c) 2014-2022 Andreas Motl <andreas.motl@ip-tools.org>
+# pragma: no cover
 """
 About
 =====

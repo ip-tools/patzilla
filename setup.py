@@ -129,7 +129,6 @@ test_requires = [
     #   Testing
     # -----------
     'httpx<1',
-    'mock',
     'pytest>=4,<10',
     'pytest-cov>=2,<8',
     'pytest-mock<4',
