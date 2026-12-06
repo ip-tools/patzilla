@@ -55,11 +55,12 @@ class DossierText(Dossier):
 
         title = 'Dossier »{name}«'.format(name=self.data.project.name)
         subtitle = self.get_metadata()
-        summary = self.generate_with_metadata(self.summary_template)
+        summary = self.get_summary()
         self.writer.body.append(Paragraph(title))
         for line in subtitle.split('\n'):
             self.writer.body.append(Paragraph(line))
-        #self.writer.body.append(Paragraph(summary))
+        for line in summary.split('\n'):
+            self.writer.body.append(Paragraph(line))
         self.toc = TOC("List of documents")
         self.writer.body.append(self.toc)
 
@@ -72,7 +73,17 @@ class DossierText(Dossier):
 
         self.writer.body.append(Paragraph("Queries", style="Biblio"))
         for query in self.data.get('queries', []):
-            self.writer.body.append(Paragraph(query['query_expression'] + " at " + query['created'] + " (" + query['datasource'] + ")"))
+            expression = str(query.get('query_expression') or 'unknown query')
+            created = str(query.get('created') or 'unknown date')
+            datasource = str(query.get('datasource') or 'unknown datasource')
+            self.writer.body.append(Paragraph(
+                "{} at {} ({})".format(expression, created, datasource)))
+
+    def write_comment(self, number):
+        comment_index = next(iter(self.df_comments[self.df_comments['document'] == number].index), -1)
+        if comment_index >= 0:
+            self.writer.body.append(Paragraph("Comment:", style="Biblio"))
+            self.writer.body.append(Paragraph(self.df_comments['comment'][comment_index]))
 
     def write_cards(self):
         #self.df_documents.dropna(subset=['document'], inplace=True)
@@ -123,19 +134,26 @@ class DossierText(Dossier):
             return (0, -score)
 
         for document in sorted(self.data.collections.rated, key=rating_sort_key):
-            self.writer.body.append(Header(1, document.number))
+            number = document.get("number")
+            if number is None or not str(number).strip():
+                log.warning("Skipping rated entry without document number")
+                continue
+            number = str(number).strip()
 
-            log.info('Data acquisition for document {document}'.format(document=document.number))
+            self.writer.body.append(Header(1, number))
 
-            patent = decode_patent_number(document.number)
+            log.info('Data acquisition for document {document}'.format(document=number))
+
+            patent = decode_patent_number(number)
 
             # Recover "bibliographic" data (full-cycle)
             try:
-                biblio_payload = get_ops_biblio_data(self.client, 'publication', document.number, xml=True)
+                biblio_payload = get_ops_biblio_data(self.client, 'publication', number, xml=True)
 
             except Exception as ex:
-                if not self.handle_exception(ex, 'biblio', document.number):
+                if not self.handle_exception(ex, 'biblio', number):
                     raise
+                self.write_comment(number)
                 continue
             namespace = "http://www.epo.org/exchange"
             self.u = len(namespace) + 2
@@ -145,10 +163,7 @@ class DossierText(Dossier):
             for title in self.get_from_xml("invention-title", tree, parent="bibliographic-data"):
                 self.writer.body.append(Paragraph("{} ({})".format(title.text, title.get("lang").upper())))
 
-            comment_index = next(iter(self.df_comments[self.df_comments['document']==document.number].index), -1)
-            if comment_index >= 0:
-                self.writer.body.append(Paragraph("Comment:", style="Biblio"))
-                self.writer.body.append(Paragraph(self.df_comments['comment'][comment_index]))
+            self.write_comment(number)
 
             section = Section(name=f"Section{self.section_counter}", style = "Sect1")
             self.section_counter += 1
@@ -156,7 +171,7 @@ class DossierText(Dossier):
 
             # Parties
             info = []
-            xpath_search = f'//{{http://www.epo.org/exchange}}applicant[@data-format="epodoc"]/{{http://www.epo.org/exchange}}applicant-name/{{http://www.epo.org/exchange}}name'
+            xpath_search = '//{http://www.epo.org/exchange}applicant[@data-format="epodoc"]/{http://www.epo.org/exchange}applicant-name/{http://www.epo.org/exchange}name'
             for name in tree.findall(xpath_search):
                 info.append(name.text)
             if len(info) > 0:
@@ -164,7 +179,7 @@ class DossierText(Dossier):
                 for name in info:
                     section.append(Paragraph(name))
             info = []
-            xpath_search = f'//{{http://www.epo.org/exchange}}inventor[@data-format="epodoc"]/{{http://www.epo.org/exchange}}inventor-name/{{http://www.epo.org/exchange}}name'
+            xpath_search = '//{http://www.epo.org/exchange}inventor[@data-format="epodoc"]/{http://www.epo.org/exchange}inventor-name/{http://www.epo.org/exchange}name'
             for name in tree.findall(xpath_search):
                 info.append(name.text)
             if len(info) > 0:
@@ -204,16 +219,16 @@ class DossierText(Dossier):
             # Other publications
             # Recover "family" data
             try:
-                family = ops_family_members(self.client, document.number)
+                family = ops_family_members(self.client, number)
             except Exception as ex:
                 if not is_http_error(ex, 404):
                     raise
-                log.warning("Family data not found for %s", document.number)
+                log.warning("Family data not found for %s", number)
             else:
                 #if len(family) != 0:
                 section.append(Paragraph("Other publications", style="Biblio"))
                 for member in family.items:
-                    if member['publication']['number-docdb'] != document.number:
+                    if member['publication']['number-docdb'] != number:
                         link = Link(url=f"https://worldwide.espacenet.com/patent/search/publication/{member['publication']['number-docdb']}",
                                 text=f"{member['publication']['number-docdb']}",
                                 )
@@ -270,7 +285,8 @@ class DossierText(Dossier):
             for element in node.iter():
                 # remove namespace from the start string
                 if element.tag[self.u:] == "date":
-                    element_dict["date"] = date_iso(parse_date_universal(element.text))
+                    parsed_date = parse_date_universal(element.text)
+                    element_dict["date"] = date_iso(parsed_date) if parsed_date else ""
                 else:
                     element_dict[element.tag[self.u:]] = element.text
             section.append(Paragraph("No {} ({})".format(element_dict["doc-number"],
@@ -281,7 +297,7 @@ class DossierText(Dossier):
         section.append(Paragraph(title, style="Biblio"))
         collection = {}
         for node in info:
-            element_dict = { "classification-schme":"",
+            element_dict = { "classification-scheme":"",
                             "section":"",
                             "class":"",
                             "subclass":"",
@@ -300,10 +316,10 @@ class DossierText(Dossier):
                     element_dict["office"] = element.get("office")
             if element_dict["classification-scheme"] in ("CPCI", "CPC", "CPCNO"):
                 symbol = f'{element_dict["section"]}{element_dict["class"]}{element_dict["subclass"]}{element_dict["main-group"]}/{element_dict["subgroup"]}'
-                office = element_dict["generating-office"]
+                office = element_dict["generating-office"] or ""
             else:
                 symbol = element_dict["classification-symbol"]
-                office = element_dict["office"]
+                office = element_dict["office"] or ""
             if symbol in collection.keys():
                 collection[symbol].append(office)
             else:
