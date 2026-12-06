@@ -11,6 +11,7 @@ from munch import munchify
 from bson.json_util import LEGACY_JSON_OPTIONS
 from patzilla.access.generic.exceptions import ServiceError
 from patzilla.navigator.export import Dossier, DossierXlsx
+from patzilla.navigator.dossier.odt import OpenDocumentDossier
 from patzilla.navigator.services import handle_generic_exception
 from patzilla.util.config import asbool, read_list
 from patzilla.util.cql.util import pair_to_cql
@@ -324,9 +325,16 @@ def export_util_handler(kind: str, format: str, params: Params, state: State, us
                 dossier = Dossier(data)
                 payload = dossier.to_csv(dossier.df_documents)
 
+            elif output_format == 'odt':
+                # Generate Text document with summaries
+                client = state.client('ops', user=user, vendor=vendor)
+                if client is None:
+                    raise HTTPException(503, 'Exporting an ODT report requires an OPS client.')
+                payload = OpenDocumentDossier(data, client=client).create()
+
             elif output_format == 'zip':
                 dossier = Dossier(data)
-                # The OPS client is optional, it is only needed when exporting media from OPS.
+                # The OPS client is needed for media exports and ODT reports.
                 client = state.client('ops', user=user, vendor=vendor)
                 payload = dossier.to_zip(client=client, options=data.get('options'))
 

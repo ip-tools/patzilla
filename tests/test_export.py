@@ -12,35 +12,7 @@ from starlette.exceptions import HTTPException
 from patzilla.navigator import export
 from patzilla.navigator.export import Dossier, DossierXlsx
 
-
-@pytest.fixture
-def dossier_data():
-    return {
-        "project": {
-            "name": "Test project",
-            "created": "2024-01-01T12:00:00Z",
-            "modified": "2024-01-02T12:00:00Z",
-            "queries": [{}],
-        },
-        "user": {"fullname": "Test User", "username": "test@example.org"},
-        "queries": [{
-            "query_data": {"criteria": {"title": "battery"}},
-            "query_expression": "battery",
-            "result_count": "12",
-            "datasource": "OPS",
-            "created": "2024-01-01",
-        }],
-        "collections": {
-            "rated": [{"number": "EP0007054A1", "score": 2}],
-            "dismissed": [],
-            "seen": [],
-        },
-        "comments": [{
-            "parent": "EP0007054A1",
-            "text": "Relevant document",
-            "modified": "2024-01-02",
-        }],
-    }
+from tests.dossier.conftest import dossier_data
 
 
 def test_metadata_and_csv(dossier_data):
@@ -55,6 +27,15 @@ def test_metadata_and_csv(dossier_data):
     csv_text = dossier.to_csv(dossier.df_documents).decode("utf-8")
     rows = list(csv.DictReader(StringIO(csv_text)))
     assert rows[0]["document"] == "EP0007054A1"
+
+
+def test_blank_query_datasource_is_normalized(dossier_data):
+    dossier_data["queries"][0]["datasource"] = "   "
+
+    dossier = Dossier(dossier_data)
+
+    assert dossier.metadata["datasource_list"] == "unknown datasource"
+    assert list(dossier.df_queries["datasource"]) == ["unknown datasource"]
 
 
 def test_zip_contains_selected_reports(dossier_data):
@@ -165,5 +146,8 @@ def test_zip_handles_pdf_conversion(dossier_data, monkeypatch, conversion_fails)
         assert archive.read("report/@dossier.xlsx") == b"workbook"
         if conversion_fails:
             assert "report/@dossier.pdf" not in archive.namelist()
+            report = archive.read("report/@report.txt").decode("utf-8")
+            assert report == "Failed report artifacts (1):\npdf"
         else:
             assert archive.read("report/@dossier.pdf") == b"pdf"
+            assert "report/@report.txt" not in archive.namelist()

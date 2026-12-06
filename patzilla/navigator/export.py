@@ -4,23 +4,26 @@ import os
 import json
 import string
 import logging
+
 import pandas
 import numpy
 import html2text
 import where
 import envoy
-import tempfile
 from io import BytesIO
 from textwrap import dedent
 
 from lxml import etree as ET
 from munch import munchify, Munch
 from json.encoder import JSONEncoder
+from tempfile import NamedTemporaryFile
 from zipfile import ZipFile, ZIP_DEFLATED
 from collections import OrderedDict
+
 from xlsxwriter.worksheet import Worksheet
 from patzilla.access.generic.pdf import pdf_ziparchive_add
-from patzilla.access.epo.ops.api import ops_description, get_ops_biblio_data, ops_register, ops_claims, ops_family_inpadoc
+from patzilla.access.epo.ops.api import ops_description, get_ops_biblio_data, ops_register, ops_claims, \
+    ops_family_inpadoc
 from patzilla.access.generic.exceptions import ignored, is_http_error
 from patzilla.util.date import humanize_date_english
 from patzilla.util.numbers.common import decode_patent_number, encode_epodoc_number
@@ -50,6 +53,10 @@ class Dossier:
         """).strip()
 
     def __init__(self, data):
+        for query in data.get('queries', []):
+            if isinstance(query, dict):
+                datasource = str(query.get('datasource') or '').strip()
+                query['datasource'] = datasource or 'unknown datasource'
         self.data = munchify(data)
         self.prepare_dataframes()
         self.make_metadata()
@@ -174,7 +181,8 @@ class Dossier:
     def to_zip(self, client=None, options=None):
         """
         Create a Zip archive containing reports and media files.
-        `client` is the EPO OPS client, required for acquiring media files.
+        `client` is the EPO OPS client, required for acquiring media files and
+        rendering ODT reports for rated documents.
 
          u'options': {u'media': {u'biblio': False,
                                  u'claims': False,
@@ -218,17 +226,32 @@ class Dossier:
             # Report files
             # ------------
 
+            failed_reports = []
+
             # Add Workbook
             workbook_payload = None
             if options.report.xlsx:
                 workbook_payload = DossierXlsx(self.data).create()
                 zipfile.writestr('report/@dossier.xlsx', workbook_payload)
 
+            # Add report in ODT format
+            if options.report.get("odt", False):
+                if client is None and self.data.collections.rated:
+                    raise ValueError("Rendering an ODT report for rated documents requires an OPS client.")
+                from patzilla.navigator.dossier.odt import OpenDocumentDossier
+                try:
+                    zipfile.writestr('report/@dossier.odt', OpenDocumentDossier(self.data, client=client).create())
+                except Exception as ex:
+                    failed_reports.append('odt')
+                    log.error('Rendering dossier to ODT failed. ' \
+                              'Exception: {ex}\n{trace}'.format(ex=ex, trace=exception_traceback()))
+
             # Add Workbook in PDF format
             if options.report.pdf:
                 try:
                     zipfile.writestr('report/@dossier.pdf', DossierXlsx(self.data).to_pdf(payload=workbook_payload))
                 except Exception as ex:
+                    failed_reports.append('pdf')
                     log.error('Rendering dossier to PDF failed. ' \
                               'Exception: {ex}\n{trace}'.format(ex=ex, trace=exception_traceback()))
 
@@ -237,6 +260,7 @@ class Dossier:
                 zipfile.writestr('report/csv/01-queries.csv', self.to_csv(self.df_queries))
                 zipfile.writestr('report/csv/02-documents.csv', self.to_csv(self.df_documents))
                 zipfile.writestr('report/csv/03-comments.csv', self.to_csv(self.df_comments))
+
 
             # Add JSON
             if options.report.json:
@@ -397,6 +421,14 @@ class Dossier:
                 )
                 log.info('Export report:\n{report}'.format(report=report))
                 zipfile.writestr('media/xml/@report.txt', report)
+
+            if failed_reports:
+                report = "Failed report artifacts ({count}):\n{items}".format(
+                    count=len(failed_reports),
+                    items='\n'.join(failed_reports),
+                )
+                log.info('Report generation errors:\n{report}'.format(report=report))
+                zipfile.writestr('report/@report.txt', report)
 
         payload = buffer.getvalue()
 
@@ -682,7 +714,7 @@ class DossierXlsx(Dossier):
             payload = self.create()
 
         # Save to temporary file
-        xlsx_file = tempfile.NamedTemporaryFile(suffix='.xlsx', delete=False)
+        xlsx_file = NamedTemporaryFile(suffix='.xlsx', delete=False)
         xlsx_file.write(payload)
         xlsx_file.flush()
 

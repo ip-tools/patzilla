@@ -26,6 +26,7 @@ Development
   explicitly using the ``Accept`` header. The OpenAPI documentation is available
   at ``/api/docs`` when enabled using ``api.docs = true``.
 - [ui] Use generic PatZilla branding when no vendor theme is configured.
+- [feat] Export: Added text report in ODT format. Thanks, @papoteur-mga.
 
 2026-10-20 0.170.0
 ==================
