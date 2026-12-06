@@ -1,0 +1,223 @@
+# -*- coding: utf-8 -*-
+import io
+from types import SimpleNamespace
+from unittest.mock import Mock
+
+import pytest
+from starlette.exceptions import HTTPException
+
+from patzilla.access.generic.exceptions import SearchException
+from patzilla.access.uspto import pdf
+from patzilla.access.uspto.pdf import (
+    UsptoDocumentAccess,
+    UsptoPdfReferenceType,
+    UsptoPdfSection,
+    document_viewer_url,
+    fetch_pdf,
+    fetch_png,
+    fetch_url,
+    get_page_url_by_patent_number,
+    get_reference_type,
+    png_url,
+    url_to_pdf,
+)
+
+
+def patent_data(**overrides):
+    data = {
+        "imageLocation": "uspat/US/02/548/918",
+        "pageCount": 3,
+        "frontPageStart": 1,
+        "frontPageEnd": 1,
+        "drawingsStart": 2,
+        "drawingsEnd": 2,
+    }
+    data.update(overrides)
+    return data
+
+
+def test_get_reference_type():
+    assert get_reference_type(SimpleNamespace(number="9317610")) == UsptoPdfReferenceType.PUBLICATION
+    assert get_reference_type(SimpleNamespace(number=9317610)) == UsptoPdfReferenceType.PUBLICATION
+    assert get_reference_type(SimpleNamespace(number=b"123456")) == UsptoPdfReferenceType.PUBLICATION
+    assert get_reference_type(SimpleNamespace(number="20160105912")) == UsptoPdfReferenceType.APPLICATION
+
+    with pytest.raises(ValueError):
+        get_reference_type(None)
+    with pytest.raises(ValueError):
+        get_reference_type(SimpleNamespace(number=["not", "valid"]))
+    with pytest.raises(ValueError):
+        get_reference_type(SimpleNamespace())
+
+
+def test_document_viewer_url(monkeypatch):
+    monkeypatch.setattr(UsptoDocumentAccess, "get_page_url", lambda self: "https://images.example/1.tif")
+    assert document_viewer_url("US9317610") == {
+        "location": "https://images.example/1.tif",
+        "origin": "USPTO",
+    }
+
+
+def test_url_to_pdf(monkeypatch):
+    monkeypatch.setattr(pdf, "to_pdf", lambda url: io.BytesIO(b"%PDF"))
+    assert url_to_pdf("https://images.example/1") == b"%PDF"
+
+
+def test_fetch_url(monkeypatch):
+    http = Mock()
+    monkeypatch.setattr(pdf, "http", http)
+    monkeypatch.setattr(pdf.socket, "gethostname", lambda: "testhost")
+
+    response = SimpleNamespace(status_code=200)
+    http.get.return_value = response
+    assert fetch_url("https://example.org") is response
+    http.get.assert_called_once_with("https://example.org", timeout=pdf.DEFAULT_TIMEOUT)
+
+    http.post.return_value = response
+    assert fetch_url("https://example.org/post", method="post") is response
+
+    http.get.return_value = SimpleNamespace(status_code=404)
+    with pytest.raises(HTTPException) as exc_info:
+        fetch_url("https://example.org/missing")
+    assert exc_info.value.status_code == 404
+    assert "not found" in exc_info.value.detail
+
+    http.get.return_value = SimpleNamespace(status_code=500, text="upstream error")
+    with pytest.raises(HTTPException) as exc_info:
+        fetch_url("https://example.org/failing")
+    assert exc_info.value.status_code == 404
+    assert "upstream error" in exc_info.value.detail
+
+
+def test_uspto_document_access_inquire_images(monkeypatch):
+    http = Mock()
+    monkeypatch.setattr(pdf, "http", http)
+
+    response = Mock()
+    response.status_code = 200
+    response.json.return_value = {"patents": [patent_data()]}
+    http.post.return_value = response
+
+    access = UsptoDocumentAccess("US2548918")
+    assert access.inquire_images() == {"patents": [patent_data()]}
+    assert http.post.call_args.args[0] == "https://ppubs.uspto.gov/dirsearch-public/searches/searchWithBeFamily"
+    assert http.post.call_args.kwargs["timeout"] == pdf.DEFAULT_TIMEOUT
+    assert '("2548918").pn.' in http.post.call_args.kwargs["json"]["query"]["q"]
+
+
+def test_uspto_document_access_inquire_images_invalid_document(monkeypatch):
+    access = UsptoDocumentAccess("invalid")
+    access.document = None
+    assert access.inquire_images() is None
+
+
+def test_uspto_document_access_inquire_images_202(monkeypatch):
+    http = Mock()
+    monkeypatch.setattr(pdf, "http", http)
+    response = Mock()
+    response.status_code = 202
+    http.post.return_value = response
+
+    with pytest.raises(SearchException, match="Empty response"):
+        UsptoDocumentAccess("US2548918").inquire_images()
+
+
+def test_uspto_document_access_get_page_url(monkeypatch):
+    access = UsptoDocumentAccess("US2548918")
+    assert access.get_page_url(page=0) is None
+
+    monkeypatch.setattr(access, "inquire_images", lambda: {"patents": [patent_data()]})
+    assert access.get_page_url(page=2) == (
+        "https://ppubs.uspto.gov/dirsearch-public/image-conversion/convert"
+        "?url=uspat/US/02/548/918/00000002.tif"
+    )
+
+    monkeypatch.setattr(access, "inquire_images", lambda: {"patents": []})
+    with pytest.raises(HTTPException) as exc_info:
+        access.get_page_url()
+    assert exc_info.value.status_code == 404
+
+
+def test_uspto_document_access_get_allpages_urls(monkeypatch):
+    access = UsptoDocumentAccess("US2548918")
+    monkeypatch.setattr(access, "inquire_images", lambda: {"patents": [patent_data(pageCount=2)]})
+    assert access.get_allpages_urls() == [
+        "https://ppubs.uspto.gov/dirsearch-public/image-conversion/convert?url=uspat/US/02/548/918/00000001.tif",
+        "https://ppubs.uspto.gov/dirsearch-public/image-conversion/convert?url=uspat/US/02/548/918/00000002.tif",
+    ]
+
+    monkeypatch.setattr(access, "inquire_images", lambda: {"patents": []})
+    with pytest.raises(HTTPException):
+        access.get_allpages_urls()
+
+    monkeypatch.setattr(access, "inquire_images", lambda: None)
+    with pytest.raises(HTTPException):
+        access.get_allpages_urls()
+
+
+def test_uspto_document_access_pdf_index(monkeypatch):
+    access = UsptoDocumentAccess("US2548918")
+    monkeypatch.setattr(access, "inquire_images", lambda: {"patents": [patent_data()]})
+    monkeypatch.setattr(access, "get_page_url", lambda page=1: "page-{}".format(page))
+
+    index = access.pdf_index(include=[UsptoPdfSection.FRONT_PAGE, UsptoPdfSection.DRAWINGS])
+    assert index == {
+        UsptoPdfSection.FRONT_PAGE: "page-1",
+        UsptoPdfSection.DRAWINGS: "page-2",
+    }
+
+    index = access.pdf_index()
+    assert UsptoPdfSection.FRONT_PAGE in index
+    assert UsptoPdfSection.CERT_REEXAMINATION in index
+
+    monkeypatch.setattr(access, "inquire_images", lambda: {"patents": []})
+    assert access.pdf_index() == {}
+
+
+def test_get_image_url_and_helpers():
+    assert pdf._get_image_url(patent_data(), page=3) == (
+        "https://ppubs.uspto.gov/dirsearch-public/image-conversion/convert"
+        "?url=uspat/US/02/548/918/00000003.tif"
+    )
+    assert get_page_url_by_patent_number("2548918", page=2) == (
+        "https://ppubs.uspto.gov/dirsearch-public/image-conversion/convert"
+        "?url=uspat/US/02/548/918/00000002.tif"
+    )
+
+
+def test_png_url(monkeypatch):
+    monkeypatch.setattr(
+        UsptoDocumentAccess,
+        "pdf_index",
+        lambda self: {UsptoPdfSection.DRAWINGS: "https://images.example/2.tif"},
+    )
+    assert png_url("US2548918", section=UsptoPdfSection.DRAWINGS) == "https://images.example/2.tif"
+
+    with pytest.raises(NotImplementedError):
+        png_url("US2548918", section=UsptoPdfSection.FULL)
+
+    assert png_url("") is None
+
+
+def test_fetch_pdf(monkeypatch):
+    monkeypatch.setattr(
+        UsptoDocumentAccess,
+        "get_allpages_urls",
+        lambda self: ["https://images.example/1.tif", "https://images.example/2.tif"],
+    )
+    monkeypatch.setattr(pdf, "url_to_pdf", lambda url: url.encode())
+    monkeypatch.setattr(pdf, "pdf_join", lambda pages: b"".join(pages))
+
+    assert fetch_pdf("US2548918") == b"https://images.example/1.tifhttps://images.example/2.tif"
+
+    with pytest.raises(NotImplementedError):
+        fetch_pdf("US2548918", section=UsptoPdfSection.DRAWINGS)
+
+
+def test_fetch_png(monkeypatch):
+    with pytest.raises(NotImplementedError):
+        fetch_png("US2548918")
+
+    monkeypatch.setattr(pdf, "png_url", lambda document, section: "https://images.example/2.tif")
+    monkeypatch.setattr(pdf, "fetch_url", lambda url: SimpleNamespace(content=b"PNG"))
+    assert fetch_png("US2548918", section=UsptoPdfSection.DRAWINGS) == b"PNG"
