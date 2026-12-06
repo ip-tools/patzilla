@@ -55,7 +55,8 @@ class Dossier:
     def __init__(self, data):
         for query in data.get('queries', []):
             if isinstance(query, dict):
-                query['datasource'] = query.get('datasource') or 'unknown datasource'
+                datasource = query.get('datasource')
+                query['datasource'] = str(datasource).strip() if datasource else 'unknown datasource'
         self.data = munchify(data)
         self.prepare_dataframes()
         self.make_metadata()
@@ -225,6 +226,8 @@ class Dossier:
             # Report files
             # ------------
 
+            failed_reports = []
+
             # Add Workbook
             workbook_payload = None
             if options.report.xlsx:
@@ -239,6 +242,7 @@ class Dossier:
                 try:
                     zipfile.writestr('report/@dossier.odt', OpenDocumentDossier(self.data, client=client).create())
                 except Exception as ex:
+                    failed_reports.append('odt')
                     log.error('Rendering dossier to ODT failed. ' \
                               'Exception: {ex}\n{trace}'.format(ex=ex, trace=exception_traceback()))
 
@@ -247,6 +251,7 @@ class Dossier:
                 try:
                     zipfile.writestr('report/@dossier.pdf', DossierXlsx(self.data).to_pdf(payload=workbook_payload))
                 except Exception as ex:
+                    failed_reports.append('pdf')
                     log.error('Rendering dossier to PDF failed. ' \
                               'Exception: {ex}\n{trace}'.format(ex=ex, trace=exception_traceback()))
 
@@ -416,6 +421,14 @@ class Dossier:
                 )
                 log.info('Export report:\n{report}'.format(report=report))
                 zipfile.writestr('media/xml/@report.txt', report)
+
+            if failed_reports:
+                report = "Failed report artifacts ({count}):\n{items}".format(
+                    count=len(failed_reports),
+                    items='\n'.join(failed_reports),
+                )
+                log.info('Report generation errors:\n{report}'.format(report=report))
+                zipfile.writestr('report/@report.txt', report)
 
         payload = buffer.getvalue()
 

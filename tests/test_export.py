@@ -137,5 +137,8 @@ def test_zip_handles_pdf_conversion(dossier_data, monkeypatch, conversion_fails)
         assert archive.read("report/@dossier.xlsx") == b"workbook"
         if conversion_fails:
             assert "report/@dossier.pdf" not in archive.namelist()
+            report = archive.read("report/@report.txt").decode("utf-8")
+            assert report == "Failed report artifacts (1):\npdf"
         else:
             assert archive.read("report/@dossier.pdf") == b"pdf"
+            assert "report/@report.txt" not in archive.namelist()

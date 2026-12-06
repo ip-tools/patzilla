@@ -213,6 +213,7 @@ def test_odt_handles_missing_query_metadata(dossier_data, monkeypatch):
 
     dossier_data["queries"][0]["created"] = None
     dossier_data["queries"][0]["query_expression"] = 123
+    dossier_data["queries"][0]["datasource"] = 123
 
     biblio = """\
 <exchange-documents xmlns="http://www.epo.org/exchange">
@@ -236,7 +237,7 @@ def test_odt_handles_missing_query_metadata(dossier_data, monkeypatch):
         content = ElementTree.fromstring(archive.read("content.xml"))
         text = " ".join(content.itertext())
 
-    assert "123 at unknown date (OPS)" in text
+    assert "123 at unknown date (123)" in text
 
 
 @pytest.mark.parametrize("error_kind", ["http404", "service404", "service503"])
@@ -708,6 +709,35 @@ def test_zip_odt_report(dossier_data, monkeypatch, odt_selected):
         else:
             assert odt_name not in archive.namelist()
             get_biblio.assert_not_called()
+
+
+def test_zip_odt_failure_notice(dossier_data, monkeypatch):
+    class FailingDossier:
+        def __init__(self, data, client=None):
+            pass
+
+        def create(self):
+            raise RuntimeError("ODT rendering failed")
+
+    monkeypatch.setattr(
+        "patzilla.navigator.dossier.odt.OpenDocumentDossier", FailingDossier
+    )
+
+    options = munchify({
+        "report": {"xlsx": False, "pdf": False, "csv": False, "json": False, "odt": True},
+        "media": {
+            "pdf": False, "biblio": False, "description": False,
+            "claims": False, "register": False, "family": False,
+        },
+    })
+
+    payload = Dossier(dossier_data).to_zip(client=Mock(), options=options)
+
+    with ZipFile(BytesIO(payload)) as archive:
+        assert "report/@dossier.odt" not in archive.namelist()
+        report = archive.read("report/@report.txt").decode("utf-8")
+
+    assert report == "Failed report artifacts (1):\nodt"
 
 
 def test_zip_odt_requires_client(dossier_data):
