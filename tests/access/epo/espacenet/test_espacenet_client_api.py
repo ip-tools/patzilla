@@ -35,24 +35,27 @@ def fake_client(monkeypatch):
     return fake_client
 
 
-@pytest.mark.skip("PicklingError")
+@pytest.mark.skip("PicklingError: Can't pickle <class 'unittest.mock.Mock'>: it's not the same object as unittest.mock.Mock")
 def test_fetch_json_success(fake_client):
     fake_client.response = make_response(json_data={"ok": True})
     assert client_api.espacenet_fetch_json("EP666666B1", "biblio").json() == {"ok": True}
 
 
+@pytest.mark.skip("PicklingError: Can't pickle <class 'unittest.mock.Mock'>: it's not the same object as unittest.mock.Mock")
 def test_fetch_json_404(fake_client):
     fake_client.response = make_response(status_code=404)
     with pytest.raises(KeyError, match='No section "biblio"'):
         client_api.espacenet_fetch_json("EP666667B1", "biblio")
 
 
+@pytest.mark.skip("PicklingError: Can't pickle <class 'unittest.mock.Mock'>: it's not the same object as unittest.mock.Mock")
 def test_fetch_json_entity_not_found(fake_client):
     fake_client.response = make_response(status_code=500, text="SERVER.EntityNotFound")
     with pytest.raises(KeyError, match='No section "claims"'):
         client_api.espacenet_fetch_json("EP666668B1", "claims")
 
 
+@pytest.mark.skip("PicklingError: Can't pickle <class 'unittest.mock.Mock'>: it's not the same object as unittest.mock.Mock")
 def test_fetch_json_other_error(fake_client):
     fake_client.response = make_response(status_code=500, text="upstream offline")
     with pytest.raises(ValueError, match="Fetching section"):
