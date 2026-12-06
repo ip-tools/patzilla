@@ -1,8 +1,6 @@
 import datetime
-from types import SimpleNamespace
-from unittest.mock import MagicMock, Mock
+from unittest.mock import Mock
 
-from patzilla.util.web.identity import includeme as identity_includeme
 from patzilla.util.web.identity import store
 from patzilla.util.web.identity.store import (
     User,
@@ -12,31 +10,11 @@ from patzilla.util.web.identity.store import (
     UserSession,
     ensure_utc_naive,
     setup_mongoengine,
-    setup_pymongo,
 )
 
 
-def test_package_includeme_registers_identity_components():
-    config = Mock()
-
-    identity_includeme(config)
-
-    config.include.assert_any_call(".store")
-    config.include.assert_any_call(".service")
-
-
-def test_store_includeme_registers_bootstrapping():
-    config = Mock()
-
-    store.includeme(config)
-
-    config.add_subscriber.assert_any_call(store.setup_mongoengine, "pyramid.events.ApplicationCreated")
-    config.add_subscriber.assert_any_call(store.provision_users, "pyramid.events.ApplicationCreated")
-    config.registry.registerUtility.assert_called_once()
-
-
 def test_provision_users_is_disabled():
-    assert store.provision_users(SimpleNamespace()) is None
+    assert store.provision_users() is None
 
 
 def test_ensure_utc_naive_normalizes_aware_datetimes():
@@ -50,9 +28,7 @@ def test_ensure_utc_naive_normalizes_aware_datetimes():
 
 
 def test_setup_mongoengine_skips_without_uri(caplog):
-    event = SimpleNamespace(app=SimpleNamespace(registry=SimpleNamespace(settings={})))
-
-    setup_mongoengine(event)
+    setup_mongoengine(None)
 
     assert "No user identity database enabled" in caplog.text
 
@@ -61,11 +37,8 @@ def test_setup_mongoengine_connects_to_configured_database(monkeypatch):
     connect = Mock()
     monkeypatch.setattr(store, "mongoengine_connect", connect)
     uri = "mongodb://localhost:27017/patzilla_test"
-    event = SimpleNamespace(app=SimpleNamespace(registry=SimpleNamespace(
-        settings={"mongodb.patzilla.uri": uri}
-    )))
 
-    setup_mongoengine(event)
+    setup_mongoengine(uri)
 
     connect.assert_called_once_with("patzilla_test", host=uri)
 
@@ -75,29 +48,10 @@ def test_setup_mongoengine_logs_connection_failure(monkeypatch, caplog):
         store, "mongoengine_connect", Mock(side_effect=RuntimeError("connection refused"))
     )
     uri = "mongodb://localhost:27017/patzilla_test"
-    event = SimpleNamespace(app=SimpleNamespace(registry=SimpleNamespace(
-        settings={"mongodb.patzilla.uri": uri}
-    )))
 
-    setup_mongoengine(event)
+    setup_mongoengine(uri)
 
     assert "Failed to connect to MongoDB database" in caplog.text
-
-
-def test_setup_pymongo_attaches_database(monkeypatch):
-    database = object()
-    client = MagicMock()
-    client.__getitem__.return_value = database
-    mongo_client = Mock(return_value=client)
-    monkeypatch.setattr(store, "MongoClient", mongo_client)
-    uri = "mongodb://localhost:27017/patzilla_test"
-    request = SimpleNamespace(registry=SimpleNamespace(settings={"mongodb.patzilla.uri": uri}))
-
-    setup_pymongo(SimpleNamespace(request=request))
-
-    mongo_client.assert_called_once_with(uri)
-    client.__getitem__.assert_called_once_with("patzilla_test")
-    assert request.db is database
 
 
 def test_user_password_hashing_and_check_password(mongo_db):
@@ -142,26 +96,23 @@ def test_user_session_validity():
     assert session.is_valid() is True
 
 
-def test_measure_upstream_creates_and_updates_metrics(mongo_db, monkeypatch):
-    request = SimpleNamespace(user=SimpleNamespace(userid="user-1"))
-    monkeypatch.setattr(store, "get_current_request", lambda: request)
+def test_measure_upstream_creates_and_updates_metrics(mongo_db):
     manager = UserMetricsManager()
 
-    manager.measure_upstream("ops", 100)
+    manager.measure_upstream("ops", 100, userid="user-1")
     metrics = UserMetrics.objects.get(userid="user-1")  # ty: ignore[unresolved-attribute]
     assert metrics.transfer["ops"] == {"total_response_size": 100, "message_count": 1}
 
-    manager.measure_upstream("ops", 50)
+    manager.measure_upstream("ops", 50, userid="user-1")
     metrics.reload()
     assert metrics.transfer["ops"] == {"total_response_size": 150, "message_count": 2}
 
 
-def test_measure_upstream_skips_request_without_user(mongo_db, monkeypatch):
-    monkeypatch.setattr(store, "get_current_request", lambda: SimpleNamespace())
+def test_measure_upstream_records_anonymous_transfers(mongo_db):
+    UserMetricsManager().measure_upstream("ops", 100, userid=None)
 
-    UserMetricsManager().measure_upstream("ops", 100)
-
-    assert UserMetrics.objects.count() == 0  # ty: ignore[unresolved-attribute]
+    metrics = UserMetrics.objects.get(userid=None)  # ty: ignore[unresolved-attribute]
+    assert metrics.transfer["ops"] == {"total_response_size": 100, "message_count": 1}
 
 
 def test_user_manager_requires_fields(caplog):
