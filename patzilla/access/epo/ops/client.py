@@ -4,7 +4,7 @@ import logging
 import os
 
 import epo_ops
-from mock import mock
+from unittest.mock import Mock
 from starlette.exceptions import HTTPException
 
 from patzilla.access.generic.credentials import AbstractCredentialsGetter
@@ -70,7 +70,7 @@ def ops_client_factory(key, secret, metrics_manager=None):
     )
 
     # Attach metrics manager object to ops client instance.
-    ops.metrics_manager = metrics_manager or mock.Mock()  # ty: ignore[unresolved-attribute]
+    ops.metrics_manager = metrics_manager or Mock()  # ty: ignore[unresolved-attribute]
 
     return ops
 

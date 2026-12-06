@@ -1,4 +1,4 @@
-import mock
+from unittest import mock
 
 import pytest
 from starlette.requests import Request
@@ -49,7 +49,7 @@ def test_identity_auth_success(user_history_mock, user_mock, create_session_mock
         'tags': 'tag1,tag2',
         'modules': 'mod1,mod2',
     }
-    user_data_mock = mock.Mock(**user_data)
+    user_data_mock = mock.Mock(**user_data)  # ty: ignore[invalid-argument-type]
     user_data_mock.check_password.return_value = True
 
     user_results_mock = mock.Mock()
