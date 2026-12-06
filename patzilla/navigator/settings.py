@@ -244,15 +244,23 @@ class RuntimeSettings:
             #'<a href="https://patentfamily.com/" target="_blank" class="incognito pointer">SIP</a>',
         ]
 
-        software_version_label = 'PatZilla release: ' + self.settings.application_settings.software_version
-        software_version_link  = '<a href="https://github.com/ip-tools/patzilla" target="_blank" ' \
-                                 'class="incognito pointer">{label}</a>'.format(label=software_version_label)
-
         vendor = self.vendor or SmartMunch()
 
+        # Compute product name variants.
         productname = vendor.get('productname') or 'PatZilla'
         productname_html = vendor.get('productname_html') or '<span class="header-logo">PatZilla <i class="circle-icon">IP</i> Navigator</span>'
         productname_login = vendor.get('productname_login') or productname_html
+
+        # Compute bottom-right product name and version URLs.
+        software_product_url = 'https://patzilla.readthedocs.io/'
+        software_release_url_tpl = 'https://github.com/ip-tools/patzilla/releases/tag/{version}'
+        product_link_html = \
+            f'<a href="{software_product_url}" target="_blank" class="incognito pointer">{productname}</a>'
+        software_version = self.settings.application_settings.software_version
+        software_version_url = software_release_url_tpl.format(version=software_version)
+        software_version_link_html = \
+            f'<a href="{software_version_url}" target="_blank" class="incognito pointer">v{software_version}</a>'
+        software_release_html = f'Release: {product_link_html} {software_version_link_html}'
 
         # Format email addresses
         email = vendor.get('email') or SmartMunch()
@@ -270,10 +278,10 @@ class RuntimeSettings:
             'ui.email.support': email_support,
             'ui.email.purchase': email_purchase,
 
-            'ui.version': software_version_link,
             'ui.page.title': vendor.get('page_title') or 'Patent search', # + ' &nbsp; ' + self.beta_badge,
             'ui.page.subtitle': '',
             'ui.page.footer': 'Data sources: ' + ', '.join(data_source_list),
+            'ui.product.release': software_release_html,
         }
 
         # Transfer all properties having designated prefixes 1:1
