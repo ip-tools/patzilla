@@ -52,17 +52,8 @@ def web_environment():
 
 WEB_CONFIGURATION = """
 [ip_navigator]
-vendors = patzilla
 datasources = ops, depatisnet, espacenet
 development_mode = true
-
-[vendor:patzilla]
-organization = PatZilla
-productname = PatZilla IP Navigator
-productname_html = <span class="header-logo">PatZilla</span>
-page_title = Patent search
-copyright_html = &copy; The PatZilla Developers
-stylesheet_uri = /static/patzilla.css
 
 [auth]
 magic_link_enabled = true

@@ -58,7 +58,7 @@ class Page:
             "r": self.request,
             "h": TemplateHelpers(self.runtime),
             "url": types.SimpleNamespace(app=self.request.scope.get("root_path", "")),
-            "theme": getattr(self.runtime, "theme", None),
+            "theme": self.runtime.theme,
             "page_title": None,
         }
         namespace.update(context or {})

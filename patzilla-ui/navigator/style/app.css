@@ -901,6 +901,7 @@ img.pdf-svg[src*=svg] { height/*\**/: 18px; width/*\**/: 18px; }
 }
 .login-box {
     padding-top: 9px;
+    padding-bottom: 9px;
     padding-left: 29px;
     padding-right: 29px;
     margin: 0 auto 20px;

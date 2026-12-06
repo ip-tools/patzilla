@@ -6,6 +6,7 @@ from copy import deepcopy
 from email.utils import parseaddr
 
 from bson.json_util import LEGACY_JSON_OPTIONS
+from typing import Dict
 
 from patzilla.version import __version__
 from patzilla.navigator.util import dict_prefix_key
@@ -195,9 +196,8 @@ class RuntimeSettings:
 
         self.vendor = self.effective_vendor()
         self.config = self.config_parameters()
-        # Theming is only possible with vendor configuration.
-        if self.vendor:
-            self.theme = self.theme_parameters()
+        # Use generic defaults when no branding has been configured.
+        self.theme = self.theme_parameters()
 
         self.beta_badge = '<span class="badge badge-pill badge-success badge-large do-not-print">BETA</span>'
 
@@ -232,56 +232,77 @@ class RuntimeSettings:
 
 
     def theme_settings(self):
-        """define default settings"""
+        """Define theme settings, using generic defaults when no vendor is configured."""
 
         data_source_list = [
             '<a href="https://ops.epo.org/" target="_blank" class="incognito pointer">EPO/OPS</a>',
+            '<a href="https://worldwide.espacenet.com/" target="_blank" class="incognito pointer">Espacenet</a>',
             '<a href="https://depatisnet.dpma.de" target="_blank" class="incognito pointer">DPMA/DEPATISnet</a>',
-            '<a href="https://www.uspto.gov/" target="_blank" class="incognito pointer">USPTO/PATIMG</a>',
+            #'<a href="https://www.uspto.gov/" target="_blank" class="incognito pointer">USPTO/PATIMG</a>',
             '<a href="https://www.ic.gc.ca/eic/site/cipointernet-internetopic.nsf/eng/Home" target="_blank" class="incognito pointer">CIPO</a>',
             '<a href="https://www.ificlaims.com/" target="_blank" class="incognito pointer">IFI CLAIMS</a>',
             '<a href="https://depa.tech/" target="_blank" class="incognito pointer">MTC depa.tech</a>',
             #'<a href="https://patentfamily.com/" target="_blank" class="incognito pointer">SIP</a>',
         ]
 
-        software_version_label = 'PatZilla release: ' + self.settings.application_settings.software_version
-        software_version_link  = '<a href="https://github.com/ip-tools/patzilla" target="_blank" ' \
-                                 'class="incognito pointer">{label}</a>'.format(label=software_version_label)
+        vendor = self.vendor or SmartMunch()
 
-        vendor = self.vendor
+        # Compute product name variants.
+        productname = vendor.get('productname') or 'PatZilla'
+        productname_html = vendor.get('productname_html') or '<span class="header-logo">PatZilla <i class="circle-icon">IP</i> Navigator</span>'
+        productname_login = vendor.get('productname_login') or productname_html
+
+        # Compute bottom-right product name and version URLs.
+        software_product_url = 'https://patzilla.readthedocs.io/'
+        software_release_url_tpl = 'https://github.com/ip-tools/patzilla/releases/tag/{version}'
+        product_link_html = \
+            f'<a href="{software_product_url}" target="_blank" class="incognito pointer">{productname}</a>'
+        software_version = self.settings.application_settings.software_version
+        software_version_url = software_release_url_tpl.format(version=software_version)
+        software_version_link_html = \
+            f'<a href="{software_version_url}" target="_blank" class="incognito pointer">v{software_version}</a>'
+        software_release_html = f'Release: {product_link_html} {software_version_link_html}'
 
         # Format email addresses
-        email_support = parseaddr(vendor.email.addressbook.support)[1]
-        email_purchase = parseaddr(vendor.email.addressbook.purchase)[1]
+        email = vendor.get('email') or SmartMunch()
+        addressbook = email.get('addressbook') or SmartMunch()
+        email_support = parseaddr(addressbook.get('support') or '')[1]
+        email_purchase = parseaddr(addressbook.get('purchase') or '')[1]
 
         data = {
-            'ui.vendor.name': vendor.organization,
-            'ui.vendor.copyright': vendor.copyright_html,
-            'ui.productname': vendor.productname,
-            'ui.productname.rich': vendor.productname_html,
-            'ui.productname.html': vendor.productname_html,
-            'ui.productname.login': 'productname_login' in vendor and vendor.productname_login or vendor.productname_html,
+            'ui.vendor.name': vendor.get('organization') or 'PatZilla',
+            'ui.vendor.copyright': vendor.get('copyright_html') or '',
+            'ui.productname': productname,
+            'ui.productname.rich': productname_html,
+            'ui.productname.html': productname_html,
+            'ui.productname.login': productname_login,
             'ui.email.support': email_support,
             'ui.email.purchase': email_purchase,
 
-            'ui.version': software_version_link,
-            'ui.page.title': vendor.get('page_title', ''), # + ' &nbsp; ' + self.beta_badge,
+            'ui.page.title': vendor.get('page_title') or 'Patent search', # + ' &nbsp; ' + self.beta_badge,
             'ui.page.subtitle': '',
             'ui.page.footer': 'Data sources: ' + ', '.join(data_source_list),
+            'ui.product.release': software_release_html,
         }
 
         # Transfer all properties having designated prefixes 1:1
         prefixes = ['ui.', 'feature.']
-        for key, value in vendor.items():
-            for prefix in prefixes:
-                if key.startswith(prefix):
-                    if key.endswith('.enabled'):
-                        value = asbool(value)
-                    data[key] = value
+        def propagate_ui_feature_settings(settings_context: Dict[str, str]):
+            for key, value in settings_context.items():
+                for prefix in prefixes:
+                    if key.startswith(prefix):
+                        if key.endswith('.enabled'):
+                            value = asbool(value)
+                        data[key] = value
+
+        # Propagate global and vendor settings.
+        ip_navigator = self.settings.application_settings.get('ip_navigator', {})
+        propagate_ui_feature_settings(ip_navigator)
+        propagate_ui_feature_settings(vendor)
 
         # Backward compatibility
-        if 'ui.stylesheet' not in data:
-            data['ui.stylesheet'] = vendor.get('stylesheet_uri')
+        stylesheet = vendor.get('stylesheet_uri') or '/static/patzilla.css'
+        data.setdefault('ui.stylesheet', stylesheet)
 
         return data
 
@@ -470,7 +491,7 @@ def effective_vendor(vendor_settings, hostname):
     """
 
     # Skip resolving effective vendor when no vendors are configured at all
-    if vendor_settings is None:
+    if vendor_settings is None or not vendor_settings.vendors:
         return SmartMunch()
 
     # Select vendor by matching hostnames

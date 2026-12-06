@@ -87,6 +87,22 @@ PYRAMID_ROUTES = [
 ]
 
 
+MINIMAL_CONFIGURATION = """
+[app:main]
+mongodb.patzilla.uri = mongodb://localhost:27017/patzilla_testing
+cache.regions = search, static
+cache.search.type = memory
+cache.search.expire = 7200
+cache.static.type = memory
+cache.static.expire = 2592000
+
+[server:main]
+host = 127.0.0.1
+port = 6543
+threads = 8
+"""
+
+
 def make_client(tmp_path, configuration=WEB_CONFIGURATION):
     path = tmp_path / "patzilla.ini"
     path.write_text(configuration)
@@ -145,11 +161,27 @@ def test_openapi_enabled(tmp_path):
 def test_pages(web_client):
     response = web_client.get("/navigator/login")
     assert response.status_code == 200
-    assert "PatZilla IP Navigator" in response.text
+    assert "PatZilla" in response.text
     assert web_client.get("/navigator/help/hotkeys").status_code == 200
     assert web_client.get("/navigator/embed/item").status_code == 200
     assert web_client.get("/navigator/view/pn/EP666666").status_code == 200
     assert web_client.get("/portfolio-demo?query=foo").status_code == 200
+
+
+def test_pages_without_vendor(tmp_path):
+    """
+    Minimal configurations without any branding information render with generic defaults.
+    https://github.com/ip-tools/patzilla/issues/219
+    """
+    with make_client(tmp_path, MINIMAL_CONFIGURATION) as client:
+        response = client.get("/navigator/")
+        assert response.status_code == 200
+        assert "PatZilla" in response.text
+        assert "var navigator_theme = {" in response.text
+
+        response = client.get("/navigator/login")
+        assert response.status_code == 200
+        assert "PatZilla" in response.text
 
 
 def test_vanity_redirect(web_client):

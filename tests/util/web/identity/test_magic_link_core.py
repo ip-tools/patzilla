@@ -713,7 +713,7 @@ def test_identity_api_and_verify_views_end_to_end(mongo_db):
     resp_logout_view = views.logout_view(req_logout_view, state, browser_user)
     assert isinstance(resp_logout_view, RedirectResponse)
     assert resp_logout_view.status_code == 302
-    assert resp_logout_view.headers["location"] == "/login"
+    assert resp_logout_view.headers["location"] == "http://localhost:6543/login"
     assert authenticate_session(browser_token, settings) == (None, None, False)
     session_cookie_headers = [
         header for header in resp_logout_view.headers.getlist("set-cookie")

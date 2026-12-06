@@ -2,17 +2,7 @@
 # PatZilla application configuration (development)
 # ================================================
 
-[main]
-include     = vendors.ini
-
-
 [ip_navigator]
-
-# Which vendors are enabled?
-# The selection process will use the first configured vendor as default, after that it
-# will search through the other configured vendors and will select the one which matches
-# the "hostname_matches" pattern on a first come, first serve basis.
-vendors     = patzilla
 
 # Which datasources are configured?
 # Choose one or more of ops, depatisnet, espacenet, depatisconnect, ificlaims, depatech, sip.
@@ -23,19 +13,6 @@ datasources_protected_fields = api_consumer_key, api_consumer_secret, api_uri, a
 
 # Whether to run the instance in development mode
 development_mode    = true
-
-
-# ====================
-# Vendor configuration
-# ====================
-
-[vendor:patzilla]
-organization        = PatZilla
-productname         = PatZilla IP Navigator
-productname_html    = <span class="header-logo">PatZilla <i class="circle-icon">IP</i> Navigator</span>
-page_title          = Patent search
-copyright_html      = &copy; 2013-2026, <a href="https://patzilla.readthedocs.io/" class="incognito pointer" target="_blank">The PatZilla Developers</a> — All rights reserved.
-stylesheet_uri      = /static/patzilla.css
 
 
 # ========================

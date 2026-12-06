@@ -25,6 +25,7 @@ Development
   endpoints do not respond to ``HEAD`` requests, XML responses must be requested
   explicitly using the ``Accept`` header. The OpenAPI documentation is available
   at ``/api/docs`` when enabled using ``api.docs = true``.
+- [ui] Use generic PatZilla branding when no vendor theme is configured.
 
 2026-10-20 0.170.0
 ==================
