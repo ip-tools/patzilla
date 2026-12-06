@@ -85,12 +85,12 @@ def login_came_from(request: Request, params: dict, auth_settings: AuthSettings)
     return sanitize_redirect_url(to_local_path(came_from, request, auth_settings), default='/')
 
 
-def redirect_to_login(username, reason, came_from):
+def redirect_to_login(username, reason, came_from, login_url):
     """Redirect back to the login form with an error reason."""
     params = {'username': username or '', 'error': 'true', 'reason': reason}
     if came_from and came_from != '/':
         params['came_from'] = came_from
-    return RedirectResponse('/login?' + urlencode(params), status_code=302)
+    return RedirectResponse(login_url + '?' + urlencode(params), status_code=302)
 
 
 def start_password_session(request, user, auth_settings, response):
@@ -123,6 +123,7 @@ def start_password_session(request, user, auth_settings, response):
 def login_view(request: Request, page: PageRenderer, state: State, username: str = '', came_from: str = '',
                error: LenientBool = False, reason: str = ''):
     auth_settings = AuthSettings.from_registry(state)
+    came_from = came_from or auth_settings.public_base_url
     tplvars = {
         'username': username,
         'came_from': sanitize_redirect_url(to_local_path(came_from, request, auth_settings), default=''),
@@ -142,6 +143,7 @@ def auth_view(request: Request, state: State, params: Params):
     login form, so the authentication mode lives in the application.
     """
     auth_settings = AuthSettings.from_registry(state)
+    login_url = auth_settings.public_base_url + '/login'
     form_login = (
         request.method == 'POST'
         and 'username' in params
@@ -155,12 +157,12 @@ def auth_view(request: Request, state: State, params: Params):
 
         user, reason = authenticate_password(username, password)
         if user is None:
-            return redirect_to_login(username, reason, came_from)
+            return redirect_to_login(username, reason, came_from, login_url)
 
         response = start_password_session(
             request, user, auth_settings, RedirectResponse(came_from, status_code=302))
         if response is None:
-            return redirect_to_login(username, 'session-failed', came_from)
+            return redirect_to_login(username, 'session-failed', came_from, login_url)
         return response
 
     if auth_settings.basic_auth_enabled:
@@ -189,10 +191,10 @@ def auth_view(request: Request, state: State, params: Params):
     if request.method == 'POST':
         # A protected non-form request was rewritten to `/auth`; send the browser
         # to the login form instead of treating the request body as credentials.
-        return redirect_to_login('', 'login-failed', login_came_from(request, params, auth_settings))
+        return redirect_to_login('', 'login-failed', login_came_from(request, params, auth_settings), login_url)
 
     came_from = login_came_from(request, params, auth_settings)
-    location = '/login'
+    location = login_url
     if came_from != '/':
         location += '?' + urlencode({'came_from': came_from})
     return RedirectResponse(location, status_code=302)
@@ -220,6 +222,7 @@ def auth_magic_verify(request: Request, page: PageRenderer, state: State, params
                 'error_code': 'cross-site-request',
                 'error_message': 'This sign-in request was rejected.',
                 'magic_link_enabled': auth_settings.magic_link_enabled,
+                'public_base_url': auth_settings.public_base_url,
             })
 
         try:
@@ -233,6 +236,7 @@ def auth_magic_verify(request: Request, page: PageRenderer, state: State, params
                 'error_code': ex.code,
                 'error_message': ex.message,
                 'magic_link_enabled': auth_settings.magic_link_enabled,
+                'public_base_url': auth_settings.public_base_url,
             })
         except Exception:
             # Persistence failed after the token was claimed. The token stays used, the user gets a new link.
@@ -245,6 +249,7 @@ def auth_magic_verify(request: Request, page: PageRenderer, state: State, params
                 'error_code': 'session-failed',
                 'error_message': 'Sign-in could not be completed. Please request a new sign-in link.',
                 'magic_link_enabled': auth_settings.magic_link_enabled,
+                'public_base_url': auth_settings.public_base_url,
             })
 
         # The token is claimed now. If the session cannot be created, it stays claimed,
@@ -266,6 +271,7 @@ def auth_magic_verify(request: Request, page: PageRenderer, state: State, params
                 'error_code': 'session-failed',
                 'error_message': 'Sign-in could not be completed. Please request a new sign-in link.',
                 'magic_link_enabled': auth_settings.magic_link_enabled,
+                'public_base_url': auth_settings.public_base_url,
             })
 
         # Record the login only after the session exists.
@@ -286,6 +292,7 @@ def auth_magic_verify(request: Request, page: PageRenderer, state: State, params
             'error_code': 'magic-link-disabled',
             'error_message': 'Magic-link authentication is currently disabled.',
             'magic_link_enabled': False,
+            'public_base_url': auth_settings.public_base_url,
         })
 
     try:
@@ -298,6 +305,7 @@ def auth_magic_verify(request: Request, page: PageRenderer, state: State, params
             'error_code': '',
             'error_message': '',
             'magic_link_enabled': True,
+            'public_base_url': auth_settings.public_base_url,
         })
     except MagicLinkError as ex:
         return page.render(TEMPLATE_MAGIC_LINK_VERIFY, {
@@ -308,6 +316,7 @@ def auth_magic_verify(request: Request, page: PageRenderer, state: State, params
             'error_code': ex.code,
             'error_message': ex.message,
             'magic_link_enabled': True,
+            'public_base_url': auth_settings.public_base_url,
         })
 
 
@@ -316,6 +325,7 @@ def logout_view(request: Request, state: State, user: CurrentUser):
     Revoke active session cookie and redirect to the login page.
     """
     auth_settings = AuthSettings.from_registry(state)
+    login_url = auth_settings.public_base_url + '/login'
     raw_token = request.cookies.get(auth_settings.session_cookie_name)
 
     # A failing revocation is reported, it is not treated as a successful logout.
@@ -329,6 +339,6 @@ def logout_view(request: Request, state: State, user: CurrentUser):
         except Exception:
             log.exception('Failed to record logout in user history')
 
-    response = RedirectResponse('/login', status_code=302)
+    response = RedirectResponse(login_url, status_code=302)
     clear_session_cookie(response, auth_settings, request=request)
     return response
