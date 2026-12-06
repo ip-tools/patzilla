@@ -17,7 +17,7 @@ def test_fetch_pdf_success(monkeypatch):
     get = Mock(return_value=response)
     monkeypatch.setattr(client.requests, "get", get)
 
-    assert client.fetch_pdf("EP666666A2") == b"%PDF-document"
+    assert client.fetch_pdf.__wrapped__("EP666666A2") == b"%PDF-document"
     assert get.call_args.args[0].startswith("https://data.epo.org/publication-server/pdf-document")
     assert get.call_args.kwargs["headers"]
 
@@ -31,7 +31,7 @@ def test_fetch_pdf_wrong_content_type(monkeypatch):
     monkeypatch.setattr(client.requests, "get", Mock(return_value=response))
 
     with pytest.raises(HTTPException) as exc_info:
-        client.fetch_pdf("EP666667A2")
+        client.fetch_pdf.__wrapped__("EP666667A2")
     assert exc_info.value.status_code == 404
     assert "No PDF document" in exc_info.value.detail
 
@@ -41,6 +41,6 @@ def test_fetch_pdf_not_found(monkeypatch):
     monkeypatch.setattr(client.requests, "get", Mock(return_value=response))
 
     with pytest.raises(HTTPException) as exc_info:
-        client.fetch_pdf("EP666668A2")
+        client.fetch_pdf.__wrapped__("EP666668A2")
     assert exc_info.value.status_code == 404
     assert "No document found" in exc_info.value.detail
