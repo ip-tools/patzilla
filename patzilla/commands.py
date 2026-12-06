@@ -7,6 +7,7 @@ import logging
 
 import click
 from docopt import docopt
+from bson.json_util import LEGACY_JSON_OPTIONS
 
 from patzilla.access.epo.ops.commands import ops_cli
 from patzilla.access.ificlaims.commands import ificlaims_cli
@@ -196,7 +197,7 @@ def create_user(data):
     # Create user object
     user = UserManager.add_user(**data)
     if user:
-        msg = 'Successfully created user "{}".\n{}'.format(data['username'], user.to_json(indent=4))
+        msg = 'Successfully created user "{}".\n{}'.format(data['username'], user.to_json(indent=4, json_options=LEGACY_JSON_OPTIONS))
         logger.info(msg)
 
     return user

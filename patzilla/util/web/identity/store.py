@@ -40,7 +40,7 @@ def setup_mongoengine(mongodb_uri):
         return
     mongodb_database = parse_uri(mongodb_uri)['database']
     try:
-        mongoengine_connect(mongodb_database, host=mongodb_uri)
+        mongoengine_connect(mongodb_database, host=mongodb_uri, uuidRepresentation="standard")
     except Exception:
         log.exception('Failed to connect to MongoDB database at %s', mongodb_uri)
 

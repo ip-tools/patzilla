@@ -40,7 +40,7 @@ def test_setup_mongoengine_connects_to_configured_database(monkeypatch):
 
     setup_mongoengine(uri)
 
-    connect.assert_called_once_with("patzilla_test", host=uri)
+    connect.assert_called_once_with("patzilla_test", host=uri, uuidRepresentation="standard")
 
 
 def test_setup_mongoengine_logs_connection_failure(monkeypatch, caplog):
