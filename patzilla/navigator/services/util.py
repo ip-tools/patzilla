@@ -8,6 +8,7 @@ from typing import Annotated, Dict, List, Optional, Union
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from munch import munchify
+from bson.json_util import LEGACY_JSON_OPTIONS
 from patzilla.access.generic.exceptions import ServiceError
 from patzilla.navigator.export import Dossier, DossierXlsx
 from patzilla.navigator.services import handle_generic_exception
@@ -371,7 +372,7 @@ def issue_reporter_handler(state: State, user: CurrentUser, vendor: Vendor, body
 
         # Serialize user object, anonymize sensitive user data, and attach to report.
         # Do not modify the request's user object itself.
-        user_data = json.loads(user.to_json())
+        user_data = json.loads(user.to_json(json_options=LEGACY_JSON_OPTIONS))
         user_data.pop('password', None)
         user_data.pop('upstream_credentials', None)
         report.application.user = SmartMunch(user_data)

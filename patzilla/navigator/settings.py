@@ -5,6 +5,7 @@ import logging
 from copy import deepcopy
 from email.utils import parseaddr
 
+from bson.json_util import LEGACY_JSON_OPTIONS
 
 from patzilla.version import __version__
 from patzilla.navigator.util import dict_prefix_key
@@ -316,7 +317,7 @@ class RuntimeSettings:
                 'user.')
 
             # Get representation of user attributes
-            user_dict = json.loads(user.to_json())
+            user_dict = json.loads(user.to_json(json_options=LEGACY_JSON_OPTIONS))
 
             # Strip sensitive information
             for sensitive_field in ('_id', 'password', 'upstream_credentials', 'billing'):

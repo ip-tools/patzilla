@@ -214,6 +214,7 @@ def mongo_db(mongo_container):
         alias="default",
         host=mongo_container.get_connection_url(),
         authentication_source="admin",
+        uuidRepresentation="standard",
     )
     try:
         yield client[database_name]

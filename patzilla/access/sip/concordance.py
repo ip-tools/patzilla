@@ -21,7 +21,7 @@ log = logging.getLogger(__name__)
 # ------------------------------------------
 def setup_mongoengine(mongodb_uri):
     mongodb_database = parse_uri(mongodb_uri)['database']
-    mongoengine_connect(mongodb_database, host=mongodb_uri)
+    mongoengine_connect(mongodb_database, host=mongodb_uri, uuidRepresentation="standard")
 
 
 # ------------------------------------------
