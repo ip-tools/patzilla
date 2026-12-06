@@ -161,7 +161,8 @@ class OpenDocumentDossier(Dossier):
 
             # Titles
             for title in self.get_from_xml("invention-title", tree, parent="bibliographic-data"):
-                self.writer.body.append(Paragraph("{} ({})".format(title.text, title.get("lang").upper())))
+                language = (title.get("lang") or "-").upper()
+                self.writer.body.append(Paragraph("{} ({})".format(title.text, language)))
 
             self.write_comment(number)
 
@@ -213,8 +214,17 @@ class OpenDocumentDossier(Dossier):
             info = []
             for node in self.get_from_xml("patent-classification", tree, parent="patent-classifications"):
                 info.append(node)
-            if len(info) > 0:
-                self.print_classification("Classification:", info, section)
+
+            ipc_classifications = []
+            for node in self.get_from_xml("text", tree, parent="classification-ipc"):
+                if node.text and node.text.strip():
+                    ipc_classifications.append((node.text.strip(), "IPC"))
+            for node in self.get_from_xml("text", tree, parent="classification-ipcr"):
+                if node.text and node.text.strip():
+                    ipc_classifications.append((node.text.strip(), "IPC-R"))
+
+            if len(info) > 0 or len(ipc_classifications) > 0:
+                self.print_classification("Classification:", info, section, ipc_classifications)
 
             # Other publications
             # Recover "family" data
@@ -293,7 +303,7 @@ class OpenDocumentDossier(Dossier):
                         element_dict["date"])))
 
 
-    def print_classification(self, title, info, section):
+    def print_classification(self, title, info, section, ipc_classifications=None):
         section.append(Paragraph(title, style="Biblio"))
         collection = {}
         for node in info:
@@ -324,5 +334,11 @@ class OpenDocumentDossier(Dossier):
                 collection[symbol].append(office)
             else:
                 collection[symbol] = [office,]
-        for symbol in collection.keys():
-            section.append(Paragraph(f'- {symbol} ({", ".join(collection[symbol])})'))
+        for symbol, scheme in ipc_classifications or []:
+            collection.setdefault(symbol, []).append(scheme)
+        for symbol, offices in collection.items():
+            offices = ", ".join(office for office in offices if office)
+            if offices:
+                section.append(Paragraph(f'- {symbol} ({offices})'))
+            else:
+                section.append(Paragraph(f'- {symbol}'))

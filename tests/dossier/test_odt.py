@@ -52,6 +52,34 @@ def test_odt_contains_document_details(dossier_data, monkeypatch):
     assert get_image.call_count == 3  # All image alternatives returned 404.
 
 
+def test_odt_title_without_language(dossier_data, monkeypatch):
+    from xml.etree import ElementTree
+
+    biblio = """\
+<exchange-documents xmlns="http://www.epo.org/exchange">
+  <exchange-document>
+    <bibliographic-data>
+      <invention-title>A test invention</invention-title>
+    </bibliographic-data>
+  </exchange-document>
+</exchange-documents>
+"""
+    client = Mock()
+    monkeypatch.setattr(dossier_module, "get_ops_biblio_data", Mock(return_value=biblio))
+    monkeypatch.setattr(
+        dossier_module, "ops_family_members", Mock(return_value=SimpleNamespace(items=[]))
+    )
+    monkeypatch.setattr(dossier_module, "get_ops_image", Mock(side_effect=HTTPException(404)))
+
+    payload = OpenDocumentDossier(dossier_data, client=client).create()
+
+    with ZipFile(BytesIO(payload)) as archive:
+        content = ElementTree.fromstring(archive.read("content.xml"))
+        text = " ".join(content.itertext())
+
+    assert "A test invention (-)" in text
+
+
 def test_odt_orders_documents_by_rating(dossier_data, monkeypatch):
     from xml.etree import ElementTree
 
@@ -511,6 +539,45 @@ def test_odt_classifications(dossier_data, monkeypatch, scheme):
     assert paragraphs.count("- H01M10/0525 (EP, WO)") == 1
 
 
+def test_odt_ipc_classifications(dossier_data, monkeypatch):
+    from xml.etree import ElementTree
+
+    biblio = """\
+<exchange-documents xmlns="http://www.epo.org/exchange">
+  <exchange-document>
+    <bibliographic-data>
+      <classification-ipc>
+        <text>H01M10/0525</text>
+      </classification-ipc>
+      <classifications-ipcr>
+        <classification-ipcr><text>G01F1/00</text></classification-ipcr>
+      </classifications-ipcr>
+    </bibliographic-data>
+  </exchange-document>
+</exchange-documents>
+"""
+    client = Mock()
+    monkeypatch.setattr(dossier_module, "get_ops_biblio_data", Mock(return_value=biblio))
+    monkeypatch.setattr(
+        dossier_module, "ops_family_members", Mock(return_value=SimpleNamespace(items=[]))
+    )
+    monkeypatch.setattr(dossier_module, "get_ops_image", Mock(side_effect=HTTPException(404)))
+
+    payload = OpenDocumentDossier(dossier_data, client=client).create()
+
+    with ZipFile(BytesIO(payload)) as archive:
+        content = ElementTree.fromstring(archive.read("content.xml"))
+
+    text_ns = "urn:oasis:names:tc:opendocument:xmlns:text:1.0"
+    paragraphs = [
+        "".join(node.itertext())
+        for node in content.iter(f"{{{text_ns}}}p")
+    ]
+    assert "Classification:" in paragraphs
+    assert paragraphs.count("- H01M10/0525 (IPC)") == 1
+    assert paragraphs.count("- G01F1/00 (IPC-R)") == 1
+
+
 @pytest.mark.parametrize("status", [404, 503])
 def test_odt_ep_a4_nested_family_errors(dossier_data, monkeypatch, status):
     from uuid import uuid4
@@ -641,3 +708,16 @@ def test_zip_odt_report(dossier_data, monkeypatch, odt_selected):
         else:
             assert odt_name not in archive.namelist()
             get_biblio.assert_not_called()
+
+
+def test_zip_odt_requires_client(dossier_data):
+    options = munchify({
+        "report": {"xlsx": False, "pdf": False, "csv": False, "json": False, "odt": True},
+        "media": {
+            "pdf": False, "biblio": False, "description": False,
+            "claims": False, "register": False, "family": False,
+        },
+    })
+
+    with pytest.raises(ValueError, match="requires an OPS client"):
+        Dossier(dossier_data).to_zip(options=options)

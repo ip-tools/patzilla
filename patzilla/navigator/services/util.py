@@ -328,11 +328,13 @@ def export_util_handler(kind: str, format: str, params: Params, state: State, us
             elif output_format == 'odt':
                 # Generate Text document with summaries
                 client = state.client('ops', user=user, vendor=vendor)
+                if client is None:
+                    raise HTTPException(503, 'Exporting an ODT report requires an OPS client.')
                 payload = OpenDocumentDossier(data, client=client).create()
 
             elif output_format == 'zip':
                 dossier = Dossier(data)
-                # The OPS client is optional, it is only needed when exporting media from OPS.
+                # The OPS client is needed for media exports and ODT reports.
                 client = state.client('ops', user=user, vendor=vendor)
                 payload = dossier.to_zip(client=client, options=data.get('options'))
 

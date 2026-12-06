@@ -180,7 +180,8 @@ class Dossier:
     def to_zip(self, client=None, options=None):
         """
         Create a Zip archive containing reports and media files.
-        `client` is the EPO OPS client, required for acquiring media files.
+        `client` is the EPO OPS client, required for acquiring media files and
+        rendering ODT reports for rated documents.
 
          u'options': {u'media': {u'biblio': False,
                                  u'claims': False,
@@ -232,6 +233,8 @@ class Dossier:
 
             # Add report in ODT format
             if options.report.get("odt", False):
+                if client is None and self.data.collections.rated:
+                    raise ValueError("Rendering an ODT report for rated documents requires an OPS client.")
                 from patzilla.navigator.dossier.odt import OpenDocumentDossier
                 try:
                     zipfile.writestr('report/@dossier.odt', OpenDocumentDossier(self.data, client=client).create())
