@@ -12,6 +12,7 @@ from starlette.exceptions import HTTPException
 
 from patzilla.navigator import export
 from patzilla.navigator.export import Dossier, DossierXlsx
+from patzilla.navigator.dossier import DossierText
 
 
 @pytest.fixture
@@ -194,7 +195,7 @@ def test_odt_contains_document_details(dossier_data, monkeypatch):
     monkeypatch.setattr(export, "ops_family_members", get_family)
     monkeypatch.setattr(export, "get_ops_image", get_image)
 
-    payload = export.DossierText(dossier_data, client=client).create()
+    payload = DossierText(dossier_data, client=client).create()
 
     with ZipFile(BytesIO(payload)) as archive:
         assert archive.read("mimetype") == b"application/vnd.oasis.opendocument.text"
@@ -240,7 +241,7 @@ def test_odt_orders_documents_by_rating(dossier_data, monkeypatch):
     )
     monkeypatch.setattr(export, "get_ops_image", Mock(side_effect=HTTPException(404)))
 
-    export.DossierText(dossier_data, client=client).create()
+    DossierText(dossier_data, client=client).create()
 
     # Highest ratings come first. Equal ratings and missing or invalid
     # ratings keep their original order.
@@ -306,12 +307,12 @@ def test_odt_family_lookup_errors(dossier_data, monkeypatch, error_kind):
 
     if error_kind == "service503":
         with pytest.raises(ServiceError) as exc_info:
-            export.DossierText(dossier_data, client=client).create()
+            DossierText(dossier_data, client=client).create()
 
         assert exc_info.value is error
         return
 
-    payload = export.DossierText(dossier_data, client=client).create()
+    payload = DossierText(dossier_data, client=client).create()
 
     with ZipFile(BytesIO(payload)) as archive:
         assert archive.read("mimetype") == b"application/vnd.oasis.opendocument.text"
@@ -357,7 +358,7 @@ def test_odt_embeds_full_document_drawing_fallback(dossier_data, monkeypatch):
     )
     monkeypatch.setattr(export, "get_ops_image", get_image)
 
-    payload = export.DossierText(dossier_data, client=client).create()
+    payload = DossierText(dossier_data, client=client).create()
 
     assert [entry.args[2:] for entry in get_image.call_args_list] == [
         (1, "FirstPageClipping", "png"),
@@ -422,7 +423,7 @@ def test_odt_document_ids(dossier_data, monkeypatch):
     )
     monkeypatch.setattr(export, "get_ops_image", Mock(side_effect=HTTPException(404)))
 
-    payload = export.DossierText(dossier_data, client=client).create()
+    payload = DossierText(dossier_data, client=client).create()
 
     with ZipFile(BytesIO(payload)) as archive:
         content = ElementTree.fromstring(archive.read("content.xml"))
@@ -475,7 +476,7 @@ def test_odt_contains_inventors(dossier_data, monkeypatch):
     )
     monkeypatch.setattr(export, "get_ops_image", Mock(side_effect=HTTPException(404)))
 
-    payload = export.DossierText(dossier_data, client=client).create()
+    payload = DossierText(dossier_data, client=client).create()
 
     with ZipFile(BytesIO(payload)) as archive:
         content = ElementTree.fromstring(archive.read("content.xml"))
@@ -541,7 +542,7 @@ def test_odt_classifications(dossier_data, monkeypatch, scheme):
     )
     monkeypatch.setattr(export, "get_ops_image", Mock(side_effect=HTTPException(404)))
 
-    payload = export.DossierText(dossier_data, client=client).create()
+    payload = DossierText(dossier_data, client=client).create()
 
     with ZipFile(BytesIO(payload)) as archive:
         content = ElementTree.fromstring(archive.read("content.xml"))
@@ -661,12 +662,12 @@ def test_odt_ep_a4_nested_family_errors(dossier_data, monkeypatch, status):
 
     if status == 503:
         with pytest.raises(HTTPException) as exc_info:
-            export.DossierText(dossier_data, client=client).create()
+            DossierText(dossier_data, client=client).create()
 
         assert exc_info.value is nested_error
         assert image_family.call_count == 1
     else:
-        payload = export.DossierText(dossier_data, client=client).create()
+        payload = DossierText(dossier_data, client=client).create()
 
         with ZipFile(BytesIO(payload)) as archive:
             assert archive.read("mimetype") == (
