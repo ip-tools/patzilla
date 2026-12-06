@@ -14,10 +14,10 @@ from patzilla.util.date import date_iso, parse_date_universal
 from patzilla.util.numbers.common import decode_patent_number
 
 
-class DossierText(Dossier):
+class OpenDocumentDossier(Dossier):
 
     def __init__(self, data, client=None):
-        super(DossierText, self).__init__(data)
+        super(OpenDocumentDossier, self).__init__(data)
         self.client = client
         self.writer = Document('text')
         self.section_counter = 1

@@ -7,8 +7,8 @@ import pytest
 from munch import munchify
 from starlette.exceptions import HTTPException
 
-from patzilla.navigator.dossier import text as dossier_module
-from patzilla.navigator.dossier.text import DossierText
+from patzilla.navigator.dossier import odt as dossier_module
+from patzilla.navigator.dossier.odt import OpenDocumentDossier
 from patzilla.navigator.export import Dossier
 
 
@@ -34,7 +34,7 @@ def test_odt_contains_document_details(dossier_data, monkeypatch):
     monkeypatch.setattr(dossier_module, "ops_family_members", get_family)
     monkeypatch.setattr(dossier_module, "get_ops_image", get_image)
 
-    payload = DossierText(dossier_data, client=client).create()
+    payload = OpenDocumentDossier(dossier_data, client=client).create()
 
     with ZipFile(BytesIO(payload)) as archive:
         assert archive.read("mimetype") == b"application/vnd.oasis.opendocument.text"
@@ -83,7 +83,7 @@ def test_odt_orders_documents_by_rating(dossier_data, monkeypatch):
     )
     monkeypatch.setattr(dossier_module, "get_ops_image", Mock(side_effect=HTTPException(404)))
 
-    payload = DossierText(dossier_data, client=client).create()
+    payload = OpenDocumentDossier(dossier_data, client=client).create()
 
     # Highest ratings come first. Equal ratings and missing or invalid
     # ratings keep their original order.
@@ -136,7 +136,7 @@ def test_odt_skips_rated_entries_without_document_number(dossier_data, monkeypat
     )
     monkeypatch.setattr(dossier_module, "get_ops_image", Mock(side_effect=HTTPException(404)))
 
-    payload = DossierText(dossier_data, client=client).create()
+    payload = OpenDocumentDossier(dossier_data, client=client).create()
 
     with ZipFile(BytesIO(payload)) as archive:
         content = ElementTree.fromstring(archive.read("content.xml"))
@@ -157,7 +157,7 @@ def test_odt_keeps_comment_when_biblio_missing(dossier_data, monkeypatch):
     monkeypatch.setattr(dossier_module, "ops_family_members", get_family)
     monkeypatch.setattr(dossier_module, "get_ops_image", get_image)
 
-    payload = DossierText(dossier_data, client=client).create()
+    payload = OpenDocumentDossier(dossier_data, client=client).create()
 
     with ZipFile(BytesIO(payload)) as archive:
         content = ElementTree.fromstring(archive.read("content.xml"))
@@ -175,7 +175,7 @@ def test_odt_propagates_biblio_server_errors(dossier_data, monkeypatch):
     monkeypatch.setattr(dossier_module, "get_ops_biblio_data", Mock(side_effect=error))
 
     with pytest.raises(HTTPException) as exc_info:
-        DossierText(dossier_data, client=Mock()).create()
+        OpenDocumentDossier(dossier_data, client=Mock()).create()
 
     assert exc_info.value is error
 
@@ -202,7 +202,7 @@ def test_odt_handles_missing_query_metadata(dossier_data, monkeypatch):
     )
     monkeypatch.setattr(dossier_module, "get_ops_image", Mock(side_effect=HTTPException(404)))
 
-    payload = DossierText(dossier_data, client=client).create()
+    payload = OpenDocumentDossier(dossier_data, client=client).create()
 
     with ZipFile(BytesIO(payload)) as archive:
         content = ElementTree.fromstring(archive.read("content.xml"))
@@ -261,12 +261,12 @@ def test_odt_family_lookup_errors(dossier_data, monkeypatch, error_kind):
 
     if error_kind == "service503":
         with pytest.raises(ServiceError) as exc_info:
-            DossierText(dossier_data, client=client).create()
+            OpenDocumentDossier(dossier_data, client=client).create()
 
         assert exc_info.value is error
         return
 
-    payload = DossierText(dossier_data, client=client).create()
+    payload = OpenDocumentDossier(dossier_data, client=client).create()
 
     with ZipFile(BytesIO(payload)) as archive:
         assert archive.read("mimetype") == b"application/vnd.oasis.opendocument.text"
@@ -312,7 +312,7 @@ def test_odt_embeds_full_document_drawing_fallback(dossier_data, monkeypatch):
     )
     monkeypatch.setattr(dossier_module, "get_ops_image", get_image)
 
-    payload = DossierText(dossier_data, client=client).create()
+    payload = OpenDocumentDossier(dossier_data, client=client).create()
 
     assert [entry.args[2:] for entry in get_image.call_args_list] == [
         (1, "FirstPageClipping", "png"),
@@ -377,7 +377,7 @@ def test_odt_document_ids(dossier_data, monkeypatch):
     )
     monkeypatch.setattr(dossier_module, "get_ops_image", Mock(side_effect=HTTPException(404)))
 
-    payload = DossierText(dossier_data, client=client).create()
+    payload = OpenDocumentDossier(dossier_data, client=client).create()
 
     with ZipFile(BytesIO(payload)) as archive:
         content = ElementTree.fromstring(archive.read("content.xml"))
@@ -430,7 +430,7 @@ def test_odt_contains_inventors(dossier_data, monkeypatch):
     )
     monkeypatch.setattr(dossier_module, "get_ops_image", Mock(side_effect=HTTPException(404)))
 
-    payload = DossierText(dossier_data, client=client).create()
+    payload = OpenDocumentDossier(dossier_data, client=client).create()
 
     with ZipFile(BytesIO(payload)) as archive:
         content = ElementTree.fromstring(archive.read("content.xml"))
@@ -496,7 +496,7 @@ def test_odt_classifications(dossier_data, monkeypatch, scheme):
     )
     monkeypatch.setattr(dossier_module, "get_ops_image", Mock(side_effect=HTTPException(404)))
 
-    payload = DossierText(dossier_data, client=client).create()
+    payload = OpenDocumentDossier(dossier_data, client=client).create()
 
     with ZipFile(BytesIO(payload)) as archive:
         content = ElementTree.fromstring(archive.read("content.xml"))
@@ -558,12 +558,12 @@ def test_odt_ep_a4_nested_family_errors(dossier_data, monkeypatch, status):
 
     if status == 503:
         with pytest.raises(HTTPException) as exc_info:
-            DossierText(dossier_data, client=client).create()
+            OpenDocumentDossier(dossier_data, client=client).create()
 
         assert exc_info.value is nested_error
         assert image_family.call_count == 1
     else:
-        payload = DossierText(dossier_data, client=client).create()
+        payload = OpenDocumentDossier(dossier_data, client=client).create()
 
         with ZipFile(BytesIO(payload)) as archive:
             assert archive.read("mimetype") == (
@@ -591,7 +591,7 @@ def test_odt_ep_a4_nested_family_errors(dossier_data, monkeypatch, status):
 def test_zip_odt_report(dossier_data, monkeypatch, odt_selected):
     from xml.etree import ElementTree
 
-    from patzilla.navigator.dossier import text as dossier_module
+    from patzilla.navigator.dossier import odt as dossier_module
 
     biblio = """\
 <exchange-documents xmlns="http://www.epo.org/exchange">

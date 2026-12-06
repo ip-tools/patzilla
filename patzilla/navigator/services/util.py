@@ -11,7 +11,7 @@ from munch import munchify
 from bson.json_util import LEGACY_JSON_OPTIONS
 from patzilla.access.generic.exceptions import ServiceError
 from patzilla.navigator.export import Dossier, DossierXlsx
-from patzilla.navigator.dossier.text import DossierText
+from patzilla.navigator.dossier.odt import OpenDocumentDossier
 from patzilla.navigator.services import handle_generic_exception
 from patzilla.util.config import asbool, read_list
 from patzilla.util.cql.util import pair_to_cql
@@ -328,7 +328,7 @@ def export_util_handler(kind: str, format: str, params: Params, state: State, us
             elif output_format == 'odt':
                 # Generate Text document with summaries
                 client = state.client('ops', user=user, vendor=vendor)
-                payload = DossierText(data, client=client).create()
+                payload = OpenDocumentDossier(data, client=client).create()
 
             elif output_format == 'zip':
                 dossier = Dossier(data)

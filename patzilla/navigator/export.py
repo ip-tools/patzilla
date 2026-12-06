@@ -232,9 +232,9 @@ class Dossier:
 
             # Add report in ODT format
             if options.report.get("odt", False):
-                from patzilla.navigator.dossier.text import DossierText
+                from patzilla.navigator.dossier.odt import OpenDocumentDossier
                 try:
-                    zipfile.writestr('report/@dossier.odt', DossierText(self.data, client=client).create())
+                    zipfile.writestr('report/@dossier.odt', OpenDocumentDossier(self.data, client=client).create())
                 except Exception as ex:
                     log.error('Rendering dossier to ODT failed. ' \
                               'Exception: {ex}\n{trace}'.format(ex=ex, trace=exception_traceback()))
