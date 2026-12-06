@@ -229,7 +229,7 @@ class Dossier:
 
             # Add report in ODT format
             if options.report.get("odt", False):
-                from patzilla.navigator.dossier import DossierText
+                from patzilla.navigator.dossier.text import DossierText
                 try:
                     zipfile.writestr('report/@dossier.odt', DossierText(self.data, client=client).create())
                 except Exception as ex:
