@@ -6,7 +6,7 @@ from munch import munchify
 from openpyxl import load_workbook
 
 from patzilla.navigator.dossier.xlsx import ExcelDossier
-from patzilla.navigator.export import Dossier
+from patzilla.navigator.dossier.base import Dossier
 
 
 def test_xlsx_contains_queries_and_comments(dossier_data, tmp_path, monkeypatch):

@@ -12,7 +12,7 @@ from munch import Munch
 
 from xlsxwriter.worksheet import Worksheet
 
-from patzilla.navigator.export import Dossier
+from patzilla.navigator.dossier.base import Dossier
 from patzilla.util.python.system import find_program_candidate
 
 

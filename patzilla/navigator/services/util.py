@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from munch import munchify
 from bson.json_util import LEGACY_JSON_OPTIONS
 from patzilla.access.generic.exceptions import ServiceError
-from patzilla.navigator.export import Dossier
+from patzilla.navigator.dossier.base import Dossier
 from patzilla.navigator.dossier.xlsx import ExcelDossier
 from patzilla.navigator.dossier.odt import OpenDocumentDossier
 from patzilla.navigator.services import handle_generic_exception

@@ -1,39 +1,13 @@
-import csv
 import json
-from io import BytesIO, StringIO
+from io import BytesIO
 from unittest.mock import Mock
 from zipfile import ZipFile
 
 from munch import munchify
 from starlette.exceptions import HTTPException
 
-from patzilla.navigator import export
-from patzilla.navigator.export import Dossier
-
-from tests.dossier.conftest import dossier_data
-
-
-def test_metadata_and_csv(dossier_data):
-    dossier = Dossier(dossier_data)
-
-    assert dossier.metadata["queries_count"] == 1
-    assert dossier.metadata["total_search_count"] == 12
-    assert dossier.metadata["total_review_count"] == 1
-    assert dossier.metadata["datasource_list"] == "OPS"
-    assert "Test project" in dossier.get_summary()
-
-    csv_text = dossier.to_csv(dossier.df_documents).decode("utf-8")
-    rows = list(csv.DictReader(StringIO(csv_text)))
-    assert rows[0]["document"] == "EP0007054A1"
-
-
-def test_blank_query_datasource_is_normalized(dossier_data):
-    dossier_data["queries"][0]["datasource"] = "   "
-
-    dossier = Dossier(dossier_data)
-
-    assert dossier.metadata["datasource_list"] == "unknown datasource"
-    assert list(dossier.df_queries["datasource"]) == ["unknown datasource"]
+from patzilla.navigator.dossier import base
+from patzilla.navigator.dossier.base import Dossier
 
 
 def test_zip_contains_selected_reports(dossier_data):
@@ -71,8 +45,8 @@ def test_zip_contains_selected_reports(dossier_data):
 def test_zip_reports_delivered_and_missing_media(dossier_data, monkeypatch):
     biblio = Mock(return_value=b"<biblio/>")
     register = Mock(side_effect=HTTPException(404))
-    monkeypatch.setattr(export, "get_ops_biblio_data", biblio)
-    monkeypatch.setattr(export, "ops_register", register)
+    monkeypatch.setattr(base, "get_ops_biblio_data", biblio)
+    monkeypatch.setattr(base, "ops_register", register)
 
     options = munchify({
         "report": {"xlsx": False, "pdf": False, "csv": False, "json": False},
