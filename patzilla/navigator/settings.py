@@ -6,6 +6,7 @@ from copy import deepcopy
 from email.utils import parseaddr
 
 from bson.json_util import LEGACY_JSON_OPTIONS
+from typing import Dict
 
 from patzilla.version import __version__
 from patzilla.navigator.util import dict_prefix_key
@@ -286,12 +287,18 @@ class RuntimeSettings:
 
         # Transfer all properties having designated prefixes 1:1
         prefixes = ['ui.', 'feature.']
-        for key, value in vendor.items():
-            for prefix in prefixes:
-                if key.startswith(prefix):
-                    if key.endswith('.enabled'):
-                        value = asbool(value)
-                    data[key] = value
+        def propagate_ui_feature_settings(settings_context: Dict[str, str]):
+            for key, value in settings_context.items():
+                for prefix in prefixes:
+                    if key.startswith(prefix):
+                        if key.endswith('.enabled'):
+                            value = asbool(value)
+                        data[key] = value
+
+        # Propagate global and vendor settings.
+        ip_navigator = self.settings.application_settings.get('ip_navigator', {})
+        propagate_ui_feature_settings(ip_navigator)
+        propagate_ui_feature_settings(vendor)
 
         # Backward compatibility
         stylesheet = vendor.get('stylesheet_uri') or '/static/patzilla.css'
