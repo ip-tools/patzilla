@@ -51,6 +51,14 @@ def web_environment():
 
 
 WEB_CONFIGURATION = """
+[app:main]
+mongodb.patzilla.uri = mongodb://localhost:27017/patzilla_testing
+
+[server:main]
+host = 127.0.0.1
+port = 6543
+threads = 8
+
 [ip_navigator]
 datasources = ops, depatisnet, espacenet
 development_mode = true
@@ -71,14 +79,6 @@ purchase = purchase@example.org
 
 [proxy]
 trusted_hosts = *
-
-[app:main]
-mongodb.patzilla.uri = mongodb://localhost:27017/patzilla_testing
-
-[server:main]
-host = 127.0.0.1
-port = 6543
-threads = 8
 """
 
 
