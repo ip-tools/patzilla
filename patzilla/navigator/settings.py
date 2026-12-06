@@ -250,7 +250,7 @@ class RuntimeSettings:
         vendor = self.vendor or SmartMunch()
 
         productname = vendor.get('productname') or 'PatZilla'
-        productname_html = vendor.get('productname_html') or productname
+        productname_html = vendor.get('productname_html') or '<span class="header-logo">PatZilla <i class="circle-icon">IP</i> Navigator</span>'
         productname_login = vendor.get('productname_login') or productname_html
 
         # Format email addresses
@@ -270,7 +270,7 @@ class RuntimeSettings:
             'ui.email.purchase': email_purchase,
 
             'ui.version': software_version_link,
-            'ui.page.title': vendor.get('page_title') or '', # + ' &nbsp; ' + self.beta_badge,
+            'ui.page.title': vendor.get('page_title') or 'Patent search', # + ' &nbsp; ' + self.beta_badge,
             'ui.page.subtitle': '',
             'ui.page.footer': 'Data sources: ' + ', '.join(data_source_list),
         }
@@ -285,9 +285,8 @@ class RuntimeSettings:
                     data[key] = value
 
         # Backward compatibility
-        stylesheet = vendor.get('stylesheet_uri')
-        if stylesheet:
-            data.setdefault('ui.stylesheet', stylesheet)
+        stylesheet = vendor.get('stylesheet_uri') or '/static/patzilla.css'
+        data.setdefault('ui.stylesheet', stylesheet)
 
         return data
 

@@ -47,7 +47,7 @@
     <form class="form-signin" method="post" action="${r.url.path | h}">
         <div class="row">
             <div class="col-12">
-                <h2 class="form-signin-heading">Complete sign in</h2>
+                <!-- <h2 class="form-signin-heading">Complete sign in</h2> -->
                 <p>
                     Sign in as <strong>${email | h}</strong>.
                 </p>
@@ -76,6 +76,7 @@
     </div>
     % endif
 
+    % if theme['ui.vendor.copyright']:
     <div class="row" style="padding-top: 1em; padding-bottom: 1em">
         <div class="col-12">
             <hr class="clear-margin"/>
@@ -84,6 +85,7 @@
             </div>
         </div>
     </div>
+    % endif
 
 </div>
 
