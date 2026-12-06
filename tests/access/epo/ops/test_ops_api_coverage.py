@@ -793,3 +793,374 @@ def test_analytics_family(monkeypatch):
     monkeypatch.setattr(api, "ops_published_data_search", lambda *args: response)
     monkeypatch.setattr(api, "ops_family_members", Mock(side_effect=RuntimeError("missing")))
     assert api.analytics_family("client", "q") == {"fam1": {}}
+
+
+def test_ops_published_data_search_swap_family(monkeypatch):
+    results = {"results": True}
+    swapped = SimpleNamespace(swapped=True)
+    monkeypatch.setattr(api, "ops_published_data_search", Mock(return_value=results))
+    swap = Mock(return_value=swapped)
+    monkeypatch.setattr(api, "results_swap_family_members", swap)
+
+    assert api.ops_published_data_search_swap_family.__wrapped__(
+        "client", "biblio", "q", "1-10"
+    ) is swapped
+    swap.assert_called_once_with("client", results)
+
+
+def test_ops_published_data_search_wrapper(monkeypatch):
+    monkeypatch.setattr(api, "ops_published_data_search_real", Mock(return_value="result"))
+    assert api.ops_published_data_search.__wrapped__("client", "biblio", "q", "1-10") == "result"
+
+
+def test_results_swap_family_members_biblio_error(monkeypatch):
+    response = {
+        "ops:world-patent-data": {
+            "ops:biblio-search": {
+                "ops:search-result": {
+                    "exchange-documents": [
+                        {"exchange-document": [exchange_document("FR", "111", "A1", "fam1")]}
+                    ]
+                }
+            }
+        }
+    }
+    family = SimpleNamespace(
+        items=[
+            {"publication": {"number-docdb": "DE1A1"}},
+            {"publication": {"number-docdb": "DE2A1"}},
+        ]
+    )
+    monkeypatch.setattr(api, "ops_family_members", lambda client, number: family)
+    monkeypatch.setattr(
+        api,
+        "ops_biblio_documents",
+        Mock(
+            side_effect=[
+                RuntimeError("missing"),
+                [exchange_document("DE", "2", "A1", "fam1")],
+            ]
+        ),
+    )
+
+    result = api.results_swap_family_members("client", response)
+    assert result.selected_numbers == ["DE2A1"]
+
+
+def test_image_representative_from_family_filter_and_empty(monkeypatch):
+    class Family:
+        def __init__(self, alternatives):
+            self.alternatives = alternatives
+
+        def publications_by_country(self, exclude=None, countries=None):
+            return self.alternatives
+
+    monkeypatch.setattr(
+        api, "ops_family_members", lambda client, number: Family(["DE1A1", "WO1A1"])
+    )
+    patent = SmartMunch({"country": "DE", "number": "123", "kind": "A5"})
+
+    assert api.image_representative_from_family(
+        "client", patent, ["DE", "WO"], func_filter=lambda item: item.startswith("WO")
+    ) is True
+    assert patent.country == "WO"
+    assert patent.number == "1"
+
+    monkeypatch.setattr(api, "ops_family_members", lambda client, number: Family([]))
+    patent = SmartMunch({"country": "DE", "number": "123", "kind": "A5"})
+    assert api.image_representative_from_family("client", patent, ["DE", "WO"]) is False
+
+
+def test_image_representative_kindcode_filter(monkeypatch):
+    def representative(client, patent, countries, func_filter=None):
+        assert func_filter is not None
+        assert func_filter("DE1A5") is False
+        assert func_filter("DE1A8") is False
+        assert func_filter("DE1A1") is True
+        return "representative"
+
+    monkeypatch.setattr(api, "image_representative_from_family", representative)
+    patent = SmartMunch({"country": "DE", "number": "123", "kind": "A5"})
+    assert api.image_representative("client", patent) == "representative"
+
+
+def test_get_ops_image_pdf(monkeypatch):
+    get_ops_image = Mock(return_value=b"pdf")
+    monkeypatch.setattr(api, "get_ops_image", get_ops_image)
+    assert api.get_ops_image_pdf.__wrapped__("client", "EP1", 2) == b"pdf"
+    get_ops_image.assert_called_once_with("client", "EP1", 2, "FullDocument", "pdf")
+
+
+@pytest.mark.parametrize(
+    "status_code,text,expected",
+    [
+        (500, "SERVER.DomainAccess", "maintenance mode"),
+        (404, "CLIENT.InvalidCountryCode", "InvalidCountryCode"),
+        (404, "SERVER.NoExtendedFamily", "NoExtendedFamily"),
+    ],
+)
+def test_handle_error_special_cases(status_code, text, expected):
+    response = SimpleNamespace(
+        status_code=status_code,
+        reason="Error",
+        text=text,
+        headers={"content-type": "text/xml"},
+        content=text.encode(),
+        url="https://ops.example/resource",
+    )
+
+    error = api.handle_error(response, "ops-search")
+    assert expected in error.errors[0]["description"]["text"]
+
+
+def test_analytics_family_enrichment(monkeypatch):
+    response = {
+        "ops:world-patent-data": {
+            "ops:biblio-search": {
+                "ops:search-result": {
+                    "exchange-documents": [
+                        {
+                            "exchange-document": {
+                                "@family-id": "fam1",
+                                "bibliographic-data": {
+                                    "publication-reference": {
+                                        "document-id": [
+                                            {
+                                                "@document-id-type": "epodoc",
+                                                "doc-number": {"$": "EP1A1"},
+                                            }
+                                        ]
+                                    }
+                                },
+                            }
+                        }
+                    ]
+                }
+            }
+        }
+    }
+    family_member = {
+        "publication": {
+            "number-docdb": "EP1A1",
+            "number-epodoc": "EP1A1",
+        }
+    }
+    family = SimpleNamespace(
+        items=[family_member],
+        raw=[
+            {
+                "priority-claim": {
+                    "priority-active-indicator": {"$": "YES"},
+                    "document-id": [
+                        {
+                            "@document-id-type": "docdb",
+                            "country": {"$": "DE"},
+                            "doc-number": {"$": "1"},
+                            "kind": {"$": "A1"},
+                            "date": {"$": "20110101"},
+                        }
+                    ],
+                }
+            }
+        ],
+    )
+    claims_response = {
+        "ops:world-patent-data": {
+            "ftxt:fulltext-documents": {
+                "ftxt:fulltext-document": {
+                    "claims": {
+                        "@lang": "en",
+                        "claim": {
+                            "claim-text": [
+                                {"$": "one two"},
+                                {"$": "three"},
+                            ]
+                        },
+                    }
+                }
+            }
+        }
+    }
+    description_response = {
+        "ops:world-patent-data": {
+            "ftxt:fulltext-documents": {
+                "ftxt:fulltext-document": {
+                    "description": {
+                        "@lang": "en",
+                        "p": [{"$": "four five"}, {"$": "six"}],
+                    }
+                }
+            }
+        }
+    }
+    register_response = {
+        "ops:world-patent-data": {
+            "ops:register-search": {
+                "reg:register-documents": {
+                    "reg:register-document": {
+                        "reg:bibliographic-data": {
+                            "reg:designation-of-states": [
+                                {
+                                    "@change-gazette-num": "1",
+                                    "reg:designation-pct": {
+                                        "reg:regional": {
+                                            "reg:region": {
+                                                "reg:country": {"$": "EP"},
+                                            },
+                                            "reg:country": [{"$": "DE"}, {"$": "FR"}],
+                                        }
+                                    },
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    monkeypatch.setattr(api, "ops_published_data_search", lambda *args: response)
+    monkeypatch.setattr(api, "ops_family_members", lambda client, number: family)
+    monkeypatch.setattr(api, "ops_claims", lambda client, number: claims_response)
+    monkeypatch.setattr(api, "ops_description", lambda client, number: description_response)
+    monkeypatch.setattr(
+        api,
+        "inquire_images",
+        lambda client, number: {"META": {"drawing-total-count": 2}},
+    )
+    monkeypatch.setattr(api, "ops_register", lambda *args: register_response)
+
+    payload = api.analytics_family("client", "q")
+    assert payload["fam1"]["family-members"] == [family_member]
+    assert payload["fam1"]["priority-claim"] == {
+        "number-docdb": "DE1A1",
+        "date": "20110101",
+    }
+    assert family_member["statistics"] == {
+        "claims-language": "en",
+        "claims-words-first": 2,
+        "claims-words-total": 3,
+        "claims-count": 2,
+        "description-words-total": 3,
+        "drawings-count": 2,
+    }
+    assert family_member["register"]["designated-states"] == {
+        "gazette-num": "1",
+        "region": "EP",
+        "countries": ["DE", "FR"],
+    }
+
+
+def test_analytics_family_enrichment_errors(monkeypatch):
+    response = {
+        "ops:world-patent-data": {
+            "ops:biblio-search": {
+                "ops:search-result": {
+                    "exchange-documents": [
+                        {
+                            "exchange-document": {
+                                "@family-id": "fam1",
+                                "bibliographic-data": {
+                                    "publication-reference": {
+                                        "document-id": [
+                                            {
+                                                "@document-id-type": "epodoc",
+                                                "doc-number": {"$": "EP1A1"},
+                                            }
+                                        ]
+                                    }
+                                },
+                            }
+                        }
+                    ]
+                }
+            }
+        }
+    }
+    family_member_one = {
+        "publication": {"number-docdb": "EP1A1", "number-epodoc": "EP1A1"}
+    }
+    family_member_two = {
+        "publication": {"number-docdb": "EP2A1", "number-epodoc": "EP2A1"}
+    }
+    family = SimpleNamespace(
+        items=[family_member_one, family_member_two],
+        raw=[{"priority-claim": {}}],
+    )
+    claims_response = {
+        "ops:world-patent-data": {
+            "ftxt:fulltext-documents": {
+                "ftxt:fulltext-document": {
+                    "claims": {
+                        "@lang": "en",
+                        "claim": {"claim-text": [{"$": "one two"}]},
+                    }
+                }
+            }
+        }
+    }
+    description_response = {
+        "ops:world-patent-data": {
+            "ftxt:fulltext-documents": {
+                "ftxt:fulltext-document": {
+                    "description": {"@lang": "en", "p": [{"$": "four five"}]}
+                }
+            }
+        }
+    }
+    malformed_register_response = {
+        "ops:world-patent-data": {
+            "ops:register-search": {
+                "reg:register-documents": {
+                    "reg:register-document": {
+                        "reg:bibliographic-data": {
+                            "reg:designation-of-states": [{"@change-gazette-num": "1"}]
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    monkeypatch.setattr(api, "ops_published_data_search", lambda *args: response)
+    monkeypatch.setattr(api, "ops_family_members", lambda client, number: family)
+    monkeypatch.setattr(
+        api,
+        "ops_claims",
+        Mock(
+            side_effect=lambda client, number: (
+                RuntimeError("missing") if number == "EP1A1" else claims_response
+            )
+        ),
+    )
+    monkeypatch.setattr(
+        api,
+        "ops_description",
+        Mock(
+            side_effect=lambda client, number: (
+                RuntimeError("missing") if number == "EP1A1" else description_response
+            )
+        ),
+    )
+    monkeypatch.setattr(
+        api,
+        "inquire_images",
+        Mock(side_effect=RuntimeError("missing")),
+    )
+    monkeypatch.setattr(
+        api,
+        "ops_register",
+        Mock(side_effect=[RuntimeError("missing"), malformed_register_response]),
+    )
+
+    payload = api.analytics_family("client", "q")
+    assert "statistics" not in family_member_one
+    assert family_member_two["statistics"] == {
+        "claims-language": "en",
+        "claims-words-first": 2,
+        "claims-words-total": 2,
+        "claims-count": 1,
+        "description-words-total": 2,
+    }
+    assert "register" not in family_member_two
+    assert payload["fam1"]["family-members"] == [family_member_one, family_member_two]
