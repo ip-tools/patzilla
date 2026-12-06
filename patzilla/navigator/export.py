@@ -12,6 +12,7 @@ import html2text
 import where
 import envoy
 from io import BytesIO
+from math import isfinite
 from textwrap import dedent
 
 from cornice.renderer import JSONError
@@ -851,7 +852,24 @@ class DossierText(Dossier):
                 )
             ))
         self.writer.insert_style(style_horiz)
-        for document in self.data.collections.rated:
+
+        def rating_sort_key(document):
+            """
+            Sort documents by rating, most relevant first.
+
+            Documents without a valid rating are placed at the end.
+            Sorting is stable, so documents with equal ratings keep their order.
+            """
+            try:
+                score = float(document.get("score"))
+            except (TypeError, ValueError):
+                return (1, 0.0)
+
+            if not isfinite(score):
+                return (1, 0.0)
+            return (0, -score)
+
+        for document in sorted(self.data.collections.rated, key=rating_sort_key):
             self.writer.body.append(Header(1, document.number))
 
             log.info('Data acquisition for document {document}'.format(document=document.number))

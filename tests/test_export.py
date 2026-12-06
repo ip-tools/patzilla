@@ -214,6 +214,50 @@ def test_odt_contains_document_details(dossier_data, monkeypatch):
     assert get_image.call_count == 3  # Both image alternatives returned 404.
 
 
+def test_odt_orders_documents_by_rating(dossier_data, monkeypatch):
+    biblio = """\
+<exchange-documents xmlns="http://www.epo.org/exchange">
+  <exchange-document>
+    <bibliographic-data>
+      <invention-title lang="en">A test invention</invention-title>
+    </bibliographic-data>
+  </exchange-document>
+</exchange-documents>
+"""
+    dossier_data["collections"]["rated"] = [
+        {"number": "EP1000001A1", "score": 1},
+        {"number": "EP1000002A1", "score": 3},
+        {"number": "EP1000003A1", "score": 2},
+        {"number": "EP1000004A1", "score": 3},
+        {"number": "EP1000005A1"},
+        {"number": "EP1000006A1", "score": "2"},
+        {"number": "EP1000007A1", "score": None},
+        {"number": "EP1000008A1", "score": "invalid"},
+    ]
+
+    get_biblio = Mock(return_value=biblio)
+    monkeypatch.setattr(export, "get_ops_biblio_data", get_biblio)
+    monkeypatch.setattr(
+        export, "ops_family_members", Mock(return_value=SimpleNamespace(items=[]))
+    )
+    monkeypatch.setattr(export, "get_ops_image", Mock(side_effect=HTTPNotFound()))
+
+    export.DossierText(dossier_data).create()
+
+    # Highest ratings come first. Equal ratings and missing or invalid
+    # ratings keep their original order.
+    assert [call.args[1] for call in get_biblio.call_args_list] == [
+        "EP1000002A1",
+        "EP1000004A1",
+        "EP1000003A1",
+        "EP1000006A1",
+        "EP1000001A1",
+        "EP1000005A1",
+        "EP1000007A1",
+        "EP1000008A1",
+    ]
+
+
 @pytest.mark.parametrize("error_kind", ["json404", "http404", "json503"])
 def test_odt_family_lookup_errors(dossier_data, monkeypatch, error_kind):
     from xml.etree import ElementTree
