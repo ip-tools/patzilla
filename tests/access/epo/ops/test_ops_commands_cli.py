@@ -30,6 +30,12 @@ def make_response(status=200, content_type="text/xml", text="<xml/>", json_data=
     )
 
 
+def command_callback(command):
+    callback = command.callback
+    assert callback is not None
+    return callback
+
+
 def test_group_callback(monkeypatch):
     env = {"state": object()}
     setup = Mock(return_value=env)
@@ -39,7 +45,7 @@ def test_group_callback(monkeypatch):
     ctx.meta.clear()
 
     with ctx:
-        commands.ops_cli.callback()
+        command_callback(commands.ops_cli)()
 
     setup.assert_called_once()
     assert setup.call_args.kwargs["configfile"] == "config.ini"
@@ -55,7 +61,7 @@ def test_usage_command(monkeypatch):
 
     output = io.StringIO()
     with ctx, redirect_stdout(output):
-        commands.usage.callback(
+        command_callback(commands.usage)(
             date_start=datetime(2024, 4, 16),
             date_end=datetime(2024, 4, 20),
         )
@@ -74,7 +80,7 @@ def test_search_command(monkeypatch):
 
     output = io.StringIO()
     with ctx, redirect_stdout(output):
-        commands.search.callback(expression="pn=EP666666", request_json=True)
+        command_callback(commands.search)(expression="pn=EP666666", request_json=True)
 
     assert output.getvalue().strip() == "search response"
     args, kwargs = send_request.call_args
@@ -94,7 +100,7 @@ def test_image_info_command(monkeypatch):
 
     output = io.StringIO()
     with ctx, redirect_stdout(output):
-        commands.image_info.callback(document="EP666666")
+        command_callback(commands.image_info)(document="EP666666")
 
     assert json.loads(output.getvalue()) == payload
 
@@ -107,7 +113,7 @@ def test_image_command(monkeypatch):
     stdout = SimpleNamespace(buffer=io.BytesIO())
     monkeypatch.setattr(commands.sys, "stdout", stdout)
     with ctx:
-        commands.image.callback(document="EP666666", page=1, kind="FullDocument", format="pdf")
+        command_callback(commands.image)(document="EP666666", page=1, kind="FullDocument", format="pdf")
 
     assert stdout.buffer.getvalue() == b"PDF"
 

@@ -28,6 +28,7 @@ class FakeResponse:
         self.text = text
         self.headers = {"Content-Type": content_type}
         self.reason = reason
+        self.content = b""
 
     def json(self):
         return self._json
@@ -176,7 +177,7 @@ def test_search_real_http_error_plain_text(monkeypatch):
 
 def test_search_real_request_exception(monkeypatch):
     error = requests.RequestException("offline")
-    error.message = "offline"
+    setattr(error, "message", "offline")
     monkeypatch.setattr(
         ifi_client.requests,
         "get",

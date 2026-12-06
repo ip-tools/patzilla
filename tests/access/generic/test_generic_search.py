@@ -59,7 +59,7 @@ def test_lm_and_search_failed():
     assert str(error) == "unknown"
 
     legacy = RuntimeError("legacy")
-    legacy.message = "legacy message"
+    setattr(legacy, "message", "legacy message")
     response = SimpleNamespace(status_code=500, reason="Server Error", text="upstream response")
     error = client.search_failed(
         user_info="Try again",

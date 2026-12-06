@@ -73,22 +73,15 @@ def test_document_request_tif_with_sequence(monkeypatch):
     assert request.response.filename == "EP0666666A1-3.tif"
 
 
-def test_document_request_transform():
+def test_document_request_transform(monkeypatch):
     request = api.IFIClaimsDocumentRequest(None, "EP666666A1", "xml")
     assert request.transform() is request
 
     request.response.payload = "<root/>"
     request.options["pretty"] = True
     request.format = "xml"
-    request.response.json = Mock()
-    from patzilla.access.ificlaims import api as api_module
-
-    original = api_module.pretty_print
-    try:
-        api_module.pretty_print = lambda payload: "<pretty/>"
-        assert request.transform().response.payload == "<pretty/>"
-    finally:
-        api_module.pretty_print = original
+    monkeypatch.setattr(api, "pretty_print", lambda payload: "<pretty/>")
+    assert request.transform().response.payload == "<pretty/>"
 
     request.response.payload = '{"a":1}'
     request.format = "json"
@@ -150,6 +143,7 @@ def test_download_multi(monkeypatch):
 
 def test_download_multi_drawings(monkeypatch):
     def single(client, number, format, options=None):
+        options = options or {}
         if number == "N3":
             if options.get("seq", 1) <= 2:
                 return make_response(number=number)

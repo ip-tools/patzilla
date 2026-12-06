@@ -53,15 +53,13 @@ def test_build_email_without_recipient(mail_to):
 
 
 def test_format_and_fix_addresslist():
-    from email._parseaddr import AddressList
-
-    addresslist = AddressList("Jane <jane@example.org>, john@example.org")
+    addresslist = core.AddressList("Jane <jane@example.org>, john@example.org")
     assert core.format_addresslist(addresslist) == [
         "Jane <jane@example.org>",
         "john@example.org",
     ]
 
-    fixed = core.fix_addresslist(AddressList("jane@example.org"))
+    fixed = core.fix_addresslist(core.AddressList("jane@example.org"))
     assert fixed.addresslist == [("jane", "jane@example.org")]
 
 

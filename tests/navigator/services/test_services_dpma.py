@@ -95,7 +95,7 @@ def test_depatisnet_crawl_handler(monkeypatch):
     assert exc_info.value.errors[0]["name"] == "expression"
 
     error = RuntimeError("failed")
-    error.http_response = "response"
+    setattr(error, "http_response", "response")
     monkeypatch.setattr(dpma, "dpma_published_data_search", Mock(side_effect=error))
     with pytest.raises(ServiceError) as exc_info:
         dpma.depatisnet_published_data_crawl_handler({}, Response())

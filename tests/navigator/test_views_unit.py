@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 from types import SimpleNamespace
+from typing import Any, cast
 from unittest.mock import Mock
 
 import pytest
@@ -30,7 +31,7 @@ def test_navigator_embedded():
 def test_patentview():
     page = Mock()
     page.render.return_value = "page"
-    request = SimpleNamespace(query_params={"mode": "live", "query": "pn=EP1"})
+    request = cast(Any, SimpleNamespace(query_params={"mode": "live", "query": "pn=EP1"}))
 
     assert views.patentview(request, page, "pn", "EP1") == "page"
     payload = page.render.call_args.args[1]
@@ -40,10 +41,13 @@ def test_patentview():
 def test_opspdf(monkeypatch):
     render_pdf = Mock(return_value=b"%PDF")
     monkeypatch.setattr(views, "render_pdf", render_pdf)
-    request = SimpleNamespace(
-        query_params={"query": "pn=EP1"},
-        url="http://example.org/navigator?query=pn=EP1&pdf=true",
-        headers={"Host": "example.org"},
+    request = cast(
+        Any,
+        SimpleNamespace(
+            query_params={"query": "pn=EP1"},
+            url="http://example.org/navigator?query=pn=EP1&pdf=true",
+            headers={"Host": "example.org"},
+        ),
     )
 
     response = views.opspdf(request)
@@ -56,10 +60,13 @@ def test_opspdf(monkeypatch):
 def test_opspdf_elmyra_host(monkeypatch):
     render_pdf = Mock(return_value=b"%PDF")
     monkeypatch.setattr(views, "render_pdf", render_pdf)
-    request = SimpleNamespace(
-        query_params={},
-        url="https://patentsearch.elmyra.de/ops/browser?pdf=true",
-        headers={"Host": "patentsearch.elmyra.de"},
+    request = cast(
+        Any,
+        SimpleNamespace(
+            query_params={},
+            url="https://patentsearch.elmyra.de/ops/browser?pdf=true",
+            headers={"Host": "patentsearch.elmyra.de"},
+        ),
     )
 
     views.opspdf(request)
@@ -101,7 +108,10 @@ def test_navigator_vanity_unknown(monkeypatch):
 
 
 def test_navigator_quick(monkeypatch):
-    request = SimpleNamespace(url=SimpleNamespace(path="/navigator/pn/EP1"), query_params={})
+    request = cast(
+        Any,
+        SimpleNamespace(url=SimpleNamespace(path="/navigator/pn/EP1"), query_params={}),
+    )
     monkeypatch.setattr(views, "compute_expression", lambda *args, **kwargs: "pn=EP1")
     redirect = Mock(return_value="redirect")
     monkeypatch.setattr(views, "get_redirect_query", redirect)
@@ -154,7 +164,7 @@ def test_get_redirect_query():
 def test_admin_user_create_get():
     page = Mock()
     page.render.side_effect = lambda template, payload: payload
-    request = SimpleNamespace(method="GET")
+    request = cast(Any, SimpleNamespace(method="GET"))
 
     payload = views.admin_user_create(request, page, {})
     assert payload["success"] is False
@@ -164,7 +174,7 @@ def test_admin_user_create_get():
 def test_admin_user_create_validation_errors():
     page = Mock()
     page.render.side_effect = lambda template, payload: payload
-    request = SimpleNamespace(method="POST")
+    request = cast(Any, SimpleNamespace(method="POST"))
 
     payload = views.admin_user_create(
         request, page, {"fullname": "", "username": "", "password": ""}
@@ -178,7 +188,7 @@ def test_admin_user_create_validation_errors():
 def test_admin_user_create_success(monkeypatch):
     page = Mock()
     page.render.side_effect = lambda template, payload: payload
-    request = SimpleNamespace(method="POST")
+    request = cast(Any, SimpleNamespace(method="POST"))
     saved = []
 
     class FakeUser:
@@ -204,7 +214,7 @@ def test_admin_user_create_success(monkeypatch):
 def test_admin_user_create_duplicate(monkeypatch):
     page = Mock()
     page.render.side_effect = lambda template, payload: payload
-    request = SimpleNamespace(method="POST")
+    request = cast(Any, SimpleNamespace(method="POST"))
 
     class FakeUser:
         def __init__(self, **kwargs):

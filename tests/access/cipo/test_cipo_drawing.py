@@ -45,10 +45,11 @@ def test_get_first_drawing_url_without_image(monkeypatch):
 def test_fetch_first_drawing_success(monkeypatch):
     monkeypatch.setattr(drawing, "get_first_drawing_url", lambda patent: "https://images.example/1.gif")
     response = SimpleNamespace(status_code=200, content=b"GIF89a")
-    monkeypatch.setattr(drawing.requests, "get", Mock(return_value=response))
+    get = Mock(return_value=response)
+    monkeypatch.setattr(drawing.requests, "get", get)
 
     assert drawing.fetch_first_drawing({"number": "141597"}) == b"GIF89a"
-    drawing.requests.get.assert_called_once_with("https://images.example/1.gif")
+    get.assert_called_once_with("https://images.example/1.gif")
 
 
 def test_fetch_first_drawing_http_error(monkeypatch):

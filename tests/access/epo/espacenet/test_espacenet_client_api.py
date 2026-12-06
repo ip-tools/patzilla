@@ -25,12 +25,12 @@ def make_response(status_code=200, text="", json_data=None):
 
 @pytest.fixture
 def fake_client(monkeypatch):
+    state = SimpleNamespace(response=make_response())
     def factory():
         client = FakeEspacenetClient()
-        client.response = fake_client.response
+        client.response = state.response
         return client
 
-    fake_client.response = make_response()
     monkeypatch.setattr(client_api, "EspacenetClient", factory)
     return fake_client
 

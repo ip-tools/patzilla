@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 import json
 from types import SimpleNamespace
+from typing import Any, cast
 from unittest.mock import Mock
 
 import arrow
@@ -53,7 +54,11 @@ def test_analytics_daterange_handler(monkeypatch):
     monkeypatch.setattr(analytics, "analytics_daterange", lambda *args, **kwargs: [{"x": 1}])
 
     response = analytics.analytics_daterange_handler(
-        "OLDEST", params={}, state="state", user="user", vendor="vendor"
+        "OLDEST",
+        params={},
+        state=cast(Any, "state"),
+        user=cast(Any, "user"),
+        vendor=cast(Any, "vendor"),
     )
     assert json.loads(response.body) == [{"x": 1}]
 
@@ -64,7 +69,11 @@ def test_analytics_daterange_handler(monkeypatch):
     )
     monkeypatch.setattr(analytics, "client_dependency", lambda *args: lambda *a: "sip-client")
     response = analytics.analytics_daterange_handler(
-        "newest", params={}, state="state", user="user", vendor="vendor"
+        "newest",
+        params={},
+        state=cast(Any, "state"),
+        user=cast(Any, "user"),
+        vendor=cast(Any, "vendor"),
     )
     assert json.loads(response.body) == [{"x": 1}]
 
@@ -184,8 +193,8 @@ def test_analytics_daterange(monkeypatch):
         return fsm
 
     monkeypatch.setattr(analytics, "QueryDateRangeNarrower", factory)
-    factory.OLDEST = 1
-    factory.NEWEST = 2
+    setattr(factory, "OLDEST", 1)
+    setattr(factory, "NEWEST", 2)
     monkeypatch.setattr(
         analytics,
         "_result_list_compact",

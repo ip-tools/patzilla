@@ -99,7 +99,7 @@ def test_search_real_deparom_uses_translator(monkeypatch):
 
 def test_search_real_request_exception(monkeypatch):
     error = requests.RequestException("offline")
-    error.message = "offline"
+    setattr(error, "message", "offline")
     monkeypatch.setattr(
         depatech_client.requests,
         "get",
@@ -192,7 +192,7 @@ def test_translate_deparom_query_text_error(monkeypatch):
 
 def test_translate_deparom_query_request_exception(monkeypatch):
     error = requests.RequestException("offline")
-    error.message = "offline"
+    setattr(error, "message", "offline")
     monkeypatch.setattr(
         depatech_client.requests,
         "post",

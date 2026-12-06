@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 import io
 from types import SimpleNamespace
+from typing import Any, cast
 from unittest.mock import Mock
 
 import pytest
@@ -20,12 +21,14 @@ def test_drawing_handler(monkeypatch):
 
 
 def test_pdf_handler(monkeypatch):
-    state = SimpleNamespace(client=Mock(return_value="ops-client"))
+    state = cast(Any, SimpleNamespace(client=Mock(return_value="ops-client")))
     monkeypatch.setattr(composite, "pdf_serve_single", lambda client, patent: ("single", patent))
     monkeypatch.setattr(composite, "pdf_serve_multi", lambda client, patent: ("multi", patent))
 
-    assert composite.pdf_handler("EP666666", state, "user", "vendor") == ("single", "EP666666")
-    assert composite.pdf_handler("EP1,EP2", state, "user", "vendor") == ("multi", "EP1,EP2")
+    user = cast(Any, "user")
+    vendor = cast(Any, "vendor")
+    assert composite.pdf_handler("EP666666", state, user, vendor) == ("single", "EP666666")
+    assert composite.pdf_handler("EP1,EP2", state, user, vendor) == ("multi", "EP1,EP2")
 
 
 def test_pdf_serve_single_pdf(monkeypatch):

@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 import urllib.error
+from email.message import Message
 from types import SimpleNamespace
 from unittest.mock import MagicMock, Mock
 
@@ -94,7 +95,7 @@ def test_search_patents_missing_search_url():
 
 def test_search_patents_open_error():
     access = make_access()
-    access.browser.open.side_effect = urllib.error.HTTPError("url", 500, "error", {}, None)
+    access.browser.open.side_effect = urllib.error.HTTPError("url", 500, "error", Message(), None)
     with pytest.raises(urllib.error.HTTPError):
         access.search_patents("q")
     access.browser.close.assert_called_once_with()
