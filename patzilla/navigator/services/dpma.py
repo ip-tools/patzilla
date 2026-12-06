@@ -84,8 +84,8 @@ def prepare_search(params, response):
 
 
 # TODO: implement as JSON POST
-@router.api_route("/api/depatisnet/published-data/search", methods=["GET", "POST"],
-                  name="depatisnet-published-data-search", summary="DEPATISnet search interface")
+@router.get("/api/depatisnet/published-data/search", name="depatisnet-published-data-search", summary="DEPATISnet search interface")
+@router.post("/api/depatisnet/published-data/search", name="depatisnet-published-data-search", summary="DEPATISnet search interface")
 def depatisnet_published_data_search_handler(params: Params, response: Response):
     """Search for published-data at DEPATISnet"""
 
@@ -109,10 +109,10 @@ def depatisnet_published_data_search_handler(params: Params, response: Response)
         raise ServiceError('depatisnet-search', 'search', message)
 
 
-@router.api_route("/api/depatisnet/published-data/crawl", methods=["GET", "POST"],
-                  name="depatisnet-published-data-crawl", summary="DEPATISnet crawler interface")
-@router.api_route("/api/depatisnet/published-data/crawl/{constituents:path}", methods=["GET", "POST"],
-                  name="depatisnet-published-data-crawl")
+@router.get("/api/depatisnet/published-data/crawl/{constituents:path}", name="depatisnet-published-data-crawl")
+@router.post("/api/depatisnet/published-data/crawl/{constituents:path}", name="depatisnet-published-data-crawl")
+@router.get("/api/depatisnet/published-data/crawl", name="depatisnet-published-data-crawl", summary="DEPATISnet crawler interface")
+@router.post("/api/depatisnet/published-data/crawl", name="depatisnet-published-data-crawl", summary="DEPATISnet crawler interface")
 def depatisnet_published_data_crawl_handler(params: Params, response: Response):
     """Crawl published-data at DEPATISnet"""
 

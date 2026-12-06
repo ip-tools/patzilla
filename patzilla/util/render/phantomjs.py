@@ -3,12 +3,12 @@
 import logging
 import shlex
 import subprocess
+from importlib.resources import files
 from tempfile import NamedTemporaryFile
-from pkg_resources import resource_filename
 
 log = logging.getLogger(__name__)
 
-rasterize_js = resource_filename(__name__, 'phantomjs_rasterize.js')
+rasterize_js = str(files('patzilla.util.render') / 'phantomjs_rasterize.js')
 
 
 def render_pdf(url):

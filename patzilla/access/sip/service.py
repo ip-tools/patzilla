@@ -20,8 +20,8 @@ router = APIRouter(tags=["sip"])
 
 
 # TODO: implement as JSON POST
-@router.api_route("/api/sip/published-data/search", methods=["GET", "POST"],
-                  name="sip-published-data-search", summary="SIP search interface")
+@router.get("/api/sip/published-data/search", name="sip-published-data-search", summary="SIP search interface")
+@router.post("/api/sip/published-data/search", name="sip-published-data-search", summary="SIP search interface")
 def sip_published_data_search_handler(response: Response, sip: SipClient, params: Params):
     """Search for published-data at SIP"""
 
@@ -93,10 +93,10 @@ def sip_published_data_search_handler(response: Response, sip: SipClient, params
         raise error
 
 
-@router.api_route("/api/sip/published-data/crawl", methods=["GET", "POST"],
-                  name="sip-published-data-crawl", summary="SIP crawler interface")
-@router.api_route("/api/sip/published-data/crawl/{constituents:path}", methods=["GET", "POST"],
-                  name="sip-published-data-crawl")
+@router.get("/api/sip/published-data/crawl/{constituents:path}", name="sip-published-data-crawl")
+@router.post("/api/sip/published-data/crawl/{constituents:path}", name="sip-published-data-crawl")
+@router.get("/api/sip/published-data/crawl", name="sip-published-data-crawl", summary="SIP crawler interface")
+@router.post("/api/sip/published-data/crawl", name="sip-published-data-crawl", summary="SIP crawler interface")
 def sip_published_data_crawl_handler(sip: SipClient, params: Params, constituents: str = 'full-cycle'):
     """Crawl published-data at SIP"""
 

@@ -346,7 +346,7 @@ def test_search_patent_result_list(monkeypatch):
     access.browser.get_url.return_value = "/trefferliste"
     first = SimpleNamespace(find=lambda name: "link1")
     second = SimpleNamespace(find=lambda name: "link2")
-    response = SimpleNamespace(text="", soup=SimpleNamespace(findAll=lambda *args: [first, second]))
+    response = SimpleNamespace(text="", soup=SimpleNamespace(find_all=lambda *args: [first, second]))
     access.browser.submit_selected.return_value = response
     monkeypatch.setattr(
         access,

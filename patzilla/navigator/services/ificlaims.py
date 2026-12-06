@@ -103,8 +103,8 @@ def ificlaims_deliver_handler(kind: str, client: IfiClaimsClient, formats: str =
 
 
 # TODO: implement as JSON POST
-@router.api_route("/api/ificlaims/published-data/search", methods=["GET", "POST"],
-                  name="ificlaims-published-data-search", summary="IFI CLAIMS search interface")
+@router.get("/api/ificlaims/published-data/search", name="ificlaims-published-data-search", summary="IFI CLAIMS search interface")
+@router.post("/api/ificlaims/published-data/search", name="ificlaims-published-data-search", summary="IFI CLAIMS search interface")
 def ificlaims_published_data_search_handler(response: Response, client: IfiClaimsClient, params: Params):
     """Search for published-data at IFI CLAIMS Direct"""
 
@@ -179,10 +179,10 @@ def ificlaims_published_data_search_handler(response: Response, client: IfiClaim
         raise ServiceError('ificlaims-search', 'search', message)
 
 
-@router.api_route("/api/ificlaims/published-data/crawl", methods=["GET", "POST"],
-                  name="ificlaims-published-data-crawl", summary="IFI CLAIMS crawler interface")
-@router.api_route("/api/ificlaims/published-data/crawl/{constituents:path}", methods=["GET", "POST"],
-                  name="ificlaims-published-data-crawl")
+@router.get("/api/ificlaims/published-data/crawl/{constituents:path}", name="ificlaims-published-data-crawl")
+@router.post("/api/ificlaims/published-data/crawl/{constituents:path}", name="ificlaims-published-data-crawl")
+@router.get("/api/ificlaims/published-data/crawl", name="ificlaims-published-data-crawl", summary="IFI CLAIMS crawler interface")
+@router.post("/api/ificlaims/published-data/crawl", name="ificlaims-published-data-crawl", summary="IFI CLAIMS crawler interface")
 def ificlaims_published_data_crawl_handler(client: IfiClaimsClient, params: Params, constituents: str = 'full-cycle'):
     """Crawl published-data at IFI CLAIMS Direct"""
 

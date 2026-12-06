@@ -64,7 +64,8 @@ def ops_published_data_search_handler(response: Response, client: OpsClient, exp
 
 
 @router.get("/api/ops/published-data/crawl", name="ops-published-data-crawl", summary="OPS crawler interface")
-@router.get("/api/ops/published-data/crawl/{constituents:path}", name="ops-published-data-crawl")
+@router.get("/api/ops/published-data/crawl/{constituents:path}", name="ops-published-data-crawl",
+            operation_id="ops-published-data-crawl-path")
 def ops_published_data_crawl_handler(response: Response, client: OpsClient, constituents: str = 'full-cycle',
                                      expression: str = '', chunksize: int = 100):
     """Crawl published-data at OPS"""

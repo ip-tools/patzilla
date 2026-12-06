@@ -299,7 +299,7 @@ class DpmaRegisterAccess:
         #    When multiple results have been found, the page at
         #    `/DPMAregister/pat/trefferliste` enumerates them.
         results = []
-        items = response.soup.findAll("div", {"class": "dpma-ansichtcontainer"})
+        items = response.soup.find_all("div", {"class": "dpma-ansichtcontainer"})
         for item in items:
             link = item.find("a")
             reference, label = self.parse_reference_link(link, patent)
@@ -410,7 +410,7 @@ class DpmaRegisterHtmlDocument:
 
         for link in soup.find_all('a', attrs={'href': re.compile('^./register.*')}):
             if link.contents:
-                link.replaceWith(link.contents[0])
+                link.replace_with(link.contents[0])
 
         document_source_link = str(self.url_html)
         document_pdf_link = str(self.url_pdf)
@@ -460,7 +460,7 @@ class DpmaRegisterHtmlDocument:
         """
         if not self.html:
             raise ValueError("No HTML document provided")
-        soup = BeautifulSoup(self.html)
+        soup = BeautifulSoup(self.html, "lxml")
         soup_table_basicdata = soup.find("table")
         if not soup_table_basicdata:
             raise ValueError("No table found in HTML document")
@@ -476,10 +476,10 @@ class DpmaRegisterHtmlDocument:
 
         # Read whole table.
         table = []
-        rows = soup_table.findAll('tr')
+        rows = soup_table.find_all('tr')
         for soup_data_row in rows:
             data_row = []
-            for td in soup_data_row.findAll("td"):
+            for td in soup_data_row.find_all("td"):
                 name = td["data-th"]
                 value = td.getText()
                 cell = Cell(name, value)
