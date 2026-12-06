@@ -1,7 +1,6 @@
 import csv
 import json
 from io import BytesIO, StringIO
-from types import SimpleNamespace
 from unittest.mock import Mock
 from zipfile import ZipFile
 
@@ -140,63 +139,3 @@ def test_zip_handles_pdf_conversion(dossier_data, monkeypatch, conversion_fails)
             assert "report/@dossier.pdf" not in archive.namelist()
         else:
             assert archive.read("report/@dossier.pdf") == b"pdf"
-
-
-@pytest.mark.parametrize(
-    "odt_selected",
-    [True, False, None],
-    ids=["selected", "unselected", "omitted"],
-)
-def test_zip_odt_report(dossier_data, monkeypatch, odt_selected):
-    from xml.etree import ElementTree
-
-    from patzilla.navigator.dossier import text as dossier_module
-
-    biblio = """\
-<exchange-documents xmlns="http://www.epo.org/exchange">
-  <exchange-document>
-    <bibliographic-data>
-      <invention-title lang="en">A test invention</invention-title>
-    </bibliographic-data>
-    <abstract lang="en"><p>Test abstract</p></abstract>
-  </exchange-document>
-</exchange-documents>
-"""
-    get_biblio = Mock(return_value=biblio)
-    client = Mock()
-    monkeypatch.setattr(dossier_module, "get_ops_biblio_data", get_biblio)
-    monkeypatch.setattr(
-        dossier_module, "ops_family_members", Mock(return_value=SimpleNamespace(items=[]))
-    )
-    monkeypatch.setattr(dossier_module, "get_ops_image", Mock(side_effect=HTTPException(404)))
-
-    report = {"xlsx": False, "pdf": False, "csv": True, "json": False}
-    if odt_selected is not None:
-        report["odt"] = odt_selected
-
-    options = munchify({
-        "report": report,
-        "media": {
-            "pdf": False, "biblio": False, "description": False,
-            "claims": False, "register": False, "family": False,
-        },
-    })
-
-    payload = Dossier(dossier_data).to_zip(client=client, options=options)
-
-    with ZipFile(BytesIO(payload)) as archive:
-        assert b"EP0007054A1" in archive.read("report/csv/02-documents.csv")
-        odt_name = "report/@dossier.odt"
-
-        if odt_selected:
-            with ZipFile(BytesIO(archive.read(odt_name))) as odt:
-                assert odt.read("mimetype") == b"application/vnd.oasis.opendocument.text"
-                content = ElementTree.fromstring(odt.read("content.xml"))
-                text = " ".join(content.itertext())
-                assert "Test project" in text
-                assert "A test invention" in text
-                assert "Relevant document" in text
-            get_biblio.assert_called_once_with(client, "publication", "EP0007054A1", xml=True)
-        else:
-            assert odt_name not in archive.namelist()
-            get_biblio.assert_not_called()
