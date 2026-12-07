@@ -141,7 +141,6 @@ dependencies = [
   "reportlab>=4,<5",
   "repoze-lru<0.9",
   "requests<3",
-  "setuptools>=83",
   "simplejson<5",
   "tqdm<5",
   "transitions<0.3",
