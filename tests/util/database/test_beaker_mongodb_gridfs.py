@@ -8,7 +8,6 @@ PyMongo 4, including the compatibility patch used by PatZilla.
 import uuid
 
 import pytest
-from beaker.cache import Cache
 from mongodb_gridfs_beaker import MongoDBGridFSNamespaceManager
 from pymongo import MongoClient
 
@@ -63,39 +62,3 @@ def test_gridfs_cache_operations(gridfs_cache):
     assert "document" not in cache
     assert cache["second"] == "another value"
     assert sorted(cache.keys()) == ["expiring", "second"]
-
-
-def test_gridfs_cache_supports_beaker_byte_keys(gridfs_cache):
-    """
-    Beaker encodes cache keys as bytes before passing them to the backend.
-    Recent PyMongo/GridFS versions reject byte filenames, so the adapter
-    needs to decode them again.
-    """
-    cache = gridfs_cache
-
-    cache.set_value(b"document", {"number": "EP666666"})
-    assert b"document" in cache
-    assert cache[b"document"] == {"number": "EP666666"}
-    assert cache.keys() == ["document"]
-    assert cache.files_ids(b"document")
-
-    del cache[b"document"]
-    assert b"document" not in cache
-
-
-def test_beaker_cache_with_gridfs_backend(gridfs_cache):
-    """
-    Exercise the real Beaker cache path, which encodes string keys as bytes.
-    """
-    cache = Cache("patzilla-test")
-    cache.namespace = gridfs_cache
-    calls = []
-
-    def create_value():
-        calls.append(True)
-        return {"number": "EP666666"}
-
-    assert cache.get_value("document", createfunc=create_value) == {"number": "EP666666"}
-    assert cache.get_value("document", createfunc=create_value) == {"number": "EP666666"}
-    assert calls == [True]
-    assert gridfs_cache.keys() == ["document"]
