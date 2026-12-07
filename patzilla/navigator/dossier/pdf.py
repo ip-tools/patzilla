@@ -88,7 +88,7 @@ def _register_pdf_fonts():
     return ('Helvetica', 'Helvetica-Bold')
 
 
-class DossierPdf(Dossier):
+class PdfDossier(Dossier):
     """
     Render a dossier report as PDF using ReportLab.
 

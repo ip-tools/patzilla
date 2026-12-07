@@ -5,13 +5,13 @@ import pytest
 from munch import munchify
 
 from patzilla.navigator.dossier.base import Dossier
-from patzilla.navigator.dossier.pdf import DossierPdf
+from patzilla.navigator.dossier.pdf import PdfDossier
 
 
 def test_pdf_contains_report_sections(dossier_data):
     PdfReader = pytest.importorskip("pypdf").PdfReader
 
-    payload = DossierPdf(dossier_data).create()
+    payload = PdfDossier(dossier_data).create()
     assert payload.startswith(b"%PDF-")
 
     reader = PdfReader(BytesIO(payload))
