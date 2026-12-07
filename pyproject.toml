@@ -190,11 +190,6 @@ dependencies = [
   "xlsxwriter<4",
   "xmljson<1",
 ]
-optional-dependencies.deploy = [
-  "cuisine @ git+https://github.com/SweetProcess/cuisine@a7f597f",
-  "fabric<2",
-  "versioningit>=3,<4",
-]
 optional-dependencies.develop = [
   "hupper<2",
   "pyproject-fmt<3",
