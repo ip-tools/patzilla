@@ -59,13 +59,17 @@ const ReadingController = MarionetteController.extend({
         //log('result_count:', result_count);
 
         var telemetry_valid =
-            (result_count != null && result_count != undefined) &&
-            (page_number  != null && page_number  != undefined);
+            (result_count != null && result_count != undefined && result_count > 0) &&
+            (page_number  != null && page_number  != undefined) &&
+            (page_size    != null && page_size    != undefined && page_size > 0);
 
         // compute ratio of current reading progress
         if (telemetry_valid) {
-            var element_number = ((page_number - 1) * page_size) + element_index + 1;
-            var ratio = (element_number / result_count) * 100;
+            // `element_index` is 1-based and denotes the position of the current
+            // result on the current page. Compute its position within the whole
+            // result set, and clamp the ratio to the valid progress range.
+            var element_number = ((page_number - 1) * page_size) + element_index;
+            var ratio = Math.max(0, Math.min((element_number / result_count) * 100, 100));
 
             //log('element_number:', element_number);
             //log('ratio:', ratio);

@@ -169,7 +169,7 @@ const WaypointController = MarionetteController.extend({
             if (item.attributes['__type__'] != 'ops-placeholder') {
                 element_index++;
             }
-            return item.attributes != document;
+            return item != document;
         });
 
         //log('element_index:', element_index);
