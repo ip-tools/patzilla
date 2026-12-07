@@ -90,6 +90,7 @@ require('patzilla.access.depatech');
 require('patzilla.access.depatisnet');
 require('patzilla.access.ificlaims');
 require('patzilla.access.sip');
+require('patzilla.access.uspto');
 
 
 // Main application user interface and regions.

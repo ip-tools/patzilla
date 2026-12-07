@@ -37,6 +37,7 @@ ROUTERS = [
     "patzilla.navigator.services.ificlaims:router",
     "patzilla.navigator.services.ops:router",
     "patzilla.navigator.services.publicationserver:router",
+    "patzilla.navigator.services.uspto:router",
     "patzilla.navigator.services.util:router",
     "patzilla.util.web.identity.service:router",
 ]

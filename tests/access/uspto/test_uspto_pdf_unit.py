@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 import io
+import uuid
 from types import SimpleNamespace
 from unittest.mock import Mock
 
@@ -13,6 +14,7 @@ from patzilla.access.uspto.pdf import (
     UsptoPdfReferenceType,
     UsptoPdfSection,
     document_viewer_url,
+    document_pdf_url,
     fetch_pdf,
     fetch_png,
     fetch_url,
@@ -68,13 +70,18 @@ def test_fetch_url(monkeypatch):
     monkeypatch.setattr(pdf, "http", http)
     monkeypatch.setattr(pdf.socket, "gethostname", lambda: "testhost")
 
+    # Use unique URLs so the application object cache does not interfere.
+    suffix = uuid.uuid4().hex
+    url = "https://example.org/{}".format(suffix)
+    url_post = "https://example.org/{}/post".format(suffix)
+
     response = SimpleNamespace(status_code=200)
     http.get.return_value = response
-    assert fetch_url("https://example.org") is response
-    http.get.assert_called_once_with("https://example.org", timeout=pdf.DEFAULT_TIMEOUT)
+    assert fetch_url(url) == response
+    http.get.assert_called_once_with(url, timeout=pdf.DEFAULT_TIMEOUT)
 
     http.post.return_value = response
-    assert fetch_url("https://example.org/post", method="post") is response
+    assert fetch_url(url_post, method="post") == response
 
     http.get.return_value = SimpleNamespace(status_code=404)
     with pytest.raises(HTTPException) as exc_info:
@@ -200,6 +207,7 @@ def test_png_url(monkeypatch):
 
 
 def test_fetch_pdf(monkeypatch):
+    monkeypatch.setattr(pdf.ppubs_session, "fetch_pdf", lambda document: None)
     monkeypatch.setattr(
         UsptoDocumentAccess,
         "get_allpages_urls",
@@ -212,6 +220,39 @@ def test_fetch_pdf(monkeypatch):
 
     with pytest.raises(NotImplementedError):
         fetch_pdf("US2548918", section=UsptoPdfSection.DRAWINGS)
+
+
+def test_fetch_pdf_direct(monkeypatch):
+    monkeypatch.setattr(pdf.ppubs_session, "fetch_pdf", lambda document: b"%PDF-direct")
+    assert fetch_pdf("US12776232B2") == b"%PDF-direct"
+
+
+def test_fetch_pdf_direct_failure_falls_back(monkeypatch):
+    def fail(document):
+        raise RuntimeError("PPUBS unavailable")
+
+    monkeypatch.setattr(pdf.ppubs_session, "fetch_pdf", fail)
+    monkeypatch.setattr(
+        UsptoDocumentAccess,
+        "get_allpages_urls",
+        lambda self: ["https://images.example/1.tif"],
+    )
+    monkeypatch.setattr(pdf, "url_to_pdf", lambda url: b"%PDF-page")
+    monkeypatch.setattr(pdf, "pdf_join", lambda pages: b"".join(pages))
+
+    assert fetch_pdf("US2548918") == b"%PDF-page"
+
+
+def test_document_pdf_url(monkeypatch):
+    monkeypatch.setattr(
+        pdf.ppubs_session,
+        "get_pdf_url",
+        lambda document: "https://ppubs.example/pdf/US-12776232-B2",
+    )
+    assert document_pdf_url("US12776232B2") == {
+        "location": "https://ppubs.example/pdf/US-12776232-B2",
+        "origin": "USPTO",
+    }
 
 
 def test_fetch_png(monkeypatch):

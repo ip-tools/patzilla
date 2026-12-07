@@ -27,6 +27,14 @@ Resources
 - USPTO Patent Public Search tool (PPUBS)
   https://ppubs.uspto.gov/pubwebapp/
 
+- Direct full-document PDF downloads
+  https://ppubs.uspto.gov/api/pdf/downloadPdf/US-12776232-B2?source=USPAT&requestToken=...
+
+  The ``requestToken`` is issued by the PPUBS session endpoint
+  ``https://ppubs.uspto.gov/api/users/me/session``. The adapter obtains and
+  caches it automatically. Application publications use the ``US-PGPUB``
+  source, granted patents use ``USPAT``.
+
 
 Examples
 ========
@@ -64,6 +72,7 @@ from starlette.exceptions import HTTPException
 from repoze.lru import lru_cache
 
 from patzilla.access.generic.exceptions import SearchException
+from patzilla.access.uspto.ppubs import PpubsSession, build_pdf_url, document_candidates
 from patzilla.util.config import to_list
 from patzilla.util.image.convert import pdf_join, to_pdf
 from patzilla.util.numbers.normalize import normalize_patent
@@ -73,6 +82,9 @@ logger = logging.getLogger(__name__)
 
 http = requests.Session()
 http.headers["User-Agent"] = f"PatZilla/{__version__} (amotl@users.noreply.github.com)"
+
+# Session for direct full-document PDF downloads from PPUBS.
+ppubs_session = PpubsSession()
 
 
 # Timeout for HTTP requests.
@@ -408,15 +420,31 @@ def fetch_pdf(document_number, section=UsptoPdfSection.FULL):
     """
     Retrieve PDF document from the USPTO document servers.
 
+    For full documents, first try the direct PPUBS PDF download endpoint. When
+    it is unavailable, fall back to assembling the document from page images.
+
     Blueprint addresses:
 
-    - Application: US2016101909A1
+    - Direct: US12776232B2
+      https://ppubs.uspto.gov/api/pdf/downloadPdf/US-12776232-B2?source=USPAT&requestToken=...
+
+    - Application page image: US2016101909A1
       https://ppubs.uspto.gov/dirsearch-public/image-conversion/convert?url=us-pgpub/US/2016/0101/909/00000001.tif
 
-    - Grant: US10194689B2
+    - Grant page image: US10194689B2
       https://ppubs.uspto.gov/dirsearch-public/image-conversion/convert?url=uspat/US/G89/946/101/00000001.tif
     """
     logger.info("Fetching PDF for {}".format(document_number))
+
+    if section == UsptoPdfSection.FULL:
+        try:
+            pdf = fetch_pdf_direct(document_number)
+        except Exception as ex:
+            logger.warning("USPTO PPUBS: direct PDF download for %s failed: %s", document_number, ex)
+        else:
+            if pdf:
+                return pdf
+
     access = UsptoDocumentAccess(document_number=document_number)
 
     if section == UsptoPdfSection.FULL:
@@ -432,6 +460,23 @@ def fetch_pdf(document_number, section=UsptoPdfSection.FULL):
     else:
 
         raise NotImplementedError("Conversion of single pages from PNG to PDF not implemented yet")
+
+
+def fetch_pdf_direct(document_number):
+    """
+    Download a full PDF document from PPUBS, or return ``None``.
+    """
+    return ppubs_session.fetch_pdf(document_number)
+
+
+def document_pdf_url(document_number):
+    """
+    Compute a direct PPUBS PDF URL for a document number, or return ``None``.
+    """
+    url = ppubs_session.get_pdf_url(document_number)
+    if not url:
+        return None
+    return {"location": url, "origin": "USPTO"}
 
 
 def fetch_png(document_number, section=UsptoPdfSection.FULL):

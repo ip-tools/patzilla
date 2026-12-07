@@ -15,11 +15,11 @@ include     = vendors.ini
 vendors     = patzilla
 
 # Which datasources are configured?
-# Choose one or more of ops, depatisnet, depatisconnect, ificlaims, depatech, sip.
+# Choose one or more of ops, depatisnet, depatisconnect, ificlaims, depatech, sip, uspto.
 datasources = ops, depatisnet, espacenet
 
 # Fields to protect from being leaked into Javascript environment
-datasources_protected_fields = api_consumer_key, api_consumer_secret, api_uri, api_username, api_password
+datasources_protected_fields = api_consumer_key, api_consumer_secret, api_key, api_uri, api_username, api_password
 
 # Whether to run the instance in development mode.
 # Keep this disabled for installations from PyPI or Docker, because development
@@ -103,6 +103,13 @@ api_uri      = {depatech_api_uri}
 api_username = {depatech_api_username}
 api_password = {depatech_api_password}
 
+
+[datasource:uspto]
+
+# API connection settings for the USPTO Open Data Portal.
+# https://data.uspto.gov/apikey
+api_key = {uspto_api_key}
+#api_uri = https://api.uspto.gov
 
 
 # ========================

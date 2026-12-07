@@ -257,6 +257,7 @@ class RuntimeSettings:
             '<a href="https://depatisnet.dpma.de" target="_blank" class="incognito pointer">DPMA/DEPATISnet</a>',
             #'<a href="https://www.uspto.gov/" target="_blank" class="incognito pointer">USPTO/PATIMG</a>',
             '<a href="https://www.ic.gc.ca/eic/site/cipointernet-internetopic.nsf/eng/Home" target="_blank" class="incognito pointer">CIPO</a>',
+            '<a href="https://data.uspto.gov/" target="_blank" class="incognito pointer">USPTO ODP</a>',
             '<a href="https://www.ificlaims.com/" target="_blank" class="incognito pointer">IFI CLAIMS</a>',
             '<a href="https://depa.tech/" target="_blank" class="incognito pointer">MTC depa.tech</a>',
             #'<a href="https://patentfamily.com/" target="_blank" class="incognito pointer">SIP</a>',
@@ -327,11 +328,15 @@ class RuntimeSettings:
         Return datasource settings while accounting for sensible settings like API URI and credentials.
         """
         datasource_settings = SmartMunch.munchify(self.settings.datasource_settings)
+        protected_fields = list(datasource_settings.get('protected_fields', []))
+        # Never expose USPTO ODP API keys to the JavaScript environment.
+        if 'api_key' not in protected_fields:
+            protected_fields.append('api_key')
+        for fieldname in protected_fields:
+            for name, settings in datasource_settings.datasource.items():
+                if fieldname in settings:
+                    del settings[fieldname]
         if 'protected_fields' in datasource_settings:
-            for fieldname in datasource_settings.protected_fields:
-                for name, settings in datasource_settings.datasource.items():
-                    if fieldname in settings:
-                        del settings[fieldname]
             del datasource_settings['protected_fields']
         return datasource_settings
 

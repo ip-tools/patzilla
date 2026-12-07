@@ -36,7 +36,7 @@ class GenericSearchClient(ABC):
         # Compute reason and status
         message = message or 'unknown'
         if ex:
-            message = '{}: {}'.format(ex.__class__.__name__, ex.message)
+            message = '{}: {}'.format(ex.__class__.__name__, getattr(ex, "message", str(ex)))
 
         # Compute and emit log message
         log_message = '{backend_name}: Search failed. message={message}'.format(message=message, **self.__dict__)

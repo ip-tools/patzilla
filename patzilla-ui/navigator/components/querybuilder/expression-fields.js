@@ -370,6 +370,36 @@ var DEPATECH_FIELDS = [
     },
 ];
 
+var USPTO_CQL_FIELDS = [
+    {
+        text: '<h4>Popular</h4>',
+        children: [
+            { id: 'applicationMetaData.patentNumber', text: _field_text('Patent number', ['applicationMetaData.patentNumber'], '') },
+            { id: 'applicationMetaData.earliestPublicationNumber', text: _field_text('Publication number', ['applicationMetaData.earliestPublicationNumber'], '') },
+            { id: 'applicationMetaData.applicationNumberText', text: _field_text('Application number', ['applicationMetaData.applicationNumberText'], '') },
+            { id: 'applicationMetaData.inventionTitle', text: _field_text('Title', ['applicationMetaData.inventionTitle'], '') },
+        ],
+    },
+    {
+        text: '<h4>Parties and classification</h4>',
+        children: [
+            { id: 'applicationMetaData.firstApplicantName', text: _field_text('Applicant', ['applicationMetaData.firstApplicantName'], '') },
+            { id: 'applicationMetaData.inventorBag.inventorNameText', text: _field_text('Inventor', ['applicationMetaData.inventorBag.inventorNameText'], '') },
+            { id: 'applicationMetaData.cpcClassificationBag', text: _field_text('CPC classification', ['applicationMetaData.cpcClassificationBag'], '') },
+            { id: 'applicationMetaData.uspcSymbolText', text: _field_text('USPC classification', ['applicationMetaData.uspcSymbolText'], '') },
+        ],
+    },
+    {
+        text: '<h4>Dates</h4>',
+        children: [
+            { id: 'applicationMetaData.filingDate', text: _field_text('Filing date', ['applicationMetaData.filingDate'], '') },
+            { id: 'applicationMetaData.grantDate', text: _field_text('Grant date', ['applicationMetaData.grantDate'], '') },
+            { id: 'applicationMetaData.earliestPublicationDate', text: _field_text('Publication date', ['applicationMetaData.earliestPublicationDate'], '') },
+            { id: 'applicationMetaData.applicationStatusDate', text: _field_text('Status date', ['applicationMetaData.applicationStatusDate'], '') },
+        ],
+    },
+];
+
 export const FIELDS_KNOWLEDGE = {
     'ops': {
         'meta': {
@@ -402,5 +432,11 @@ export const FIELDS_KNOWLEDGE = {
             'separator': ':',
         },
         'fields': DEPATECH_FIELDS,
+    },
+    'uspto': {
+        'meta': {
+            'separator': ':',
+        },
+        'fields': USPTO_CQL_FIELDS,
     },
 };

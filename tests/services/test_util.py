@@ -19,6 +19,18 @@ def test_query_expression_util_handler_success(web_client):
     }
 
 
+def test_query_expression_util_handler_uspto(web_client):
+    body = {
+        "datasource": "uspto",
+        "criteria": {"patentnumber": "US11646472"},
+    }
+    response = web_client.post("/api/util/query-expression", json=body)
+    assert response.status_code == 200
+    payload = response.json()
+    assert "applicationMetaData.patentNumber:11646472" in payload["expression"]
+    assert payload["filter"] == ""
+
+
 def test_query_expression_util_handler_failure(web_client):
     response = web_client.post("/api/util/query-expression", json={
         "datasource": "ops",

@@ -74,7 +74,11 @@ PYRAMID_ROUTES = [
     ('ops-published-data-search', ['GET']),
     ('ops-register', ['GET']),
     ('status_ops', ['GET']),
+    ('status_uspto', ['GET']),
     ('publicationserver-pdf', ['GET']),
+    ('uspto-document', ['GET']),
+    ('uspto-published-data-crawl', ['GET']),
+    ('uspto-published-data-search', ['GET', 'POST']),
     ('export-utility-service', ['POST']),
     ('issue-reporter-service', ['POST']),
     ('numberlist-utility-service', ['POST']),
@@ -226,6 +230,26 @@ def test_upstream_not_configured(web_client, monkeypatch):
     response = web_client.get("/api/ops/EP666666/claims")
     assert response.status_code == 502
     assert response.json()["errors"][0]["description"] == "EPO OPS: Data source not enabled or not configured"
+
+
+def test_uspto_not_configured(web_client, monkeypatch):
+    monkeypatch.delenv("USPTO_API_KEY", raising=False)
+    response = web_client.get("/api/uspto/published-data/search?expression=test")
+    assert response.status_code == 502
+    assert response.json()["errors"][0]["description"] == "USPTO ODP: Data source not enabled or not configured"
+
+
+def test_uspto_missing_api_key(tmp_path, monkeypatch):
+    """The adapter is enabled conditionally: A missing key must not break the application."""
+    monkeypatch.delenv("USPTO_API_KEY", raising=False)
+    configuration = WEB_CONFIGURATION.replace(
+        "datasources = ops, depatisnet, espacenet",
+        "datasources = ops, depatisnet, espacenet, uspto",
+    )
+    with make_client(tmp_path, configuration) as client:
+        response = client.get("/api/uspto/published-data/search?expression=test")
+    assert response.status_code == 502
+    assert response.json()["errors"][0]["description"] == "USPTO ODP: Data source not enabled or not configured"
 
 
 def test_proxy_headers(web_client):
