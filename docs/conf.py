@@ -35,6 +35,7 @@ import versioningit
 # extensions coming with Sphinx (named 'sphinx.ext.*') or your custom
 # ones.
 extensions = [
+    'myst_parser',
     'sphinx.ext.intersphinx',
     'sphinx.ext.todo',
     'sphinx.ext.ifconfig',
@@ -47,7 +48,10 @@ templates_path = ['_templates']
 # You can specify multiple suffix as a list of string:
 #
 # source_suffix = ['.rst', '.md']
-source_suffix = '.rst'
+source_suffix = '.md'
+
+# Enable additional MyST Markdown syntax used by the documentation sources.
+myst_enable_extensions = ['colon_fence', 'deflist']
 
 # The master toctree document.
 master_doc = 'index'
@@ -80,7 +84,7 @@ language = "en"
 # List of patterns, relative to source directory, that match files and
 # directories to ignore when looking for source files.
 # This patterns also effect to html_static_path and html_extra_path
-exclude_patterns = ['_build', 'Thumbs.db', '.DS_Store', 'backlog.rst', 'README.rst']
+exclude_patterns = ['_build', 'Thumbs.db', '.DS_Store', 'backlog.md', 'README.md']
 
 # The name of the Pygments (syntax highlighting) style to use.
 pygments_style = 'sphinx'

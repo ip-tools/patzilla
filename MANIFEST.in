@@ -1,4 +1,4 @@
-include *.txt *.rst
+include *.txt *.rst *.md
 recursive-include patzilla *.pt *.mak *.mako *.html *.xml *.pem *.ini.tpl *.rst
 include patzilla/navigator/templates/urlcleaner.min.js
 prune patzilla/navigator/static

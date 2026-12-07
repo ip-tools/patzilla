@@ -1,33 +1,37 @@
-.. include:: ../resources.rst
+---
+orphan: true
+---
 
-.. _datasource-ifi-claims:
+```{include} ../resources.md
+```
 
-####################
-About CLAIMS® Direct
-####################
-PatZilla uses the CLAIMS® Direct data source by `IFI CLAIMS Patent Services`_
+(datasource-ifi-claims)=
+
+# About CLAIMS® Direct
+
+PatZilla uses the CLAIMS® Direct data source by [IFI CLAIMS Patent Services]
 to provide professional access to patent information and worldwide fulltext search.
 
-.. contents::
-   :local:
-   :depth: 1
+```{contents}
+:depth: 1
+:local: true
+```
 
-----
+______________________________________________________________________
 
-.. _ifi-claims-intro:
+(ifi-claims-intro)=
 
-************
-Introduction
-************
+## Introduction
+
 CLAIMS® Direct offers more than 70 sources of patent data in one integrated format.
 Companies and researchers around the world trust CLAIMS® Direct to be the back-end
 engine behind their software and analytic tools.
 
-IFI offers a number of different licensing, data coverage and `deployment options`_.
-For more detailed information, please refer to their FAQ_ page.
+IFI offers a number of different licensing, data coverage and [deployment options].
+For more detailed information, please refer to their [FAQ] page.
 
-Coverage
-========
+### Coverage
+
 The CLAIMS® Direct database collection includes data from 90+ countries and is always expanding.
 It is continually updated to bring you the most current information.
 On average, 200,000 new records and 8-10 million records updates are added every month.
@@ -38,15 +42,12 @@ This data gets accompanied by bibliographic data and abstracts from the DOCDB da
 as well as legal information from 60 patent offices from the INPADOC database.
 
 All of the data in CLAIMS® Direct is obtained from publicly available record sources,
-such as government patent offices. For more information, visit their `data collection`_ page.
+such as government patent offices. For more information, visit their [data collection] page.
 
+## Setup
 
-*****
-Setup
-*****
-Please follow up at :ref:`ifi-claims-setup` about how to use CLAIMS® Direct with PatZilla.
+Please follow up at {ref}`ifi-claims-setup` about how to use CLAIMS® Direct with PatZilla.
 
-
-.. _deployment options: https://www.ificlaims.com/product/product-deployment.htm
-.. _data collection: https://www.ificlaims.com/product/product-data-collection.htm
-.. _FAQ: https://www.ificlaims.com/about-faq.htm
+[data collection]: https://www.ificlaims.com/product/product-data-collection.htm
+[deployment options]: https://www.ificlaims.com/product/product-deployment.htm
+[faq]: https://www.ificlaims.com/about-faq.htm

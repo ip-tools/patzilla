@@ -1,0 +1,73 @@
+---
+orphan: true
+---
+
+```{include} ../resources.md
+```
+
+(install-linux-macos)=
+
+# Installation on Linux or macOS
+
+## About
+
+The following documentation outlines the installation of PatZilla on Debian
+GNU/Linux or derivates, and macOS.
+
+We appreciate contributions in form of walkthroughs about how to
+install PatZilla on other distributions and platforms.
+
+## Installing PatZilla
+
+(install-minimum-requirements)=
+
+### Minimum prerequisites
+
+Foundation: [MongoDB], [PDFtk], [pdfimages] and [ImageMagick]:
+
+```
+# Debian Linux
+apt install mongodb-clients mongodb-server pdftk poppler-utils imagemagick fonts-dejavu-core
+
+# Mac OS X
+# https://github.com/turforlag/homebrew-cervezas
+# https://github.com/spl/homebrew-pdftk (deprecated)
+brew tap turforlag/homebrew-cervezas
+brew install mongodb pdftk poppler imagemagick
+```
+
+Python stack:
+
+```
+apt install python2.7 python2.7-dev python-virtualenv build-essential libxml2-dev libxslt1-dev zlib1g-dev
+```
+
+### Distribute & Pip
+
+The recommended way to install PatZilla is with [pip](http://www.pip-installer.org/):
+
+```
+pip install patzilla
+```
+
+You might want to verify the installation actually worked:
+
+```
+patzilla --version
+patzilla 0.142.5
+```
+
+If you need an older version, please visit
+the [release history](https://pypi.org/project/patzilla/#history)
+of [PatZilla on PyPI](https://pypi.org/project/patzilla/).
+
+:::{tip}
+As PatZilla pulls in a significant amount of Python package dependencies,
+you might want to consider installing the software isolated from the system Python
+by using "virtualenv" before proceeding with `pip install patzilla`:
+
+```
+virtualenv --python=python2 .venv2
+source .venv2/bin/activate
+```
+:::

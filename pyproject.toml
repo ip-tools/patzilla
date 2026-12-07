@@ -11,7 +11,7 @@ description = """\
   PatZilla is a modular patent information research platform and data integration toolkit. It features a modern user \
   interface and access to multiple data sources.\
   """
-readme = "README.rst"
+readme = "README.md"
 keywords = [
   "analysis",
   "appft",
