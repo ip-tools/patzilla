@@ -77,13 +77,39 @@ poe watch-js
 
 ## Configure
 
-Use a configuration template:
+Create the configuration file from the development blueprint:
 
 ```
 cp patzilla/config/development.ini.tpl patzilla/config/development-local.ini
 ```
 
 Then, edit `patzilla/config/development-local.ini` according to your needs.
+
+(development-mode)=
+
+### Development mode
+
+The development blueprint enables `development_mode`, so PatZilla serves the
+unminified JavaScript assets directly from the source tree, for example
+`templates/urlcleaner.js` and `static/assets/*.bundle.js`. This supports live
+reloading and debugging while working on the source code, and expects the
+assets built in {ref}`build-javascript-bundles`.
+
+:::{important}
+Development mode is only suitable for this sandbox setup. The Python package
+only includes the minified variants of these assets, so enabling
+`development_mode` on an installation from PyPI or Docker makes the application
+fail to serve requests with an `Internal Server Error`. The server log then
+contains an error like:
+
+```
+TemplateLookupException: Can not locate template for uri 'patzilla.navigator:templates/urlcleaner.js'
+```
+
+To resolve the error, either recreate the configuration file using the
+*production* blueprint, see {ref}`configuration`, or set
+`development_mode = false` in your existing configuration file.
+:::
 
 ## Run instance
 

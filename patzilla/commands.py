@@ -48,6 +48,10 @@ def make_config(ctx, kind, flavor):
 
     The KIND argument takes one of `development` or `production`.
 
+    Use `production` for installations from PyPI or Docker. Use `development`
+    only within a development sandbox, because development mode expects
+    unminified JavaScript assets which are not included in the Python package.
+
     Examples::
 
         \b

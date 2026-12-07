@@ -22,6 +22,13 @@ blueprint to the designated location, issue:
 patzilla make-config production > /path/to/patzilla.ini
 ```
 
+:::{important}
+Always use the *production* configuration blueprint, as outlined above, when
+installing PatZilla from PyPI or Docker. The *development* blueprint is only
+suitable for the {ref}`development sandbox <install-sandbox>`, see
+{ref}`development-mode`.
+:::
+
 ## Database
 
 Please edit the `patzilla.ini` created above and have a look at the `[app:main]` section.
