@@ -41,6 +41,11 @@ Some primary data sources are obligatory, some are optional.
       -  :ref:`mtc-depatech-setup`
       -  Optional
 
+   *  -  USPTO Patent Public Search
+      -  :ref:`datasource-uspto`
+      -  --
+      -  Optional
+
 ```
 
 ```{toctree}
@@ -51,4 +56,5 @@ epo-ops
 epo-espacenet
 ifi-claims
 mtc-depatech
+uspto
 ```

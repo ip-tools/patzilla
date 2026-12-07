@@ -27,6 +27,10 @@ Resources
 - USPTO Patent Public Search tool (PPUBS)
   https://ppubs.uspto.gov/pubwebapp/
 
+Since the API migration, all PPUBS endpoints are located below ``/api``, and they
+require an ``x-access-token`` header. The token, together with a case identifier, is
+handed out by ``POST /api/users/me/session``, which works anonymously.
+
 
 Examples
 ========
@@ -35,28 +39,30 @@ Applications
 ------------
 
 - US20160105912
-  - https://ppubs.uspto.gov/dirsearch-public/image-conversion/convert?url=us-pgpub/US/2016/0105/912/00000001.tif
+  - https://ppubs.uspto.gov/api/image/convert?url=us-pgpub/US/2016/0105/912/00000001.tif
 - US20160101909A1
-  - https://ppubs.uspto.gov/dirsearch-public/image-conversion/convert?url=us-pgpub/US/2016/0101/909/00000001.tif
+  - https://ppubs.uspto.gov/api/image/convert?url=us-pgpub/US/2016/0101/909/00000001.tif
 - US2022110447
-  - https://ppubs.uspto.gov/dirsearch-public/image-conversion/convert?url=us-pgpub/US/2022/0110/447/00000001.tif
+  - https://ppubs.uspto.gov/api/image/convert?url=us-pgpub/US/2022/0110/447/00000001.tif
 
 Publications
 ------------
 
 - US9317610
-  - https://ppubs.uspto.gov/dirsearch-public/image-conversion/convert?url=uspat/US/09/317/610/00000001.tif
+  - https://ppubs.uspto.gov/api/image/convert?url=uspat/US/09/317/610/00000001.tif
 - US10194689B2
-  - https://ppubs.uspto.gov/dirsearch-public/image-conversion/convert?url=uspat/US/G89/946/101/00000001.tif
+  - https://ppubs.uspto.gov/api/image/convert?url=uspat/US/G89/946/101/00000001.tif
 - US05123456
-  - https://ppubs.uspto.gov/dirsearch-public/image-conversion/convert?url=uspat/US/05/123/456/00000001.tif
+  - https://ppubs.uspto.gov/api/image/convert?url=uspat/US/05/123/456/00000001.tif
 
 """
 import logging
 import os
 import socket
 import sys
+import threading
 from collections import OrderedDict
+from io import BytesIO
 
 import requests
 from beaker.cache import cache_region
@@ -71,12 +77,125 @@ from patzilla.version import __version__
 
 logger = logging.getLogger(__name__)
 
+USER_AGENT = f"PatZilla/{__version__} (amotl@users.noreply.github.com)"
+
 http = requests.Session()
-http.headers["User-Agent"] = f"PatZilla/{__version__} (amotl@users.noreply.github.com)"
+http.headers["User-Agent"] = USER_AGENT
 
 
 # Timeout for HTTP requests.
 DEFAULT_TIMEOUT = 5.0
+
+# Base URL of the USPTO Patent Public Search (PPUBS) API.
+USPTO_PPUBS_API_URL = "https://ppubs.uspto.gov/api"
+
+
+class PpubsSession:
+    """
+    Access session for the USPTO Patent Public Search (PPUBS) API.
+
+    PPUBS hands out an anonymous session, consisting of an ``x-access-token`` header
+    and a case identifier. Both are required for all subsequent requests. Sessions
+    expire after 30 minutes, so the session is renewed transparently when the server
+    responds with ``401 Unauthorized``.
+
+    The session is shared by all threads, because the token is bound to the client,
+    not to a single request.
+    """
+
+    def __init__(self, base_url=USPTO_PPUBS_API_URL):
+        self.base_url = base_url.rstrip("/")
+        self.http = requests.Session()
+        self.http.headers["User-Agent"] = USER_AGENT
+        self.access_token = None
+        self.case_id = None
+        self._lock = threading.RLock()
+
+    def ensure_session(self):
+        """
+        Make sure an access token and a case identifier are available.
+        """
+        with self._lock:
+            if self.access_token is None:
+                self.login()
+        return self
+
+    def login(self):
+        """
+        Create an anonymous PPUBS session, and remember its access token and case identifier.
+        """
+        url = "{}/users/me/session".format(self.base_url)
+        logger.info("USPTO [PDF]: Creating PPUBS session at %s", url)
+        response = self.http.post(url, json={}, timeout=DEFAULT_TIMEOUT)
+        _ensure_success(response, url)
+
+        access_token = response.headers.get("x-access-token")
+        if not access_token:
+            raise SearchException("USPTO [PDF]: No access token in PPUBS session response")
+
+        self.access_token = access_token
+        self.case_id = response.json()["userCase"]["caseId"]
+        return self
+
+    def request(self, method, path, authorize=False, **kwargs):
+        """
+        Issue an authenticated request, renewing the session when it expired.
+
+        :param authorize: Also add the access token as ``requestToken`` query parameter.
+        """
+        kwargs.setdefault("timeout", DEFAULT_TIMEOUT)
+        headers = dict(kwargs.pop("headers", {}))
+
+        response = None
+        for attempt in range(2):
+            self.ensure_session()
+            url = path if path.startswith("http") else "{}/{}".format(self.base_url, path.lstrip("/"))
+            if authorize:
+                url = _add_url_parameter(url, "requestToken", self.access_token)
+            headers["x-access-token"] = self.access_token
+
+            response = self.http.request(method, url, headers=headers, **kwargs)
+            if response.status_code != 401:
+                return response
+
+            logger.info("USPTO [PDF]: PPUBS session expired, renewing")
+            with self._lock:
+                self.access_token = None
+
+        return response
+
+    def get(self, path, **kwargs):
+        """
+        Issue an authenticated GET request.
+
+        The access token is also added as ``requestToken`` query parameter, just like
+        the PPUBS web application does it. Requests to the image endpoint which only
+        authenticate through the ``x-access-token`` header are throttled to one
+        request per ten seconds, which renders acquiring multi-page documents
+        impracticable.
+        """
+        return self.request("get", path, authorize=True, **kwargs)
+
+    def post(self, path, **kwargs):
+        return self.request("post", path, **kwargs)
+
+    def authorize_url(self, path):
+        """
+        Add the access token to an URL as ``requestToken`` query parameter.
+        """
+        self.ensure_session()
+        return _add_url_parameter(path, "requestToken", self.access_token)
+
+
+def _add_url_parameter(url, name, value):
+    """
+    Append a query parameter to an URL.
+    """
+    separator = "&" if "?" in url else "?"
+    return "{}{}{}={}".format(url, separator, name, value)
+
+
+ppubs = PpubsSession()
 
 
 class UsptoPdfSection:
@@ -146,13 +265,40 @@ def url_to_pdf(url):
     """
     Acquire page as PNG, and convert to PDF, cached.
     """
-    return to_pdf(url).read()
+    response = ppubs.get(url)
+    _ensure_success(response, url)
+    return to_pdf(BytesIO(response.content)).read()
+
+
+def _ensure_success(response, resource):
+    """
+    Raise an ``HTTPException`` unless the response indicates success.
+
+    Missing documents are reported as 404, while rate limiting and other upstream
+    failures are reported as 503, so callers can tell them apart.
+
+    :param response: Response object returned by the USPTO servers.
+    :param resource: Description of the requested resource, for the error message.
+    """
+    if response.status_code == 200:
+        return response
+
+    if response.status_code == 404:
+        message = "USPTO [PDF]: Resource at {} not found".format(resource)
+        raise HTTPException(404, message)
+
+    if response.status_code == 429:
+        message = "USPTO [PDF]: Rate limit reached while accessing {}".format(resource)
+    else:
+        message = "USPTO [PDF]: Accessing resource at {} failed. status={}, response={}".format(
+            resource, response.status_code, response.text)
+    raise HTTPException(503, message, headers={"Cache-Control": "no-store"})
 
 
 @cache_region('static')
 def fetch_url(url, method="get"):
     """
-    Fetch response for URL.
+    Fetch response for URL, without authentication.
     """
 
     # Use default timeout.
@@ -171,15 +317,7 @@ def fetch_url(url, method="get"):
     response = fun(url, timeout=timeout)
 
     # Handle the response.
-    if response.status_code == 200:
-        return response
-
-    if response.status_code == 404:
-        msg = 'USPTO [PDF]: Resource at {} not found'.format(url)
-    else:
-        msg = 'USPTO [PDF]: Accessing resource at {} failed. status={}, response={}'.format(
-            url, response.status_code, response.text)
-    raise HTTPException(404, msg)
+    return _ensure_success(response, url)
 
 
 def get_patent_number_patentcenter(any_number):  # pragma: nocover
@@ -234,6 +372,9 @@ class UsptoDocumentAccess:
         logger.info("Inquiring document: {}".format(self.document.number))
         query = '("{}").pn.'.format(self.document.number)
 
+        # The PPUBS API requires the identifier of a case bound to the session.
+        case_id = ppubs.ensure_session().case_id
+
         data = {
             "start": 0,
             "pageCount": 500,
@@ -250,7 +391,7 @@ class UsptoDocumentAccess:
             "query": {
                 #"caseId": 1623140,
                 #"caseId": 16885434,
-                "caseId": None,
+                "caseId": case_id,
                 "hl_snippets": "2",
                 "op": "OR",
                 "q": query,
@@ -272,10 +413,11 @@ class UsptoDocumentAccess:
             },
         }
 
-        response = http.post("https://ppubs.uspto.gov/dirsearch-public/searches/searchWithBeFamily", json=data, timeout=DEFAULT_TIMEOUT)
-        response.raise_for_status()
+        path = "searches/searchWithBeFamily"
+        response = ppubs.post(path, json=data)
         if response.status_code == 202:
             raise SearchException("Empty response from USPTO, most probably caused by WAF blocking")
+        _ensure_success(response, "{}/{}".format(ppubs.base_url, path))
         data = response.json()
 
         # print(json.dumps(data, indent=2))
@@ -359,33 +501,35 @@ class UsptoDocumentAccess:
 
 def _get_image_url(patent_data, page=1):
     """
-    https://ppubs.uspto.gov/dirsearch-public/image-conversion/convert?url=uspat/US/02/548/918/00000001.tif
+    https://ppubs.uspto.gov/api/image/convert?url=uspat/US/02/548/918/00000001.tif
     """
     address = "{}/{}.tif".format(patent_data["imageLocation"], str(page).zfill(8))
-    url = "https://ppubs.uspto.gov/dirsearch-public/image-conversion/convert?url={}".format(address)
+    url = "{}/image/convert?url={}".format(USPTO_PPUBS_API_URL, address)
     logger.debug("Computed URL: {}".format(url))
     return url
 
 
 def get_page_url_by_patent_number(pn, page=1):
     address = "uspat/US/{}/{}/{}/{}.tif".format(pn[:-6].zfill(2), pn[-6:-3], pn[-3:], str(page).zfill(8))
-    url = 'https://ppubs.uspto.gov/dirsearch-public/image-conversion/convert?url={}'.format(address)
+    url = '{}/image/convert?url={}'.format(USPTO_PPUBS_API_URL, address)
     return url
 
 
 def png_url(document_number, section=UsptoPdfSection.DRAWINGS):
     """
+    The examples require live access to USPTO servers.
+
     # Application
-    >>> png_url('US2016101909A1', section=UsptoPdfSection.DRAWINGS)
-    'https://ppubs.uspto.gov/dirsearch-public/image-conversion/convert?url=us-pgpub/US/2016/0101/909/00000002.tif'
+    >>> png_url('US2016101909A1', section=UsptoPdfSection.DRAWINGS)  # doctest: +SKIP
+    'https://ppubs.uspto.gov/api/image/convert?url=us-pgpub/US/2016/0101/909/00000002.tif'
 
     # Grant I
-    >>> png_url('US10194689B2', section=UsptoPdfSection.DESCRIPTION)
-    'https://ppubs.uspto.gov/dirsearch-public/image-conversion/convert?url=uspat/US/G89/946/101/00000015.tif'
+    >>> png_url('US10194689B2', section=UsptoPdfSection.DESCRIPTION)  # doctest: +SKIP
+    'https://ppubs.uspto.gov/api/image/convert?url=uspat/US/G89/946/101/00000015.tif'
 
     # Grant II
-    >>> png_url('US2548918', section=UsptoPdfSection.CLAIMS)
-    'https://ppubs.uspto.gov/dirsearch-public/image-conversion/convert?url=uspat/US/02/548/918/00000003.tif'
+    >>> png_url('US2548918', section=UsptoPdfSection.CLAIMS)  # doctest: +SKIP
+    'https://ppubs.uspto.gov/api/image/convert?url=uspat/US/02/548/918/00000003.tif'
     """
 
     logger.debug("Computing PDF URL for {}".format(document_number))
@@ -411,10 +555,10 @@ def fetch_pdf(document_number, section=UsptoPdfSection.FULL):
     Blueprint addresses:
 
     - Application: US2016101909A1
-      https://ppubs.uspto.gov/dirsearch-public/image-conversion/convert?url=us-pgpub/US/2016/0101/909/00000001.tif
+      https://ppubs.uspto.gov/api/image/convert?url=us-pgpub/US/2016/0101/909/00000001.tif
 
     - Grant: US10194689B2
-      https://ppubs.uspto.gov/dirsearch-public/image-conversion/convert?url=uspat/US/G89/946/101/00000001.tif
+      https://ppubs.uspto.gov/api/image/convert?url=uspat/US/G89/946/101/00000001.tif
     """
     logger.info("Fetching PDF for {}".format(document_number))
     access = UsptoDocumentAccess(document_number=document_number)
@@ -440,13 +584,13 @@ def fetch_png(document_number, section=UsptoPdfSection.FULL):
     else:
         url = png_url(document_number, section=section)
         logger.info('Accessing document {} at {}'.format(document_number, url))
-        response = fetch_url(url)
+        response = ppubs.get(url)
 
         # Debugging
         # print('response.status:  {}'.format(response.status_code))
         # print('response.content: {}'.format(response.content))
 
-        return response.content
+        return _ensure_success(response, url).content
 
 
 example_numbers = [

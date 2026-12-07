@@ -2,6 +2,11 @@
 # (c) 2022 Andreas Motl <andreas.motl@ip-tools.org>
 """
 Validate PDF document acquisition from USPTO servers.
+
+These tests require live access to USPTO servers, and are excluded by default.
+Invoke them using::
+
+    pytest -m uspto tests/access/test_uspto.py
 """
 import re
 
@@ -14,6 +19,8 @@ from patzilla.access.uspto.pdf import fetch_pdf, document_viewer_url, png_url, f
     UsptoPdfReferenceType, UsptoPdfSection, UsptoDocumentAccess
 from patzilla.util.numbers.common import split_patent_number
 
+
+pytestmark = pytest.mark.uspto
 
 PDF_HEADER = b"%PDF"
 PNG_HEADER = b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR"
@@ -88,14 +95,14 @@ class TestDocumentViewerUrlValid:
     def test_application(self):
         assert document_viewer_url("US2022110447A1") == {
             'origin': 'USPTO',
-            'location': 'https://ppubs.uspto.gov/dirsearch-public/image-conversion/convert?url=us-pgpub/US/2022/0110/447/00000001.tif',
+            'location': 'https://ppubs.uspto.gov/api/image/convert?url=us-pgpub/US/2022/0110/447/00000001.tif',
         }
 
     @pytest.mark.slow
     def test_publication(self):
         assert document_viewer_url("US2548918") == {
             'origin': 'USPTO',
-            'location': 'https://ppubs.uspto.gov/dirsearch-public/image-conversion/convert?url=uspat/US/02/548/918/00000001.tif',
+            'location': 'https://ppubs.uspto.gov/api/image/convert?url=uspat/US/02/548/918/00000001.tif',
         }
 
 
@@ -129,13 +136,13 @@ class TestDocumentViewerUrlInvalid:
 def test_pdf_index_application_valid(caplog):
     section_url_map = UsptoDocumentAccess("US20140071638A1").pdf_index()
     assert section_url_map[UsptoPdfSection.DRAWINGS] == \
-           "https://ppubs.uspto.gov/dirsearch-public/image-conversion/convert?url=us-pgpub/US/2014/0071/638/00000002.tif"
+           "https://ppubs.uspto.gov/api/image/convert?url=us-pgpub/US/2014/0071/638/00000002.tif"
 
 
 def test_pdf_index_publication_valid(caplog):
     section_url_map = UsptoDocumentAccess("US2548918").pdf_index()
     assert section_url_map[UsptoPdfSection.DRAWINGS] == \
-           "https://ppubs.uspto.gov/dirsearch-public/image-conversion/convert?url=uspat/US/02/548/918/00000001.tif"
+           "https://ppubs.uspto.gov/api/image/convert?url=uspat/US/02/548/918/00000001.tif"
 
 
 def test_pdf_index_application_unknown(caplog):

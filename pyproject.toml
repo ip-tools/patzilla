@@ -240,11 +240,12 @@ ini_options.addopts = [
   "--ignore=patzilla/util/web/uwsgi/uwsgidecorators.py",
   "--ignore=fabfile.py",
   "--app-cache-backend=filesystem",
-  "-k",
+  "-m",
   "not uspto",
 ]
 ini_options.markers = [
   "slow: marks tests as slow (deselect with '-m \"not slow\"')",
+  "uspto: marks tests requiring live access to USPTO servers (deselect with '-m \"not uspto\"')",
 ]
 ini_options.doctest_optionflags = [ "IGNORE_EXCEPTION_DETAIL", "NORMALIZE_WHITESPACE" ]
 ini_options.log_level = "DEBUG"

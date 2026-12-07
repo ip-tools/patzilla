@@ -33,6 +33,12 @@
   management to `versioningit`.
 - [mw] Moved development, documentation, deployment, and release requirements
   into optional dependency extras in `pyproject.toml`.
+- [mw] USPTO/PDF: Migrated to the token-based PPUBS API at
+  `https://ppubs.uspto.gov/api`, fixing PDF and drawing acquisition after USPTO
+  retired the `/dirsearch-public` endpoints. The anonymous session is created and
+  renewed transparently, and all requests observe timeouts. Also fixed the test
+  selection, so mocked USPTO tests run by default, while tests requiring live
+  USPTO access are excluded using the `uspto` marker.
 
 ## 2026-10-20 0.170.0
 
