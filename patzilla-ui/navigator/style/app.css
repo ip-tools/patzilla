@@ -144,6 +144,14 @@ body {
 
 
 /* Export dialog */
+#export-dialog .modal-body {
+    overflow-y: auto;
+}
+
+#export-dialog .slider-tick-label {
+    pointer-events: none;
+}
+
 #export-dialog .modal-body .row {
     margin-bottom: 0.5em;
 }
