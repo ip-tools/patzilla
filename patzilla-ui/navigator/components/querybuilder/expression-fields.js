@@ -34,6 +34,13 @@ function _field_text_depatech(label, fields, more, options) {
     return _field_text(label, fields, more, options);
 }
 
+function _uspto_field(label, fieldname, more) {
+    // Keep the full ODP field path for query insertion, but display it without
+    // the common `applicationMetaData.` prefix.
+    var display = fieldname.replace(/^applicationMetaData\./, '');
+    return { id: fieldname, text: _field_text(label, [display], more || '') };
+}
+
 var OPS_CQL_FIELDS = [
     {
         text: '<h4>Popular</h4>',
@@ -374,28 +381,28 @@ var USPTO_CQL_FIELDS = [
     {
         text: '<h4>Popular</h4>',
         children: [
-            { id: 'applicationMetaData.patentNumber', text: _field_text('Patent number', ['applicationMetaData.patentNumber'], '') },
-            { id: 'applicationMetaData.earliestPublicationNumber', text: _field_text('Publication number', ['applicationMetaData.earliestPublicationNumber'], '') },
-            { id: 'applicationMetaData.applicationNumberText', text: _field_text('Application number', ['applicationMetaData.applicationNumberText'], '') },
-            { id: 'applicationMetaData.inventionTitle', text: _field_text('Title', ['applicationMetaData.inventionTitle'], '') },
+            _uspto_field('Patent number', 'applicationMetaData.patentNumber'),
+            _uspto_field('Publication number', 'applicationMetaData.earliestPublicationNumber'),
+            _uspto_field('Application number', 'applicationMetaData.applicationNumberText'),
+            _uspto_field('Title', 'applicationMetaData.inventionTitle'),
         ],
     },
     {
         text: '<h4>Parties and classification</h4>',
         children: [
-            { id: 'applicationMetaData.firstApplicantName', text: _field_text('Applicant', ['applicationMetaData.firstApplicantName'], '') },
-            { id: 'applicationMetaData.inventorBag.inventorNameText', text: _field_text('Inventor', ['applicationMetaData.inventorBag.inventorNameText'], '') },
-            { id: 'applicationMetaData.cpcClassificationBag', text: _field_text('CPC classification', ['applicationMetaData.cpcClassificationBag'], '') },
-            { id: 'applicationMetaData.uspcSymbolText', text: _field_text('USPC classification', ['applicationMetaData.uspcSymbolText'], '') },
+            _uspto_field('Applicant', 'applicationMetaData.firstApplicantName'),
+            _uspto_field('Inventor', 'applicationMetaData.inventorBag.inventorNameText'),
+            _uspto_field('CPC classification', 'applicationMetaData.cpcClassificationBag'),
+            _uspto_field('USPC classification', 'applicationMetaData.uspcSymbolText'),
         ],
     },
     {
         text: '<h4>Dates</h4>',
         children: [
-            { id: 'applicationMetaData.filingDate', text: _field_text('Filing date', ['applicationMetaData.filingDate'], '') },
-            { id: 'applicationMetaData.grantDate', text: _field_text('Grant date', ['applicationMetaData.grantDate'], '') },
-            { id: 'applicationMetaData.earliestPublicationDate', text: _field_text('Publication date', ['applicationMetaData.earliestPublicationDate'], '') },
-            { id: 'applicationMetaData.applicationStatusDate', text: _field_text('Status date', ['applicationMetaData.applicationStatusDate'], '') },
+            _uspto_field('Filing date', 'applicationMetaData.filingDate'),
+            _uspto_field('Grant date', 'applicationMetaData.grantDate'),
+            _uspto_field('Publication date', 'applicationMetaData.earliestPublicationDate'),
+            _uspto_field('Status date', 'applicationMetaData.applicationStatusDate'),
         ],
     },
 ];
