@@ -36,6 +36,7 @@ from starlette.exceptions import HTTPException
 from patzilla.access.generic.credentials import AbstractCredentialsGetter
 from patzilla.access.generic.exceptions import GenericAdapterException, NoResultsException
 from patzilla.access.generic.search import GenericSearchClient, GenericSearchResponse
+from patzilla.access.uspto.expression import expand_field_aliases
 from patzilla.util.data.container import SmartMunch
 from patzilla.util.numbers.common import split_patent_number
 from patzilla.util.numbers.normalize import normalize_patent
@@ -287,7 +288,7 @@ class UsptoOpendataClient(GenericSearchClient):
 
         offset = int(options.offset or 0)
         limit = min(int(options.limit or self.pagesize), self.pagesize)
-        expression = query.get("expression") or None
+        expression = expand_field_aliases(query.get("expression") or None)
         sort = options.get("sort") or None
 
         logger.info(

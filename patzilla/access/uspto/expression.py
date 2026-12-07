@@ -12,6 +12,7 @@ query builder.
 """
 import re
 import logging
+import typing as t
 
 from patzilla.util.date import parse_date_universal, parse_date_within, year_range_to_within
 from patzilla.util.numbers.common import split_patent_number
@@ -55,8 +56,7 @@ class USPTOExpression:
     """Translate discrete comfort form field values to ODP Lucene query syntax."""
 
     # Map canonical PatZilla field names to ODP Lucene fields.
-    datasource_indexnames = {
-        "patentnumber": "applicationMetaData.patentNumber",
+    datasource_indexnames = {        "patentnumber": "applicationMetaData.patentNumber",
         "applicant": "applicationMetaData.firstApplicantName",
         "inventor": "applicationMetaData.inventorBag.inventorNameText",
         "class": "applicationMetaData.cpcClassificationBag",
@@ -213,3 +213,58 @@ class USPTOExpression:
     @staticmethod
     def _has_booleans(value):
         return bool(re.search(r"\b(or|and|not|to)\b", value, flags=re.IGNORECASE))
+
+
+# Short field aliases used by the query builder. ODP requires fully qualified
+# field paths, so they are expanded before submitting a query.
+USPTO_FIELD_ALIASES = {
+    "patentNumber": "applicationMetaData.patentNumber",
+    "earliestPublicationNumber": "applicationMetaData.earliestPublicationNumber",
+    "applicationNumberText": "applicationMetaData.applicationNumberText",
+    "inventionTitle": "applicationMetaData.inventionTitle",
+    "firstApplicantName": "applicationMetaData.firstApplicantName",
+    "inventorBag.inventorNameText": "applicationMetaData.inventorBag.inventorNameText",
+    "inventorNameText": "applicationMetaData.inventorBag.inventorNameText",
+    "cpcClassificationBag": "applicationMetaData.cpcClassificationBag",
+    "uspcSymbolText": "applicationMetaData.uspcSymbolText",
+    "filingDate": "applicationMetaData.filingDate",
+    "grantDate": "applicationMetaData.grantDate",
+    "earliestPublicationDate": "applicationMetaData.earliestPublicationDate",
+    "applicationStatusDate": "applicationMetaData.applicationStatusDate",
+    "applicationTypeLabelName": "applicationMetaData.applicationTypeLabelName",
+    "applicationTypeCode": "applicationMetaData.applicationTypeCode",
+    "applicationTypeCategory": "applicationMetaData.applicationTypeCategory",
+    "applicationStatusDescriptionText": "applicationMetaData.applicationStatusDescriptionText",
+    "applicationStatusCode": "applicationMetaData.applicationStatusCode",
+    "examinerNameText": "applicationMetaData.examinerNameText",
+    "groupArtUnitNumber": "applicationMetaData.groupArtUnitNumber",
+    "assigneeBag.assigneeNameText": "applicationMetaData.assignmentBag.assigneeBag.assigneeNameText",
+}
+
+_USPTO_FIELD_ALIAS_PATTERN = re.compile(
+    r'(?<![\w."\'])({})(?=\s*:)'.format(
+        "|".join(re.escape(name) for name in sorted(USPTO_FIELD_ALIASES, key=len, reverse=True))
+    )
+)
+
+_QUOTED_SEGMENT_PATTERN = re.compile(r'("(?:\\.|[^"\\])*")')
+
+
+def expand_field_aliases(expression: t.Optional[str]) -> t.Optional[str]:
+    """
+    Expand short query builder field aliases to fully qualified ODP field paths.
+
+    Existing qualified paths and quoted values are left untouched.
+    """
+    if not expression:
+        return expression
+
+    # Only expand field qualifiers outside of quoted values.
+    parts = _QUOTED_SEGMENT_PATTERN.split(expression)
+    for index, part in enumerate(parts):
+        if index % 2 == 0:
+            parts[index] = _USPTO_FIELD_ALIAS_PATTERN.sub(
+                lambda match: USPTO_FIELD_ALIASES[match.group(1)],
+                part,
+            )
+    return "".join(parts)

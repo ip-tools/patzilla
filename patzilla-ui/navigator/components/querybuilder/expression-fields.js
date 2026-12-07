@@ -35,10 +35,9 @@ function _field_text_depatech(label, fields, more, options) {
 }
 
 function _uspto_field(label, fieldname, more) {
-    // Keep the full ODP field path for query insertion, but display it without
-    // the common `applicationMetaData.` prefix.
-    var display = fieldname.replace(/^applicationMetaData\./, '');
-    return { id: fieldname, text: _field_text(label, [display], more || '') };
+    // ODP query fields use long qualified paths. The query builder uses short
+    // aliases, which the backend expands before querying.
+    return { id: fieldname, text: _field_text(label, [fieldname], more || '') };
 }
 
 var OPS_CQL_FIELDS = [
@@ -381,28 +380,28 @@ var USPTO_CQL_FIELDS = [
     {
         text: '<h4>Popular</h4>',
         children: [
-            _uspto_field('Patent number', 'applicationMetaData.patentNumber'),
-            _uspto_field('Publication number', 'applicationMetaData.earliestPublicationNumber'),
-            _uspto_field('Application number', 'applicationMetaData.applicationNumberText'),
-            _uspto_field('Title', 'applicationMetaData.inventionTitle'),
+            _uspto_field('Patent number', 'patentNumber'),
+            _uspto_field('Publication number', 'earliestPublicationNumber'),
+            _uspto_field('Application number', 'applicationNumberText'),
+            _uspto_field('Title', 'inventionTitle'),
         ],
     },
     {
         text: '<h4>Parties and classification</h4>',
         children: [
-            _uspto_field('Applicant', 'applicationMetaData.firstApplicantName'),
-            _uspto_field('Inventor', 'applicationMetaData.inventorBag.inventorNameText'),
-            _uspto_field('CPC classification', 'applicationMetaData.cpcClassificationBag'),
-            _uspto_field('USPC classification', 'applicationMetaData.uspcSymbolText'),
+            _uspto_field('Applicant', 'firstApplicantName'),
+            _uspto_field('Inventor', 'inventorBag.inventorNameText'),
+            _uspto_field('CPC classification', 'cpcClassificationBag'),
+            _uspto_field('USPC classification', 'uspcSymbolText'),
         ],
     },
     {
         text: '<h4>Dates</h4>',
         children: [
-            _uspto_field('Filing date', 'applicationMetaData.filingDate'),
-            _uspto_field('Grant date', 'applicationMetaData.grantDate'),
-            _uspto_field('Publication date', 'applicationMetaData.earliestPublicationDate'),
-            _uspto_field('Status date', 'applicationMetaData.applicationStatusDate'),
+            _uspto_field('Filing date', 'filingDate'),
+            _uspto_field('Grant date', 'grantDate'),
+            _uspto_field('Publication date', 'earliestPublicationDate'),
+            _uspto_field('Status date', 'applicationStatusDate'),
         ],
     },
 ];

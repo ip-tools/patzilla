@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import pytest
 
 from patzilla.access.generic.exceptions import NoResultsException, SearchException
-from patzilla.access.uspto.expression import USPTOExpression, USPTOSearchParser
+from patzilla.access.uspto.expression import USPTOExpression, USPTOSearchParser, expand_field_aliases
 from patzilla.access.uspto.opendata import (
     UsptoOpendataClient,
     UsptoOpendataClientPool,
@@ -414,6 +414,39 @@ def test_expression_country():
 
 def test_expression_unknown_field():
     assert "error" in USPTOExpression.pair_to_lucene("foo", "bar")
+
+
+def test_expand_field_aliases():
+    assert expand_field_aliases("patentNumber:11646472") == (
+        "applicationMetaData.patentNumber:11646472"
+    )
+    assert expand_field_aliases("inventorBag.inventorNameText:Smith") == (
+        "applicationMetaData.inventorBag.inventorNameText:Smith"
+    )
+    assert expand_field_aliases("patentNumber:11646472 AND filingDate:[2020-01-01 TO 2020-12-31]") == (
+        "applicationMetaData.patentNumber:11646472 AND "
+        "applicationMetaData.filingDate:[2020-01-01 TO 2020-12-31]"
+    )
+
+
+def test_expand_field_aliases_is_idempotent():
+    qualified = "applicationMetaData.patentNumber:11646472"
+    assert expand_field_aliases(qualified) == qualified
+    assert expand_field_aliases("somepatentNumber:11646472") == "somepatentNumber:11646472"
+
+
+def test_expand_field_aliases_ignores_quoted_values():
+    expression = 'inventionTitle:"patentNumber:11646472"'
+    assert expand_field_aliases(expression) == (
+        'applicationMetaData.inventionTitle:"patentNumber:11646472"'
+    )
+
+
+def test_client_search_expands_field_aliases():
+    fake = FakePatentDataClient()
+    client = UsptoOpendataClient(client=fake)
+    client.search_real(SmartMunch({"expression": "patentNumber:11646472"}), SmartMunch())
+    assert fake.search_calls[0]["query"] == "applicationMetaData.patentNumber:11646472"
 
 
 def test_search_parser_extracts_keywords():
