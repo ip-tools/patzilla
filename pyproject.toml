@@ -345,7 +345,7 @@ tasks.lint = [
   { cmd = "ty check" },
 ]
 tasks.watch-js = [
-  { cmd = "NODE_OPTIONS=--openssl-legacy-provider npx yarn watch" },
+  { cmd = "npx yarn watch" },
 ]
 tasks.watch-py = [
   { cmd = "patzilla serve patzilla/config/development-local.ini --reload" },
@@ -356,7 +356,7 @@ tasks.build = [
 ]
 tasks.build-js = [
   { cmd = "make js" },
-  { cmd = "NODE_OPTIONS=--openssl-legacy-provider npx yarn release" },
+  { cmd = "npx yarn release" },
 ]
 tasks.build-py = [
   { cmd = "python -m build" },
@@ -367,7 +367,7 @@ tasks.upload-pypi = [
 tasks.test = { cmd = "pytest" }
 tasks.test-js = [
   { cmd = "yarn playwright install --with-deps chromium" },
-  { cmd = "NODE_OPTIONS=--openssl-legacy-provider yarn test:browser" },
+  { cmd = "yarn test:browser" },
 ]
 tasks.test-parallel = { cmd = "pytest --numprocesses=auto" }
 tasks.test-coverage = { cmd = "pytest --cov --cov-report=term-missing --cov-report=xml" }
