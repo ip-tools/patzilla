@@ -245,7 +245,6 @@ class Dossier:
             # Add Workbook in PDF format
             if options.report.pdf:
                 try:
-                    zipfile.writestr('report/@dossier.pdf', ExcelDossier(self.data).to_pdf(payload=workbook_payload))
                     zipfile.writestr('report/@dossier.pdf', DossierPdf(self.data).create())
                 except Exception as ex:
                     failed_reports.append('pdf')
