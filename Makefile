@@ -96,7 +96,7 @@ genlicenses:
 	    --requirements-path /tmp/requirements.txt --python-path $(python) \
 	    --permit-gpl --permit-commercial \
 	    --output-file licenses-backend.txt
-	$(yarn) licenses generate-disclaimer --recursive > licenses-frontend.txt
+	$(yarn) licenses generate-disclaimer --production --recursive > licenses-frontend.txt
 
 clear-cache:
 	mongo beaker --eval 'db.dropDatabase();'
