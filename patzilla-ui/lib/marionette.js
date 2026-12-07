@@ -2,6 +2,8 @@
 // (c) 2013-2018 Andreas Motl <andreas.motl@ip-tools.org>
 'use strict';
 
+import Backbone from "backbone";
+import "patzilla.lib.backbone";
 import {MnObject, Region, View, setDataApi} from "marionette";
 import BackboneApi from '@mnjs/adapters/backbone';
 

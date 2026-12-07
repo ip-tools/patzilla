@@ -1,8 +1,9 @@
 // -*- coding: utf-8 -*-
 // (c) 2013-2016 Andreas Motl, Elmyra UG
+import {MarionetteController} from "patzilla.lib.marionette";
 require('./loader.js');
 
-EmbeddingController = Marionette.Controller.extend({
+const EmbeddingController = MarionetteController.extend({
 
     initialize: function() {
 
