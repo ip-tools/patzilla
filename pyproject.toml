@@ -254,7 +254,14 @@ package-data."patzilla.util" = [ "*.js" ]
 zip-safe = false
 
 [tool.ty]
-src.exclude = [ "patzilla/util/cql/**" ]
+src.exclude = [
+  "patzilla/util/cql/**",
+]
+[tool.ty.analysis]
+allowed-unresolved-imports = [
+  "cuisine",
+  "fabric.**",
+]
 
 [tool.pytest]
 ini_options.testpaths = [ "patzilla", "tests" ]
