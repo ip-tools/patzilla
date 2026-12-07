@@ -179,6 +179,18 @@ def test_pages_without_vendor(tmp_path):
         assert "PatZilla" in response.text
 
 
+def test_footer_release_link(tmp_path, monkeypatch):
+    """
+    Development versions do not have a matching GitHub release, so link to the changelog.
+    """
+    monkeypatch.setattr("patzilla.navigator.settings.__version__", "0.170.0.post281+gf76af7ee.d20261207")
+    with make_client(tmp_path, MINIMAL_CONFIGURATION) as client:
+        response = client.get("/navigator/")
+        assert response.status_code == 200
+        assert "https://github.com/ip-tools/patzilla/blob/main/CHANGES.md" in response.text
+        assert "https://github.com/ip-tools/patzilla/releases/tag/" not in response.text
+
+
 def test_vanity_redirect(web_client):
     response = web_client.get("/navigator/pn/EP666666", follow_redirects=False)
     assert response.status_code == 302
