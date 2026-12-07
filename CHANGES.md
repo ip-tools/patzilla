@@ -37,6 +37,7 @@
   Development mode expects unminified JavaScript assets that are only available
   in the development sandbox, not in installations from PyPI or Docker.
   Thanks, @papoteur-mga and @think-nice-things.
+- [ui] Started displaying invalid patent numbers removed by normalization
 
 ## 2026-10-20 0.170.0
 
