@@ -306,25 +306,25 @@ tasks.lint = [
   { cmd = "validate-pyproject pyproject.toml" },
   { cmd = "ty check" },
 ]
+tasks.build-js = [
+  { cmd = "yarn build" },
+]
 tasks.watch-js = [
   { cmd = "yarn watch" },
 ]
 tasks.watch-py = [
   { cmd = "patzilla serve patzilla/config/development-local.ini --reload" },
 ]
-tasks.build = [
-  "build-js",
-  "build-py",
+tasks.package = [
+  "package-js",
+  "package-py",
 ]
-tasks.build-js = [
+tasks.package-js = [
   { cmd = "make js" },
   { cmd = "yarn release" },
 ]
-tasks.build-py = [
+tasks.package-py = [
   { cmd = "python -m build" },
-]
-tasks.upload-pypi = [
-  { cmd = "twine upload --verbose --skip-existing dist/*" },
 ]
 tasks.test = { cmd = "pytest" }
 tasks.test-js = [
@@ -334,3 +334,6 @@ tasks.test-js = [
 tasks.test-parallel = { cmd = "pytest --numprocesses=auto" }
 tasks.test-coverage = { cmd = "pytest --cov --cov-report=term-missing --cov-report=xml" }
 # tasks.test-coverage = { cmd = "pytest --cov --cov-report=term-missing --cov-report=xml --app-cache-backend=memory" }
+tasks.upload-pypi = [
+  { cmd = "twine upload --verbose --skip-existing dist/*" },
+]
