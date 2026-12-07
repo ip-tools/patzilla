@@ -1,12 +1,11 @@
-.. _data-sources:
+(data-sources)=
 
-############
-Data sources
-############
+# Data sources
+
 PatZilla relies on a number of third-party services for accessing patent information.
 Some primary data sources are obligatory, some are optional.
 
-
+```{eval-rst}
 .. list-table:: Data sources
    :header-rows: 1
    :widths: 7 7 7 7
@@ -42,12 +41,14 @@ Some primary data sources are obligatory, some are optional.
       -  :ref:`mtc-depatech-setup`
       -  Optional
 
+```
 
-.. toctree::
-    :maxdepth: 1
-    :hidden:
+```{toctree}
+:hidden: true
+:maxdepth: 1
 
-    epo-ops
-    epo-espacenet
-    ifi-claims
-    mtc-depatech
+epo-ops
+epo-espacenet
+ifi-claims
+mtc-depatech
+```
