@@ -1,7 +1,6 @@
 # -*- coding: utf-8 -*-
 # (c) 2013-2018 Andreas Motl, Elmyra UG
 import os
-from distutils.core import run_setup  # ty: ignore[unresolved-import,unused-ignore-comment,unused-ignore-comment]
 from fabric.contrib.project import rsync_project
 from fabric.decorators import task, hosts
 from fabric.colors import yellow, red
@@ -28,8 +27,8 @@ def install(version, target):
 
     current_dir = os.path.dirname(__file__)
     project_path = current_dir
-    pkg_version = setuptools_get_version(project_path)
-    pkg_name = setuptools_get_name(project_path)
+    pkg_version = get_project_version(project_path)
+    pkg_name = get_project_name()
 
     if not version:
         version = pkg_version
@@ -107,14 +106,9 @@ def restart_service(target):
 def upload_nginx_auth():
     rsync_project(INSTALLATION_PATH, local_dir='nginx-auth')
 
-def setuptools_get_version(project_path):
-    setup_script = os.path.join(project_path, 'setup.py')
-    # stop_after=('init', 'config', 'commandline', 'run')
-    distribution_info = run_setup(setup_script, stop_after="commandline")
-    return distribution_info.get_version()
+def get_project_version(project_path):
+    from versioningit import get_version
+    return get_version(project_path)
 
-def setuptools_get_name(project_path):
-    setup_script = os.path.join(project_path, 'setup.py')
-    # stop_after=('init', 'config', 'commandline', 'run')
-    distribution_info = run_setup(setup_script, stop_after="commandline")
-    return distribution_info.get_name()
+def get_project_name():
+    return 'patzilla'

@@ -1,2 +1,3 @@
 cuisine @ git+https://github.com/SweetProcess/cuisine@a7f597f
 fabric<2
+versioningit>=3,<4

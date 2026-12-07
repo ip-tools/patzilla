@@ -31,6 +31,8 @@ Development
 - [feat] Export: Added text report in ODT format. Thanks, @papoteur-mga.
 - [mw] Replaced the ``unoconv`` based PDF report export with a native
   ReportLab implementation, removing the LibreOffice/OpenOffice dependency.
+- [mw] Migrated packaging configuration to ``pyproject.toml`` and version
+  management to ``versioningit``.
 
 2026-10-20 0.170.0
 ==================

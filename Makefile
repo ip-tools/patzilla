@@ -1,13 +1,9 @@
-#VERSION := $(shell cat patzilla/version.py | awk '{ print $$3 }' | tr -d "'")
-#$(error VERSION=$(VERSION))
-
 $(eval venvpath     := .venv)
 $(eval pip          := $(venvpath)/bin/pip)
 $(eval twine        := $(venvpath)/bin/twine)
 $(eval python       := $(venvpath)/bin/python)
 $(eval patzilla     := $(venvpath)/bin/patzilla)
 $(eval pytest       := $(venvpath)/bin/pytest)
-$(eval bumpversion  := $(venvpath)/bin/bumpversion)
 $(eval fab          := $(venvpath)/bin/fab)
 $(eval yarn         := $(venvpath)/bin/yarn)
 $(eval npx          := $(venvpath)/bin/npx)
@@ -44,8 +40,8 @@ js-release: js
 	NODE_OPTIONS=--openssl-legacy-provider npx yarn release
 
 
-sdist:
-	$(python) setup.py sdist
+py-build:
+	$(python) -m build
 
 upload-legacy:
 	rsync -auv ./dist/PatZilla-* ${PATZILLA_HOST}:~/install/patzilla/
@@ -59,9 +55,6 @@ upload-pypi:
 	$(eval filename := "dist/patzilla-*.tar.gz")
 	@echo Uploading '$(filename)' to PyPI
 	$(twine) upload --skip-existing $(filename)
-
-# $(eval version  := $(shell cat setup.py | grep "version='" | sed -rn "s/.*version='(.+?)'.*/\1/p"))
-# $(eval filename := "dist/patzilla-$(version).tar.gz")
 
 # Setup Python virtualenv.
 setup-virtualenv:
@@ -83,18 +76,16 @@ install: setup-deployment
 	@# make install target=patoffice version=0.29.0
 	$(fab) install:target=$(target),version=$(version)
 
-#package-and-install: sdist upload install
+#package-and-install: py-build upload install
 
-bumpversion:
-	$(bumpversion) $(bump)
+tag:
+	@if test -z "$(version)"; then echo "ERROR: 'version' not set"; exit 1; fi
+	git tag $(version)
 
 push:
 	git push && git push --tags
 
-#release:
-#	$(MAKE) js && $(MAKE) bumpversion bump=$(bump) && $(MAKE) push
-
-release: setup-release js-release bumpversion push sdist upload-pypi
+release: setup-release js-release tag push py-build upload-pypi
 
 install-nginx-auth:
 	fab upload_nginx_auth
