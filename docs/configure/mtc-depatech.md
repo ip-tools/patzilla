@@ -7,14 +7,7 @@ orphan: true
 
 (mtc-depatech-setup)=
 
-# Setup depa.tech api
-
-```{contents}
-:depth: 1
-:local: true
-```
-
-______________________________________________________________________
+# Setup depa.tech API
 
 ## About
 

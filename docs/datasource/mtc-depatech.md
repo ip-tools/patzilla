@@ -12,13 +12,6 @@ orphan: true
 PatZilla uses the [depa.tech api] data source to provide professional access to
 patent information and fulltext search across DE, EP, WO, US, JP and KR.
 
-```{contents}
-:depth: 1
-:local: true
-```
-
-______________________________________________________________________
-
 (mtc-depatech-intro)=
 
 ## Introduction

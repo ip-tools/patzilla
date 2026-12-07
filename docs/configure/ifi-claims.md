@@ -9,13 +9,6 @@ orphan: true
 
 # Setup CLAIMS® Direct
 
-```{contents}
-:depth: 1
-:local: true
-```
-
-______________________________________________________________________
-
 ## About
 
 PatZilla uses the CLAIMS® Direct data source by [IFI CLAIMS Patent Services]

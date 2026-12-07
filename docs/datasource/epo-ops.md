@@ -6,13 +6,6 @@ PatZilla uses the Open Patent Services (OPS) provided by the European Patent Off
 to display bibliographic data of patent documents. See also <https://ops.epo.org/> for more
 information about this service.
 
-```{contents}
-:depth: 1
-:local: true
-```
-
-______________________________________________________________________
-
 (epo-ops-intro)=
 
 ## Introduction

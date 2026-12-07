@@ -9,13 +9,6 @@ orphan: true
 
 # Setup EPO Open Patent Services
 
-```{contents}
-:depth: 1
-:local: true
-```
-
-______________________________________________________________________
-
 ## About
 
 PatZilla uses the Open Patent Services (OPS) provided by the European Patent Office (EPO)

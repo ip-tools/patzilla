@@ -6,13 +6,6 @@ PatZilla uses the Espacenet system provided by the European Patent Office (EPO)
 to acquire claims and description full-text data that is not available via EPO/OPS.
 See also <https://worldwide.espacenet.com/> for more information about this service.
 
-```{contents}
-:depth: 1
-:local: true
-```
-
-______________________________________________________________________
-
 (epo-espacenet-intro)=
 
 ## Introduction

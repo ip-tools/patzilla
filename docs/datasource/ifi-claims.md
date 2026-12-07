@@ -12,13 +12,6 @@ orphan: true
 PatZilla uses the CLAIMS® Direct data source by [IFI CLAIMS Patent Services]
 to provide professional access to patent information and worldwide fulltext search.
 
-```{contents}
-:depth: 1
-:local: true
-```
-
-______________________________________________________________________
-
 (ifi-claims-intro)=
 
 ## Introduction
