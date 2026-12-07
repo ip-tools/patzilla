@@ -32,6 +32,10 @@
   management to `versioningit`.
 - [mw] Moved development, documentation, deployment, and release requirements
   into optional dependency extras in `pyproject.toml`.
+- [doc] Clarified the difference between production and development setups.
+  Development mode expects unminified JavaScript assets that are only available
+  in the development sandbox, not in installations from PyPI or Docker.
+  Thanks, @papoteur-mga and @think-nice-things.
 
 ## 2026-10-20 0.170.0
 

@@ -77,13 +77,20 @@ poe watch-js
 
 ## Configure
 
-Use a configuration template:
+Use the development configuration template, because it enables
+`development_mode`, which uses the unminified JavaScript assets built above:
 
 ```
 cp patzilla/config/development.ini.tpl patzilla/config/development-local.ini
 ```
 
 Then, edit `patzilla/config/development-local.ini` according to your needs.
+
+:::{note}
+The development configuration is only suitable for this sandbox setup. When
+installing PatZilla from PyPI or Docker, use the production configuration
+instead, see {ref}`development-mode`.
+:::
 
 ## Run instance
 

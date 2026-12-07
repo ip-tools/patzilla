@@ -20,5 +20,13 @@ Installation of PatZilla can be done natively on your system, or by using
 Docker. Depending on your preferences, please follow either
 {ref}`install-linux-macos` or {ref}`install-docker`.
 
+:::{important}
+When installing PatZilla from PyPI or Docker, use the *production*
+configuration blueprint. The *development* blueprint is only suitable for the
+{ref}`development sandbox <install-sandbox>`, because development mode expects
+unminified JavaScript assets that are not included in the Python package. See
+{ref}`development-mode` for details.
+:::
+
 If you are interested in contributing to PatZilla, you should setup
 a development sandbox, see {ref}`install-sandbox`.

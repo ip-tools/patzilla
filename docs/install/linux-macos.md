@@ -71,3 +71,22 @@ virtualenv --python=python2 .venv2
 source .venv2/bin/activate
 ```
 :::
+
+## Configure
+
+Create the configuration file using the *production* blueprint:
+
+```
+patzilla make-config production > /path/to/patzilla.ini
+```
+
+:::{important}
+When installing PatZilla from PyPI, as described above, do not use
+`patzilla make-config development`. Development mode expects unminified
+JavaScript assets which are only available in the
+{ref}`development sandbox <install-sandbox>`, so the application will fail to
+serve requests otherwise. See {ref}`development-mode` for details.
+:::
+
+Then, edit the configuration file according to your needs, see
+{ref}`configuration`, and follow up with {ref}`running`.
