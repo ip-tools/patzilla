@@ -308,7 +308,7 @@ tasks.lint = [
   { cmd = "ty check" },
 ]
 tasks.watch-js = [
-  { cmd = "npx yarn watch" },
+  { cmd = "yarn watch" },
 ]
 tasks.watch-py = [
   { cmd = "patzilla serve patzilla/config/development-local.ini --reload" },
@@ -319,7 +319,7 @@ tasks.build = [
 ]
 tasks.build-js = [
   { cmd = "make js" },
-  { cmd = "npx yarn release" },
+  { cmd = "yarn release" },
 ]
 tasks.build-py = [
   { cmd = "python -m build" },

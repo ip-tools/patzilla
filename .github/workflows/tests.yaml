@@ -193,7 +193,7 @@ jobs:
     - name: Run tests
       run: poe test-js
 
-    - name: Run build
+    - name: Run release build
       run: poe build-js
 
   tests-nginx:
