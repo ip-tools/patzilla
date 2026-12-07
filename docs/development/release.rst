@@ -10,7 +10,7 @@ Prerequisites
 =============
 Run once to prepare the sandbox environment for release tasks::
 
-    pip install --editable ".[release]"
+    uv pip install --editable '.[release]'
 
 Cut a new release
 =================
@@ -23,4 +23,3 @@ Use from inside repository, with virtualenv activated.
 ::
 
     make release version=0.171.0
-
