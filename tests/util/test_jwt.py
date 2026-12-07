@@ -17,9 +17,11 @@ def jwt_signer():
     """
     A fixture to provide a session-wide signer object already populated with a
     key generated at runtime.
+
+    TODO: `keysize=512` would be fine, but `cryptography` doesn't allow it.
     """
     signer = JwtSigner()
-    signer.genkey(keysize=512)
+    signer.genkey(keysize=1024)
     return signer
 
 

@@ -28,9 +28,11 @@ class JwtSigner:
         self.ttl = ttl or timedelta(hours=24)
         #self.ttl = ttl or timedelta(days=30 * 12 * 5)   # 5 years
 
-    def genkey(self, keysize=512):
+    def genkey(self, keysize=1024):
         """
         Generate RSA key using jwcrypto.
+
+        TODO: `keysize=512` would be fine, but `cryptography` doesn't allow it.
         """
         self.key = jwk.JWK.generate(kty='RSA', size=keysize)
         return self.key
