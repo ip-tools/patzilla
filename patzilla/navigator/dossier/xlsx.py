@@ -47,7 +47,8 @@ class ExcelDossier(Dossier):
 
     def __init__(self, data):
         super(ExcelDossier, self).__init__(data)
-        self.writer = pandas.ExcelWriter('temp.xlsx', engine='xlsxwriter')
+        xlsx_file = NamedTemporaryFile(suffix=".xlsx")
+        self.writer = pandas.ExcelWriter(xlsx_file.name, engine='xlsxwriter')
         self.workbook = self.writer.book
         add_worksheet_monkeypatch(self.workbook)
 
