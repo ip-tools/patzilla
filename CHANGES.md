@@ -13,6 +13,7 @@
 - [mw] Validated support for Python up to 3.15
 - [mw] Validated support for MongoDB up to 9.x
 - [mw] Fixed URLs to CIPO. Thanks, @papoteur-mga.
+- [mw] Fixed CIPO drawing retrieval when upstream reports rate limiting.
 - [mw] Improved management of failing access to image from OPS.
   Thanks, @papoteur-mga.
 - [mw] Enabled access to Espacenet for claims and description (DE and US)
