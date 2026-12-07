@@ -37,10 +37,10 @@ push:
 	git push && git push --tags
 
 release: setup-release
-	$(poe) build-js
+	$(poe) package-js
 	$(MAKE) tag
 	$(MAKE) push
-	$(poe) build-py
+	$(poe) package-py
 	$(poe) upload-pypi
 
 install-nginx-auth:
