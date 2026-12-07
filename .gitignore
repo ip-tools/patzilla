@@ -3,7 +3,7 @@
 .DS_Store
 *.pyc
 .eggs
-/.yarn
+/.yarn/*
 /.venv*
 /.nodeenv*
 /.vagrant
