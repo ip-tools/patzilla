@@ -102,38 +102,19 @@ dynamic = [ "version" ]
 dependencies = [
   "ago<0.2",
   "arrow<2",
-
-  # Data handling and formatting: data handling
   "attrs<27",
-
-  # Backend: caching
   "beaker<2",
-
-  # Protocols and data formats: HTML
   "beautifulsoup4<5",
-
-  # Program flow
-  "blinker==1.4",
+  "blinker<2",
   "click>=7,<9",
   "cryptography<43",
-
-  # Console and system interfaces
   "docopt-ng<1",
-  "dogpile-cache<2",
-
-  # Protocols and data formats: APIs
   "espacenet-cli==0.5.0",
-
-  # Backend: web framework
   "fastapi<1",
   "html2text",
   "jinja2>=2.11.3,<4",
-
-  # Protocols and data formats: JSON
   "jsonpointer<4",
-
-  # Protocols and data formats: XML
-  "lxml>=4.6.5,<7,!=6.2.1",
+  "lxml>=4.6.5,<7",
   "mako<2",
   "markupsafe<4",
   "mechanicalsoup<2",
@@ -141,48 +122,29 @@ dependencies = [
   "mongodb-gridfs-beaker @ git+https://github.com/loucash/mongodb_gridfs_beaker@main",
   "mongoengine==0.29.3",
   "munch<5",
-  "ndg-httpsclient<1",
   "numpy>=1.16.6,<3",
-
-  # Data handling and formatting: data formatting
   "odfdo>=3.16.7,<4",
   "openpyxl<4",
   "pandas<3.2",
   "pathlib2",
   "pbkdf2<1.4",
-
-  # Data handling and formatting: data conversion
   "pillow>=6,<14",
   "platformdirs<5",
-  "pyasn1<1",
-
-  # Backend: authorization
-  "pycryptodome>=3,<4",
   "pydantic>=2,<3",
-
-  # Backend: database and storage
   "pymongo>=4,<5",
-
-  # Protocols and data formats: HTTP SNI support
-  "pyopenssl",
   "pyparsing<4",
   "python-dateutil<5",
-
-  # Protocols and data formats: HTTP
   "python-epo-ops-client>=4.2.3,<5",
   "python-jwt<5",
   "python-magic<1",
   "python-multipart<1",
-
-  # Data handling and formatting: PDF report generation
   "reportlab>=4,<5",
   "repoze-lru<0.9",
   "requests<3",
-  # Environment
   "setuptools<81",
   "simplejson<5",
   "tqdm<5",
-  "transitions==0.2.4",
+  "transitions<0.3",
   "uvicorn[standard]<1",
   "validate-email<2",
   "where<2",
@@ -261,6 +223,7 @@ src.exclude = [
 analysis.allowed-unresolved-imports = [
   "cuisine",
   "fabric.**",
+  "pip.**",
 ]
 
 [tool.pytest]
