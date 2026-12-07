@@ -195,6 +195,7 @@ optional-dependencies.develop = [
   "pyproject-fmt<3",
   "sphinx-autobuild<=2025.8.25",
   "ty==0.0.91",
+  "validate-pyproject<1",
   "versioningit>=3,<4",
 ]
 optional-dependencies.docs = [
@@ -257,8 +258,7 @@ zip-safe = false
 src.exclude = [
   "patzilla/util/cql/**",
 ]
-[tool.ty.analysis]
-allowed-unresolved-imports = [
+analysis.allowed-unresolved-imports = [
   "cuisine",
   "fabric.**",
 ]
@@ -341,7 +341,7 @@ tasks.format = [
 tasks.lint = [
   #{ cmd = "ruff format --check" },
   #{ cmd = "ruff check" },
-  #{ cmd = "validate-pyproject pyproject.toml" },
+  { cmd = "validate-pyproject pyproject.toml" },
   { cmd = "ty check" },
 ]
 tasks.watch-js = [
@@ -371,4 +371,4 @@ tasks.test-js = [
 ]
 tasks.test-parallel = { cmd = "pytest --numprocesses=auto" }
 tasks.test-coverage = { cmd = "pytest --cov --cov-report=term-missing --cov-report=xml" }
-#tasks.test-coverage = { cmd = "pytest --cov --cov-report=term-missing --cov-report=xml --app-cache-backend=memory" }
+# tasks.test-coverage = { cmd = "pytest --cov --cov-report=term-missing --cov-report=xml --app-cache-backend=memory" }
