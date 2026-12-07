@@ -1,10 +1,10 @@
 # -*- coding: utf-8 -*-
 # (c) 2022 Andreas Motl <andreas.motl@ip-tools.org>
 import datetime
+from importlib.resources import files
 
 import pytest
 import python_jwt
-from pkg_resources import resource_filename
 
 from patzilla.util.crypto.jwt import JwtSigner, JwtVerifyError, JwtExpiryError
 
@@ -17,9 +17,11 @@ def jwt_signer():
     """
     A fixture to provide a session-wide signer object already populated with a
     key generated at runtime.
+
+    TODO: `keysize=512` would be fine, but `cryptography` doesn't allow it.
     """
     signer = JwtSigner()
-    signer.genkey(keysize=512)
+    signer.genkey(keysize=1024)
     return signer
 
 
@@ -43,7 +45,7 @@ def test_signer_readkey():
 
     signer = JwtSigner()
 
-    keyfile = resource_filename('patzilla.navigator', 'resources/opaquelinks.pem')
+    keyfile = files('patzilla.navigator') / 'resources' / 'opaquelinks.pem'
     signer.readkey(keyfile)
 
     token = signer.sign(PAYLOAD)
