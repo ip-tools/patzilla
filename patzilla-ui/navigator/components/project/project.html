@@ -13,18 +13,18 @@
 
     <span id="project-chooser-actions" class="do-not-print">
         <div id="project-chooser-list" class="btn-group">
-            <button class="btn btn-outline-secondary btn-sm dropdown-toggle" data-toggle="dropdown">
+            <button class="btn btn-outline-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown">
             </button>
             <!-- This dropdown will be dynamically populated from the list of project names. -->
-            <ul class="dropdown-menu dropdown-menu-right">
+            <ul class="dropdown-menu dropdown-menu-end">
             </ul>
         </div>
 
         <div class="btn-group">
-            <button class="btn btn-outline-secondary btn-sm dropdown-toggle" data-toggle="dropdown">
+            <button class="btn btn-outline-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown">
                 <i class="glyphicon glyphicon-tasks"></i>
             </button>
-            <ul class="dropdown-menu dropdown-menu-right">
+            <ul class="dropdown-menu dropdown-menu-end">
 
                 <li>
 
@@ -41,7 +41,7 @@
                         <i class="glyphicon glyphicon-trash glyphicon-large"></i> &nbsp; Delete current project
                     </a>
 
-                    <hr class="divider"/>
+                    <hr class="dropdown-divider"/>
 
 
                     <!-- Import project -->
@@ -55,7 +55,7 @@
                         <i class="glyphicon glyphicon-save glyphicon-large"></i> &nbsp; Export to JSON file
                     </a>
 
-                    <hr class="divider"/>
+                    <hr class="dropdown-divider"/>
 
 
                     <!-- B. mode -->
@@ -65,10 +65,9 @@
 
                     <!-- fade "seen" mode -->
                     <a id="mode-seen-fade-button" class="dropdown-item">
-                        <div class="checkbox">
-                            <label>
-                                <input type="checkbox" id="mode-seen-fade"> Fade »seen« documents
-                            </label>
+                        <div class="form-check">
+                            <input type="checkbox" class="form-check-input" id="mode-seen-fade">
+                            <label class="form-check-label" for="mode-seen-fade">Fade »seen« documents</label>
                         </div>
                     </a>
 

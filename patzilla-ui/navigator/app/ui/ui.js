@@ -34,7 +34,9 @@ const UiController = View.extend({
         this.setup_snackbar();
 
         // apply popovers to all desired buttons
-        $('.btn-popover').popover();
+        $('.btn-popover').each(function() {
+            bootstrap.Popover.getOrCreateInstance(this);
+        });
 
         this.setup_text_tools();
 

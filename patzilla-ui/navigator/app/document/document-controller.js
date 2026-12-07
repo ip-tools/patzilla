@@ -63,11 +63,15 @@ const DocumentBaseController = MarionetteController.extend({
 
         // popovers
         // TODO: rename to just "popover" or similar, since not just buttons may have popovers
-        $('.btn-popover').popover();
+        $('.btn-popover').each(function() {
+            bootstrap.Popover.getOrCreateInstance(this);
+        });
 
         // tooltips
         // TODO: rename to just "tooltip" or similar, since tooltipping is universal
-        $('.inid-tooltip').tooltip();
+        $('.inid-tooltip').each(function() {
+            bootstrap.Tooltip.getOrCreateInstance(this);
+        });
 
 
         // lazy german abstract acquisition
@@ -123,8 +127,10 @@ const DocumentBaseController = MarionetteController.extend({
         $('.family-citations-shortcut-button').on('click', function(event) {
             if (module_available) {
                 var container = $(this).closest('.ops-collection-entry');
-                container.find('.document-details-chooser > button[data-toggle="tab"][data-details-type="family"]').tab('show');
-                container.find('.family-chooser > button[data-toggle="tab"][data-view-type="citations"]').tab('show');
+                var family_tab = container.find('.document-details-chooser > button[data-bs-toggle="tab"][data-details-type="family"]')[0];
+                var citations_tab = container.find('.family-chooser > button[data-bs-toggle="tab"][data-view-type="citations"]')[0];
+                family_tab && bootstrap.Tab.getOrCreateInstance(family_tab).show();
+                citations_tab && bootstrap.Tab.getOrCreateInstance(citations_tab).show();
             } else {
                 navigatorApp.ui.notify_module_locked(module_name);
             }
@@ -182,7 +188,7 @@ const DocumentDetailsController = MarionetteController.extend({
         //   toggle detail view (description, claims)
         // --------------------------------------------
         // TODO: refactor to ops.js
-        $('.document-details-chooser > button[data-toggle="tab"]').on('show.bs.tab', function (e) {
+        $('.document-details-chooser > button[data-bs-toggle="tab"]').on('show.bs.tab', function (e) {
 
             //log('ONSHOW ONSHOW: .document-details-chooser');
 
@@ -209,7 +215,7 @@ const DocumentDetailsController = MarionetteController.extend({
 
                     // Setup more button event handlers.
                     var family_chooser = $(container).find('.family-chooser');
-                    family_chooser.find('button[data-toggle="tab"]').off('show.bs.tab.familyChooser').on('show.bs.tab.familyChooser', function (e) {
+                    family_chooser.find('button[data-bs-toggle="tab"]').off('show.bs.tab.familyChooser').on('show.bs.tab.familyChooser', function (e) {
                         var view_type = $(this).data('view-type');
                         if (view_type == 'citations') {
                             var module_name = 'family-citations';
@@ -226,7 +232,7 @@ const DocumentDetailsController = MarionetteController.extend({
                     });
 
                     // Initial configuration.
-                    var active_tab = family_chooser.find('button[data-toggle="tab"][class*="active"]');
+                    var active_tab = family_chooser.find('button[data-bs-toggle="tab"][class*="active"]');
                     var view_type = $(active_tab).data('view-type');
                     _this.display_family(document, container, view_type);
 
@@ -234,7 +240,9 @@ const DocumentDetailsController = MarionetteController.extend({
             }
 
             // fix missing popover after switching inline detail view
-            $('.btn-popover').popover();
+            $('.btn-popover').each(function() {
+                bootstrap.Popover.getOrCreateInstance(this);
+            });
         });
 
     },
@@ -507,8 +515,8 @@ const DocumentCarouselController = MarionetteController.extend({
         // ------------------------------------------
 
         // turn slideshow off
-        $('.drawings-carousel').carousel({
-            interval: false
+        $('.drawings-carousel').each(function() {
+            bootstrap.Carousel.getOrCreateInstance(this, {interval: false});
         });
 
         // update page numbers after sliding
@@ -531,7 +539,7 @@ const DocumentCarouselController = MarionetteController.extend({
             if (item_count <= 1) {
                 event.preventDefault();
                 event.stopPropagation();
-            }3
+            }
 
             // TODO: Use same navigation utility function like the "next" button on the right hand side
             //drawing_navigate(this, -1);

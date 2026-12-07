@@ -3,9 +3,9 @@
 // (c) 2013-2019 Andreas Motl <andreas.motl@ip-tools.org>
 %>
 
-<div class="nav d-inline-flex flex-nowrap btn-group btn-popover tabs do-not-print"
-     data-toggle="popover" data-trigger="hover" data-placement="top"
-     data-content="Choose language"
+<div class="nav d-inline-flex flex-nowrap btn-group btn-popover tabs do-not-print" role="tablist"
+     data-bs-toggle="popover" data-bs-trigger="hover" data-bs-placement="top"
+     data-bs-content="Choose language"
         >
     <%
     var first_item_classes = 'active';
@@ -13,7 +13,7 @@
     %>
 
     <!-- One button per language -->
-    <button class="btn btn-secondary <%= first_item_classes %>" data-toggle="tab"
+    <button class="btn btn-secondary <%= first_item_classes %>" data-bs-toggle="tab"
             href="#document-details-<%= item.type %>-container-<%= identifier %>-<%= item.language %>">
         <%= item.language %>
     </button>
@@ -25,7 +25,7 @@
 
     <% /*
     <!-- More utilities -->
-    <button data-toggle="dropdown" role="button" class="btn btn-info dropdown-toggle">
+    <button data-bs-toggle="dropdown" role="button" class="btn btn-info dropdown-toggle">
         <i class="glyphicon glyphicon-wrench"></i>
     </button>
     <ul class="dropdown-menu" data-component="nataraja">
@@ -34,18 +34,18 @@
 
             <!-- Nataraja Comparison -->
             <a data-action="comparison-select-left" href="#" id="foobar"
-               class="btn-popover" data-toggle="popover" data-trigger="hover" data-placement="bottom"
-               data-content="Select this text for comparison.">
+               class="btn-popover" data-bs-toggle="popover" data-bs-trigger="hover" data-bs-placement="bottom"
+               data-bs-content="Select this text for comparison.">
                 <i class="glyphicon glyphicon-long-arrow-left"></i> &nbsp; Select as comparison source
             </a>
             <a data-action="comparison-select-right" href="#"
-                class="btn-popover" data-toggle="popover" data-trigger="hover" data-placement="bottom"
-                data-content="Compare against this text.">
+                class="btn-popover" data-bs-toggle="popover" data-bs-trigger="hover" data-bs-placement="bottom"
+                data-bs-content="Compare against this text.">
                 <i class="glyphicon glyphicon-long-arrow-right"></i> &nbsp; Select as comparison target
             </a>
 
             <!--
-            <hr class="divider"/>
+            <hr class="dropdown-divider"/>
             -->
 
         </li>
@@ -58,7 +58,7 @@
 <div class="tab-content">
 <%
 var item_template = require('./fulltext.html');
-var first_item_classes = 'in active';
+var first_item_classes = 'active';
 _(items).each(function(item) {
 %>
 

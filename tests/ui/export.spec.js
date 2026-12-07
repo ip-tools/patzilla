@@ -122,7 +122,7 @@ test('validates output format and ZIP content selection', async ({ page }) => {
   const zip = dialog.locator('.export-format[data-value="zip"]');
   const reports = dialog.locator('.export-content[data-name="report"]');
   const reportAll = dialog.locator(
-    '[data-name="report"] [data-toggle="select-all"]'
+    '[data-name="report"] [data-select-all]'
   );
 
   await send.click();

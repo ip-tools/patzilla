@@ -218,12 +218,12 @@ export const IssueReporterGui = Backbone.Model.extend({
             dialog.find('#issue-reporter-remark').val('');
         }
 
-        // Setup and reset
-        dialog.modal('show');
-
         // Prevent displaying the modal under backdrop
         // https://weblog.west-wind.com/posts/2016/Sep/14/Bootstrap-Modal-Dialog-showing-under-Modal-Background
         dialog.appendTo("body");
+
+        // Setup and reset
+        bootstrap.Modal.getOrCreateInstance(dialog[0]).show();
 
         dialog.find('#issue-reporter-send-button').show();
         dialog.find('#issue-reporter-status').empty();

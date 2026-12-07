@@ -8,19 +8,31 @@ import {View} from 'marionette';
 require('patzilla.navigator.components.storage');
 var slugify = require('slugify');
 
-// bootstrap-editable for Bootstrap v4 uses Font Awesome icons,
+// bootstrap-editable uses Font Awesome icons,
 // so override with buttons from v3, to stick with Glyphicons.
 require('x-editable-bs4/dist/bootstrap5-editable/js/bootstrap-editable');
 require('x-editable-bs4/dist/bootstrap5-editable/css/bootstrap-editable');
-(function ($) {
+
+// The Bootstrap 5 build of x-editable initializes itself on DOMContentLoaded,
+// so defer configuring its form buttons until after that has happened.
+function setup_editable_buttons() {
+    if (!$.fn.editableform) {
+        return false;
+    }
     $.fn.editableform.buttons =
         '<button type="submit" class="btn btn-primary btn-sm editable-submit">' +
         '<i class="glyphicon glyphicon-ok"></i>' +
         '</button>' +
-        '<button type="button" class="btn btn-default btn-sm editable-cancel">' +
+        '<button type="button" class="btn btn-secondary btn-sm editable-cancel">' +
         '<i class="glyphicon glyphicon-remove"></i>' +
         '</button>';
-});
+    return true;
+}
+if (!setup_editable_buttons()) {
+    $(function() {
+        window.setTimeout(setup_editable_buttons, 0);
+    });
+}
 
 const QueryModel = Backbone.RelationalModel.extend({
 
@@ -475,7 +487,7 @@ export const ProjectChooserView = View.extend({
                 '<li>' +
                     '<a class="dropdown-item incognito d-flex justify-content-between" href="javascript: void(0);" data-value="<%= name %>">' +
                         '<span class=""><%= name %></span>' +
-                        '<span class="ml-5"><%= modified %></span>' +
+                        '<span class="ms-5"><%= modified %></span>' +
                     '</a>' +
                 '</li>')({name: name, modified: moment(modified).fromNow()});
             container.append(entry);
@@ -510,7 +522,6 @@ export const ProjectChooserView = View.extend({
             // boilerplate
             e.stopPropagation();
             e.preventDefault();
-            //$(this).popover('hide');
 
             // manually toggle ui state, was suppressed by e.stopPropagation() and e.preventDefault()
             mode_seen_checkbox.toggleCheck();
@@ -576,10 +587,13 @@ export const ProjectChooserView = View.extend({
 
             e.stopPropagation();
             e.preventDefault();
-            $(this).popover('hide');
+            var popover = bootstrap.Popover.getInstance(this);
+            popover && popover.hide();
 
             // When going into editing mode, hide the dropdown menu.
-            $(this).parents('.dropdown-menu').dropdown('hide');
+            var dropdown_menu = $(this).parents('.dropdown-menu');
+            var dropdown_toggle = dropdown_menu.siblings('.dropdown-toggle')[0];
+            dropdown_toggle && bootstrap.Dropdown.getOrCreateInstance(dropdown_toggle).hide();
 
             // swap projectname chooser from renaming to creation functionality
             var chooser = $('#project-chooser-name');
@@ -670,7 +684,8 @@ export const ProjectChooserView = View.extend({
 
             e.stopPropagation();
             e.preventDefault();
-            $(this).popover('hide');
+            var popover = bootstrap.Popover.getInstance(this);
+            popover && popover.hide();
 
             _this.export_file(_this.model.get('id'));
 

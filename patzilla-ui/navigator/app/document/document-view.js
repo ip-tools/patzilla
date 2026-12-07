@@ -135,7 +135,8 @@ export const OpsExchangeDocumentView = View.extend({
 
             // Destroy tooltip
             element.removeClass('inid-tooltip');
-            //element.tooltip('destroy');
+            var tooltip = bootstrap.Tooltip.getInstance(element[0]);
+            tooltip && tooltip.dispose();
 
             // Make it look like a <h5> element
             element.css({'width': '100%', 'margin': '10px'});

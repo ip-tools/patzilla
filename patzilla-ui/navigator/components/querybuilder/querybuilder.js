@@ -112,7 +112,7 @@ const QueryBuilderView = View.extend({
         // User interface flavor chooser
         // -----------------------------
 
-        $('#querybuilder-flavor-chooser button[data-toggle="tab"]').on('shown.bs.tab', function (e) {
+        $('#querybuilder-flavor-chooser button[data-bs-toggle="tab"]').on('shown.bs.tab', function (e) {
 
             //e.target // activated tab
             //e.relatedTarget // previous tab
@@ -140,8 +140,8 @@ const QueryBuilderView = View.extend({
                 // Focus first field
                 $('#patentnumber').trigger('focus');
 
-                // Hide action tools
-                //$('#querybuilder-comfort-actions').show();
+                // Show action tools
+                $('#querybuilder-comfort-actions').show();
                 $('#querybuilder-cql-actions').hide();
                 $('#querybuilder-numberlist-actions').hide();
 
@@ -160,7 +160,7 @@ const QueryBuilderView = View.extend({
                 $('#query').trigger('focus');
 
                 // Show action tools
-                //$('#querybuilder-comfort-actions').hide();
+                $('#querybuilder-comfort-actions').hide();
                 $('#querybuilder-cql-actions').show();
                 $('#querybuilder-numberlist-actions').hide();
 
@@ -170,9 +170,9 @@ const QueryBuilderView = View.extend({
                 // Optionally show filter field
                 var datasource_info = _this.get_datasource_info();
                 if (datasource_info.querybuilder.enable_separate_filter_expression) {
-                    $('#cql-filter-container').show();
+                    $('#cql-filter-container').removeClass('d-none');
                 } else {
-                    $('#cql-filter-container').hide();
+                    $('#cql-filter-container').addClass('d-none');
                 }
 
                 // Convert query from form fields to cql expression
@@ -223,7 +223,9 @@ const QueryBuilderView = View.extend({
 
         // When collapsed, make the dropdown menu hide the permalink popover as well.
         $('.search-more-dropdown').parent().on('hidden.bs.dropdown', function() {
-            $('#btn-query-permalink').popover('hide');
+            var permalink = $('#btn-query-permalink')[0];
+            var popover = permalink && bootstrap.Popover.getInstance(permalink);
+            popover && popover.hide();
         });
 
 
@@ -268,7 +270,6 @@ const QueryBuilderView = View.extend({
                 // Get information from form fields
                 var query_data = _this.get_comfort_form_data();
 
-                //$("#querybuilder-flavor-chooser button[data-flavor='cql']").tab('show');
                 navigatorApp.start_search({flavor: 'comfort', query_data: query_data});
             });
 
@@ -301,13 +302,9 @@ const QueryBuilderView = View.extend({
 
     display_datasource_buttons: function(whitelist) {
 
-        return;
-
         // Hide all buttons as we will incrementally enable them.
         $('#datasource label').hide();
-
-        // Acquire vendor settings.
-        var vendor = navigatorApp.options.config.get('vendor');
+        $('#datasource .btn-check').prop('disabled', true);
 
         // Compute data sources the user is allowed to see.
         if (_.isEmpty(whitelist)) {
@@ -318,7 +315,11 @@ const QueryBuilderView = View.extend({
         var _this = this;
         _.each(whitelist, function(item) {
             var element = _this.get_datasource_button(item);
+            if (!element.length) {
+                return;
+            }
             element.show();
+            $('#' + element.attr('for')).prop('disabled', false);
         });
 
     },
@@ -469,11 +470,12 @@ const QueryBuilderView = View.extend({
             if (_this.check_query_empty({'icon': 'icon-exchange'})) { return; }
 
             var dialog = $('#query-transform-dialog');
-            dialog.modal('show');
 
             // Prevent displaying the modal under backdrop
             // https://weblog.west-wind.com/posts/2016/Sep/14/Bootstrap-Modal-Dialog-showing-under-Modal-Background
             dialog.appendTo("body");
+
+            bootstrap.Modal.getOrCreateInstance(dialog[0]).show();
         });
 
         // Open query chooser
@@ -547,10 +549,10 @@ const QueryBuilderView = View.extend({
 
             // get field name and operator from dialog
             var modifier = $(this).data('modifier');
-            var operator = $('#clipboard-modifier-operator').find('.btn.active').find('input').data('value') || 'OR';
+            var operator = $('#clipboard-modifier-operator input:checked').data('value') || 'OR';
 
             // close dialog
-            $('#query-transform-dialog').modal('hide');
+            bootstrap.Modal.getOrCreateInstance($('#query-transform-dialog')[0]).hide();
 
             // compute new query content
             var text = $('#query').val().trim();
@@ -634,7 +636,6 @@ const QueryBuilderView = View.extend({
         //   cql quick query builder
         //   NOTE: currently defunct
         // ------------------------------------------
-        $('.btn-cql-boolean').button();
         $('#cql-quick-operator').find('.btn-cql-boolean').on('click', function() {
             $('#query').trigger('focus');
         });
@@ -687,7 +688,15 @@ const QueryBuilderView = View.extend({
     setup_datasource_button: function(datasource) {
         // Activate appropriate datasource button
         var button = this.get_datasource_button(datasource);
-        button && button.button('toggle');
+        if (!button.length) {
+            return;
+        }
+
+        $('#datasource label').removeClass('active').attr('aria-pressed', false);
+        $('#datasource .btn-check').prop('checked', false);
+
+        button.addClass('active').attr('aria-pressed', true);
+        $('#' + button.attr('for')).prop('checked', true);
     },
 
     setup_cql_field_chooser: function(hide) {
@@ -698,11 +707,11 @@ const QueryBuilderView = View.extend({
         var datasource_info = this.get_datasource_info();
         var queryflavor = navigatorApp.queryBuilderView.get_flavor();
 
-        var analytics_actions = $('#analytics-actions')[0]; //.previousSibling;
+        var analytics_actions = $('#analytics-actions');
         if (queryflavor == 'comfort') {
-            $(analytics_actions).show();
+            analytics_actions.removeClass('d-none');
         } else {
-            $(analytics_actions).hide();
+            analytics_actions.addClass('d-none');
         }
 
         // Disable field chooser
@@ -1122,13 +1131,19 @@ const QueryBuilderView = View.extend({
         options = options || {};
         options.type = options.type || 'badge';
         options.kind = options.kind || 'secondary';
+        if (options.kind === 'default') {
+            options.kind = 'secondary';
+        }
         var classes = [
             options.type,
-            'badge-pill',
-            options.type + '-' + options.kind,
             options.role  ? 'history-tag-' + options.role : '',
             options.width ? 'history-tag-' + options.width : '',
         ];
+        if (options.type === 'badge') {
+            classes.push('rounded-pill', 'text-bg-' + options.kind);
+        } else {
+            classes.push('text-' + options.kind);
+        }
         return '<span class="' + classes.join(' ') + '">' + content + '</span>';
     },
 
@@ -1216,7 +1231,7 @@ const QueryBuilderView = View.extend({
         $('#cql-history-chooser-select2').select2('close');
 
         if ($('#cql-history-chooser-container').hasClass('show')) {
-            $('#btn-query-history').dropdown('toggle');
+            bootstrap.Dropdown.getOrCreateInstance($('#btn-query-history')[0]).hide();
         }
     },
 
@@ -1272,9 +1287,9 @@ const QueryBuilderView = View.extend({
 
         // Display CQL filter
         if (datasource_info.querybuilder.enable_separate_filter_expression) {
-            $('#cql-filter-container').show();
+            $('#cql-filter-container').removeClass('d-none');
         } else {
-            $('#cql-filter-container').hide();
+            $('#cql-filter-container').addClass('d-none');
         }
 
         // Display syntax chooser
@@ -1507,9 +1522,11 @@ const QueryBuilderView = View.extend({
                 if (activate) {
                     $(element).addClass('active');
                     $(element).addClass('btn-info');
+                    $(element).attr('aria-pressed', true);
                 } else {
                     $(element).removeClass('active');
                     $(element).removeClass('btn-info');
+                    $(element).attr('aria-pressed', false);
                 }
 
             }
@@ -1549,6 +1566,7 @@ const QueryBuilderView = View.extend({
         _.each(modifier_elements, function(element) {
             $(element).removeClass('active');
             $(element).removeClass('btn-info');
+            $(element).attr('aria-pressed', false);
         });
 
     },
@@ -1707,7 +1725,8 @@ const QueryBuilderView = View.extend({
     },
 
     set_flavor: function(flavor) {
-        $("#querybuilder-flavor-chooser .btn[data-value='" + flavor + "']").tab('show');
+        var button = $("#querybuilder-flavor-chooser .btn[data-value='" + flavor + "']")[0];
+        button && bootstrap.Tab.getOrCreateInstance(button).show();
     },
 
     set_numberlist: function(numberlist) {

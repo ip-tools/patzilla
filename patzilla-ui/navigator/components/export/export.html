@@ -5,9 +5,7 @@
 
     <div class="modal-header">
         <h3 class="modal-title" id="export-dialog-label">Export »<span id="export_title"></span>«</h3>
-        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-          <span aria-hidden="true">&times;</span>
-        </button>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
     </div>
 
     <div class="modal-body">
@@ -29,9 +27,8 @@
                 </div>
                 <div class="col-10">
 
-                    <div class="btn-group btn-group-toggle"
-                         data-toggle="buttons"
-                         data-toggle-release="false"
+                    <div class="btn-group"
+                         data-selection-release="false"
                          data-name="format"
                          data-label-target="#output-format"
                          role="group"
@@ -163,8 +160,7 @@
                         Report
                     </div>
 
-                    <div class="btn-group btn-group-toggle"
-                         data-toggle="buttons"
+                    <div class="btn-group"
                          data-name="report"
                          data-label-target="#report-parts"
                          role="group"
@@ -226,8 +222,8 @@
 
                         <button role="button"
                                 class="btn btn-outline-secondary btn-symbol"
-                                data-toggle="select-all"
-                                data-target=".export-content">
+                                data-select-all
+                                data-select-target=".export-content">
                             <i class="glyphicon glyphicon-folder-open"></i>
                             All
                         </button>
@@ -244,8 +240,7 @@
                         Media
                     </div>
 
-                    <div class="btn-group btn-group-toggle"
-                         data-toggle="buttons"
+                    <div class="btn-group"
                          data-name="media"
                          data-label-target="#media-parts"
                          role="group"
@@ -319,8 +314,8 @@
 
                         <button role="button"
                                 class="btn btn-outline-secondary btn-symbol"
-                                data-toggle="select-all"
-                                data-target=".export-content">
+                                data-select-all
+                                data-select-target=".export-content">
                             <i class="glyphicon glyphicon-folder-open"></i>
                             All
                         </button>
@@ -366,11 +361,11 @@
                           </div>
                           <div>
                             <button id="share-link-numberlist-copy" type="button" class="btn btn-outline-secondary has-tooltip"
-                                    data-toggle="tooltip" data-placement="bottom" title="Copy to clipboard">
+                                    data-bs-toggle="tooltip" data-bs-placement="bottom" title="Copy to clipboard">
                                 <i class="glyphicon glyphicon-copy"></i>
                             </button>
                             <button id="share-link-numberlist-open" type="button" class="btn btn-outline-secondary has-tooltip"
-                                    data-toggle="tooltip" data-placement="bottom" title="Open link">
+                                    data-bs-toggle="tooltip" data-bs-placement="bottom" title="Open link">
                                 <i class="glyphicon glyphicon-share"></i>
                             </button>
                           </div>
@@ -391,11 +386,11 @@
                           </div>
                           <div>
                             <button id="share-link-external-copy" type="button" class="btn btn-outline-secondary has-tooltip"
-                                    data-toggle="tooltip" data-placement="bottom" title="Copy to clipboard">
+                                    data-bs-toggle="tooltip" data-bs-placement="bottom" title="Copy to clipboard">
                                 <i class="glyphicon glyphicon-copy"></i>
                             </button>
                             <button id="share-link-external-open" type="button" class="btn btn-outline-secondary has-tooltip"
-                                    data-toggle="tooltip" data-placement="bottom" title="Open link">
+                                    data-bs-toggle="tooltip" data-bs-placement="bottom" title="Open link">
                                 <i class="glyphicon glyphicon-share"></i>
                             </button>
                           </div>
@@ -433,7 +428,7 @@
                     <br/>
 
                     <textarea id="result-content-rated" rows="11" cols="80" style="width: 90%"></textarea>
-                    <a id="result-content-rated-copy" role="button" class="btn btn-outline-secondary pull-left">
+                    <a id="result-content-rated-copy" role="button" class="btn btn-outline-secondary float-start">
                         <i class="glyphicon glyphicon-copy"></i> &nbsp; Copy to clipboard
                     </a>
 
@@ -451,7 +446,7 @@
                     <br/>
 
                     <textarea id="result-content-seen" rows="11" cols="80" style="width: 90%"></textarea>
-                    <a id="result-content-seen-copy" role="button" class="btn btn-outline-secondary pull-left">
+                    <a id="result-content-seen-copy" role="button" class="btn btn-outline-secondary float-start">
                         <i class="glyphicon glyphicon-copy"></i> &nbsp; Copy to clipboard
                     </a>
 
@@ -487,7 +482,7 @@
                         &nbsp;
                         Start export
                     </button>
-                    <button class="btn btn-outline-secondary btn-lg" data-dismiss="modal">Close</button>
+                    <button type="button" class="btn btn-outline-secondary btn-lg" data-bs-dismiss="modal">Close</button>
                 </div>
             </div>
         </div>

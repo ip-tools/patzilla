@@ -137,8 +137,8 @@ body {
 }
 
 /* Less rounded corners than default. */
-.badge-pill {
-    border-radius: 0.3rem;
+.badge.rounded-pill {
+    border-radius: 0.3rem !important;
 }
 
 
@@ -320,7 +320,7 @@ ul.breathe li {
     margin-bottom: 1px;
 }
 
-#querybuilder-comfort-form .input-group-prepend.input-group-text {
+#querybuilder-comfort-form .input-group-text {
     width: 11rem;
 }
 #querybuilder-comfort-form input::-webkit-input-placeholder {
@@ -800,7 +800,7 @@ img.pdf-svg[src*=svg] { height/*\**/: 18px; width/*\**/: 18px; }
 .carousel-inner {
     text-align: center;
 }
-.carousel-inner>.item>img, .carousel-inner>.item>a>img {
+.carousel-inner>.carousel-item>img, .carousel-inner>.carousel-item>a>img {
     display: inline-block;
 }
 
@@ -915,7 +915,7 @@ img.pdf-svg[src*=svg] { height/*\**/: 18px; width/*\**/: 18px; }
     box-shadow: 0 1px 2px rgba(0,0,0,.05);
 }
 .form-signin .form-signin-heading,
-.form-signin .checkbox {
+.form-signin .form-check {
     margin-bottom: 10px;
 }
 .form-signin-heading-logo {

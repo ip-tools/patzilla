@@ -149,8 +149,8 @@ const PermalinkPlugin = MarionetteController.extend({
         if (popover.data('amended')) return;
 
         popover.data('amended', true);
-        var title = options.title || popover.data('content');
-        $(element).popover({
+        var title = options.title || popover.attr('data-bs-content') || popover.data('content');
+        new bootstrap.Popover(popover[0], {
             title: title,
             content: content,
             html: true,
@@ -166,10 +166,12 @@ const PermalinkPlugin = MarionetteController.extend({
         options = options || {};
 
         // toggle tip
-        $(element).popover('toggle');
+        var popover_instance = bootstrap.Popover.getInstance(element[0]);
+        if (!popover_instance) return;
+        popover_instance.toggle();
 
         // get popover tip, that is the visible overlay
-        var tip = $(element).popover().data('bs.popover').tip;
+        var tip = $(popover_instance.getTipElement());
 
         // check if popover tip is active
         var popover_active = $(tip).hasClass('show');
@@ -197,7 +199,8 @@ const PermalinkPlugin = MarionetteController.extend({
                 $(tip).find('#permalink-open').on('click', function(e) {
                     e.preventDefault();
                     window.open(uri);
-                    $(element).popover('toggle');
+                    var instance = bootstrap.Popover.getInstance(element[0]);
+                    instance && instance.toggle();
                 });
 
                 // Copy permalink to clipboard
@@ -205,7 +208,10 @@ const PermalinkPlugin = MarionetteController.extend({
                 navigatorApp.ui.copy_to_clipboard_bind_button('text/plain', uri, {
                     element: copy_button[0],
                     wrapper: this.el,
-                    callback: function() { $(element).popover('toggle'); },
+                    callback: function() {
+                        var instance = bootstrap.Popover.getInstance(element[0]);
+                        instance && instance.toggle();
+                    },
                 });
 
                 // Apply more generic augmentations
@@ -217,9 +223,12 @@ const PermalinkPlugin = MarionetteController.extend({
             $(tip).find('#permalink-uri-textinput').trigger('select');
 
             // Show expiration/ttl message if desired
+            var expiration = $(tip).find('#permalink-expiration');
             if (options.ttl && !_.isBoolean(options.ttl)) {
                 var ttl_label = options.ttl.humanize(true);
-                $(tip).find('#permalink-expiration').show().find('#permalink-expiration-time').html(ttl_label);
+                expiration.removeClass('d-none').find('#permalink-expiration-time').html(ttl_label);
+            } else {
+                expiration.addClass('d-none');
             }
         }
     },

@@ -21,9 +21,9 @@
         <div class="col-9 container-fluid">
             <div class="header-biblio">
                 <% if (is_document_missing) { %>
-                <span class="badge badge-pill badge-danger badge-document-missing pull-right">Document not available</span>
+                <span class="badge rounded-pill text-bg-danger badge-document-missing float-end">Document not available</span>
                 <% } else { %>
-                <span class="badge badge-pill badge-success badge-document-missing pull-right">Document available</span>
+                <span class="badge rounded-pill text-bg-success badge-document-missing float-end">Document available</span>
                 <% } %>
             </div>
         </div>
@@ -57,7 +57,7 @@
                 </div>
                 <% } %>
 
-                <table class="table table-condensed">
+                <table class="table table-sm">
                     <thead>
                     <tr>
                         <th class="col-1">Symbol</th>
@@ -95,8 +95,8 @@
                             }
                             %>
                             <% if (is_application_number_invalid()) { %>
-                            <span class="pull-right">
-                                <span class="badge badge-pill badge-warning">Warning</span>
+                            <span class="float-end">
+                                <span class="badge rounded-pill text-bg-warning">Warning</span>
                                 This might not be a valid application number if it is in format (n)nnnnnyy.
                             </span>
                             <% } %>
@@ -128,8 +128,8 @@
                         <td>
                             <%= granted %>
                             <% if (_.string.startsWith(granted, '1899')) { %>
-                            <span class="pull-right">
-                                <span class="badge badge-pill badge-warning">Warning</span>
+                            <span class="float-end">
+                                <span class="badge rounded-pill text-bg-warning">Warning</span>
                                 This date looks invalid.
                             </span>
                             <% } %>

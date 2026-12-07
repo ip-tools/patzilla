@@ -709,7 +709,9 @@ export const BasketView = View.extend({
 
         });
 
-        $(this.el).find('.btn-popover').popover();
+        $(this.el).find('.btn-popover').each(function() {
+            bootstrap.Popover.getOrCreateInstance(this);
+        });
 
 
         /*
