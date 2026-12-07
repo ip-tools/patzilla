@@ -191,12 +191,11 @@ dependencies = [
   "xmljson<1",
 ]
 optional-dependencies.develop = [
-  "hupper<2",
+  "poethepoet<1",
   "pyproject-fmt<3",
   "sphinx-autobuild<=2025.8.25",
   "ty==0.0.91",
   "versioningit>=3,<4",
-  "watchdog<7",
 ]
 optional-dependencies.docs = [
   "furo",
@@ -307,3 +306,62 @@ report.show_missing = true
 
 [tool.versioningit]
 default-version = "0.0.0"
+
+[tool.poe]
+tasks.check = [
+  "lint",
+  "test",
+]
+tasks.docs-autobuild = [
+  { cmd = "sphinx-autobuild --open-browser docs docs/_build" },
+]
+tasks.docs-html = [
+  { cmd = "sphinx-build -W --keep-going docs docs/_build" },
+]
+tasks.docs-linkcheck = [
+  { cmd = "sphinx-build -j auto -W --keep-going -b linkcheck docs docs/_build" },
+]
+tasks.docs-lint = { cmd = "vale docs" }
+tasks.format = [
+  # Format project metadata.
+  { cmd = "pyproject-fmt --keep-full-version pyproject.toml" },
+  # Format code.
+  # Configure Ruff not to auto-fix a few items that are useful in workbench mode.
+  # e.g.: unused imports (F401), unused variables (F841), `print` statements (T201), commented-out code (ERA001)
+  #{ cmd = "ruff format" },
+  #{ cmd = "ruff check --fix --ignore=ERA --ignore=F401 --ignore=F841 --ignore=T20 --ignore=ERA001" },
+]
+tasks.lint = [
+  #{ cmd = "ruff format --check" },
+  #{ cmd = "ruff check" },
+  #{ cmd = "validate-pyproject pyproject.toml" },
+  { cmd = "ty check" },
+]
+tasks.watch-js = [
+  { cmd = "NODE_OPTIONS=--openssl-legacy-provider npx yarn watch" },
+]
+tasks.watch-py = [
+  { cmd = "patzilla serve patzilla/config/development-local.ini --reload" },
+]
+tasks.build = [
+  "build-js",
+  "build-py",
+]
+tasks.build-js = [
+  { cmd = "make js" },
+  { cmd = "NODE_OPTIONS=--openssl-legacy-provider npx yarn release" },
+]
+tasks.build-py = [
+  { cmd = "python -m build" },
+]
+tasks.upload-pypi = [
+  { cmd = "twine upload --verbose --skip-existing dist/*" },
+]
+tasks.test = { cmd = "pytest" }
+tasks.test-js = [
+  { cmd = "yarn playwright install --with-deps chromium" },
+  { cmd = "NODE_OPTIONS=--openssl-legacy-provider yarn test:browser" },
+]
+tasks.test-parallel = { cmd = "pytest --numprocesses=auto" }
+tasks.test-coverage = { cmd = "pytest --cov --cov-report=term-missing --cov-report=xml" }
+#tasks.test-coverage = { cmd = "pytest --cov --cov-report=term-missing --cov-report=xml --app-cache-backend=memory" }

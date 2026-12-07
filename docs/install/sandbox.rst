@@ -44,9 +44,8 @@ Python sandbox
 --------------
 Create a Python virtual environment holding the sandbox installation::
 
-    apt install python-virtualenv
-    make setup
-
+    uv venv --python 3.15 --seed .venv
+    source .venv/bin/activate
 
 .. _build-javascript-bundles:
 
@@ -70,7 +69,7 @@ application's dependencies::
 
 Launch bundler in development mode, reloading files when changed on disk::
 
-    make jswatch
+    poe watch-js
 
 
 Configure
@@ -93,7 +92,7 @@ Start database::
 
 Launch application in development mode, reloading files when changed on disk::
 
-    make pywatch
+    poe watch-py
 
 Then, navigate to http://localhost:6543/navigator/ in your browser.
 
