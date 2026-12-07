@@ -95,7 +95,7 @@ def test_url_to_pdf_rate_limited(monkeypatch):
     with pytest.raises(HTTPException) as exc_info:
         url_to_pdf(url)
     assert exc_info.value.status_code == 503
-    assert exc_info.value.headers["Cache-Control"] == "no-store"
+    assert (exc_info.value.headers or {}).get("Cache-Control") == "no-store"
     assert "Rate limit" in exc_info.value.detail
 
 
