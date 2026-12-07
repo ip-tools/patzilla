@@ -22,36 +22,12 @@ blueprint to the designated location, issue:
 patzilla make-config production > /path/to/patzilla.ini
 ```
 
-(development-mode)=
-
-### Development mode
-
-The *development* configuration blueprint is only suitable for the
-{ref}`development sandbox <install-sandbox>`, where PatZilla runs from a Git
-checkout and its JavaScript assets have been built locally.
-
 :::{important}
 Always use the *production* configuration blueprint, as outlined above, when
-installing PatZilla from PyPI or Docker. The *development* blueprint is not
-suitable for these installations.
+installing PatZilla from PyPI or Docker. The *development* blueprint is only
+suitable for the {ref}`development sandbox <install-sandbox>`, see
+{ref}`development-mode`.
 :::
-
-When enabling `development_mode = true`, PatZilla serves the unminified
-JavaScript assets directly from the source tree, for example
-`templates/urlcleaner.js` and `static/assets/*.bundle.js`. This supports live
-reloading and debugging while working on the source code. However, the Python
-package only includes the minified variants of these assets, so the application
-fails to serve requests with an `Internal Server Error` when development mode
-is enabled on a package installation. The server log then contains an error
-like:
-
-```
-TemplateLookupException: Can not locate template for uri 'patzilla.navigator:templates/urlcleaner.js'
-```
-
-To resolve the error, either recreate the configuration file using the
-*production* blueprint, or set `development_mode = false` in your existing
-configuration file.
 
 ## Database
 
