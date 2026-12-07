@@ -25,8 +25,7 @@ RUN \
     poppler-utils \
     imagemagick \
     libtiff-tools \
-    libreoffice \
-    unoconv \
+    fonts-dejavu-core \
     phantomjs \
     fontconfig libfontconfig libfreetype6 ttf-xfree86-nonfree ttf-mscorefonts-installer \
     && \

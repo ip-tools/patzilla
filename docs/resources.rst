@@ -13,7 +13,6 @@
 .. _pdfimages: https://manpages.debian.org/testing/poppler-utils/pdfimages.1.en.html
 .. _PDFtk: https://www.pdflabs.com/tools/pdftk-the-pdf-toolkit/
 .. _ImageMagick: https://www.imagemagick.org/
-.. _unoconv: http://dag.wiee.rs/home-made/unoconv/
 .. _backupninja: https://0xacab.org/riseuplabs/backupninja
 .. _backupninja-mongodb: https://github.com/osinka/backupninja-mongodb
 .. _MongoDB: https://github.com/mongodb/mongo

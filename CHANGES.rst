@@ -29,6 +29,8 @@ Development
   at ``/api/docs`` when enabled using ``api.docs = true``.
 - [ui] Use generic PatZilla branding when no vendor theme is configured.
 - [feat] Export: Added text report in ODT format. Thanks, @papoteur-mga.
+- [mw] Replaced the ``unoconv`` based PDF report export with a native
+  ReportLab implementation, removing the LibreOffice/OpenOffice dependency.
 
 2026-10-20 0.170.0
 ==================

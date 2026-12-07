@@ -5,15 +5,12 @@ from io import BytesIO
 from tempfile import NamedTemporaryFile
 from textwrap import dedent
 
-import envoy
 import pandas
-import where
 from munch import Munch
 
 from xlsxwriter.worksheet import Worksheet
 
 from patzilla.navigator.dossier.base import Dossier
-from patzilla.util.python.system import find_program_candidate
 
 
 log = logging.getLogger(__name__)
@@ -47,7 +44,8 @@ class ExcelDossier(Dossier):
 
     def __init__(self, data):
         super(ExcelDossier, self).__init__(data)
-        self.writer = pandas.ExcelWriter('temp.xlsx', engine='xlsxwriter')
+        xlsx_file = NamedTemporaryFile(suffix=".xlsx")
+        self.writer = pandas.ExcelWriter(xlsx_file.name, engine='xlsxwriter')
         self.workbook = self.writer.book
         add_worksheet_monkeypatch(self.workbook)
 
@@ -237,80 +235,3 @@ class ExcelDossier(Dossier):
             #worksheet.set_column(colrange, width=width, cell_format=format_wrap)
 
         return worksheet
-
-    def to_pdf(self, payload=None):
-
-        # TODO: Run unoconv listener in background on production system: unoconv --listener --verbose
-
-        # /Applications/LibreOffice.app/Contents/MacOS/soffice --headless --convert-to pdf --outdir /Users/amo/tmp/oo /Users/amo/Downloads/huhu_2016-07-30T22-40-48+02-00.xlsx
-        # /Applications/LibreOffice.app/Contents/MacOS/soffice --accept="pipe,name=navigator;urp;" --norestore --nologo --nodefault --headless
-        # /Applications/LibreOffice.app/Contents/MacOS/soffice --accept="socket,host=localhost,port=2002;urp;" --norestore --nologo --nodefault --headless
-
-        # /Applications/LibreOffice.app/Contents/program/python
-        # import pyoo
-        # desktop = pyoo.LazyDesktop(pipe='navigator')
-        # doc = desktop.open_spreadsheet('/Users/amo/Downloads/dossier_haha_2016-08-01T07-14-20+02-00 (5).xlsx')
-        # doc.save('hello.pdf', filter_name=pyoo.FILTER_PDF_EXPORT)
-
-        # /Applications/LibreOffice.app/Contents/program/LibreOfficePython.framework/bin/unoconv --listener --verbose
-        # /Applications/LibreOffice.app/Contents/program/LibreOfficePython.framework/bin/unoconv --format=pdf --output=~/Downloads --verbose ~/Downloads/dossier_haha_2016-08-01T07-14-20+02-00.xlsx
-
-        # Find "unoconv" program
-        unoconv = self.find_unoconv()
-        if not unoconv:
-            raise KeyError('Could not find "unoconv" on system, aborting PDF conversion.')
-
-        # Generate Office Open XML Workbook
-        if not payload:
-            payload = self.create()
-
-        # Save to temporary file
-        xlsx_file = NamedTemporaryFile(suffix='.xlsx', delete=False)
-        xlsx_file.write(payload)
-        xlsx_file.flush()
-
-        # Create temporary path for PDF conversion
-        #pdf_path = tempfile.mkdtemp()
-        #pdf_path = os.path.dirname(xlsx_file.name)
-        pdf_path = xlsx_file.name.replace('.xlsx', '.pdf')
-
-        # Run conversion command ("unoconv", based on Open Office)
-        # "aptitude install unoconv" should get you started
-        """
-        -c, --connection=string  use a custom connection string
-        -l, --listener           start a permanent listener to use by unoconv clients
-        -n, --no-launch          fail if no listener is found (default: launch one)
-        """
-        command = [[unoconv, '--format=pdf', '--output={output}'.format(output=pdf_path), '--verbose', '-vvvvv', '--timeout=10', xlsx_file.name]]
-        process = envoy.run(command, timeout=30, env={'HOME': '/tmp'})
-
-        # Debugging
-        #print 'status:', process.status_code
-        #print 'command:', process.command
-        #print 'out:', process.std_out
-        #print 'err:', process.std_err
-        log.info('STDERR:\n{}'.format(process.std_err))
-
-        if process.status_code == 0:
-            #pdf_name = os.path.join(pdf_path, os.path.basename(xlsx_file.name).replace('.xlsx', '.pdf'))
-            payload = open(pdf_path, 'rb').read()
-            #shutil.rmtree(pdf_path)
-            os.unlink(pdf_path)
-            return payload
-        else:
-            log.error('XLSX->PDF conversion failed, status={status}, command={command} ({command_cp}). Error:\n{error}'.format(
-                status=process.status_code, command=process.command, command_cp=' '.join(process.command), error=process.std_err))
-            raise OSError('XLSX->PDF conversion failed')
-
-    @staticmethod
-    def find_unoconv():
-        # Debian: aptitude install unoconv
-        # Mac OS X: brew install unoconv
-        # TODO: Make unoconv configurable via ini file
-        candidates = [
-            # LibreOffice 4.x on Mac OSX 10.7, YMMV
-            '/Applications/LibreOffice.app/Contents/program/LibreOfficePython.framework/bin/unoconv',
-            '/usr/bin/unoconv',
-        ]
-        candidates += where.where('unoconv')
-        return find_program_candidate(candidates)
