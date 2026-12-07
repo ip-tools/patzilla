@@ -2,6 +2,8 @@
 
 ## Development
 
+- [mw] Replaced the deprecated `python-jwt` package with `jwcrypto` for
+  signing and verifying opaque links.
 - [mw] Migrated to Python 3
 - [mw] Updated backend dependency packages
 - [mw] Updated MongoEngine to 0.29.3 and PyMongo to 4.x for compatibility.
