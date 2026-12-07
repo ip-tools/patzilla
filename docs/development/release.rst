@@ -10,17 +10,16 @@ Prerequisites
 =============
 Run once to prepare the sandbox environment for release tasks::
 
-    pip install --requirement requirements-release.txt
+    uv pip install --editable '.[release]'
 
 Cut a new release
 =================
-This will package the javascript bundles, bump the version number in various files,
-tag the repository, push to git origin, build a Python sdist package and upload it
-to PyPI. Some configuration steps might be required to achieve this. YMMV.
+This will package the javascript bundles, tag the repository, push to git
+origin, build Python sdist and wheel packages and upload them to PyPI. The package version
+is derived from the Git tag by ``versioningit``. Some configuration steps might
+be required to achieve this. YMMV.
 
 Use from inside repository, with virtualenv activated.
 ::
 
-    # Possible increments: major, minor, patch
-    make release bump=minor
-
+    make release version=0.171.0

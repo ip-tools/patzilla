@@ -1,27 +1,10 @@
-#VERSION := $(shell cat patzilla/version.py | awk '{ print $$3 }' | tr -d "'")
-#$(error VERSION=$(VERSION))
-
 $(eval venvpath     := .venv)
 $(eval pip          := $(venvpath)/bin/pip)
-$(eval twine        := $(venvpath)/bin/twine)
+$(eval poe          := $(venvpath)/bin/poe)
 $(eval python       := $(venvpath)/bin/python)
-$(eval patzilla     := $(venvpath)/bin/patzilla)
-$(eval pytest       := $(venvpath)/bin/pytest)
-$(eval bumpversion  := $(venvpath)/bin/bumpversion)
 $(eval fab          := $(venvpath)/bin/fab)
 $(eval yarn         := $(venvpath)/bin/yarn)
 $(eval npx          := $(venvpath)/bin/npx)
-$(eval ty           := $(venvpath)/bin/ty)
-$(eval pyproject-fmt := $(venvpath)/bin/pyproject-fmt)
-
-
-setup: setup-py
-
-jswatch:
-	NODE_OPTIONS=--openssl-legacy-provider npx yarn watch
-
-pywatch:
-	$(patzilla) serve patzilla/config/development-local.ini --reload
 
 
 js:
@@ -36,86 +19,32 @@ js:
 		-uno --untracked-files=no \
 		--message='release: minify javascript resources'
 
-js-release: js
-	@echo ------------------------------------------
-	@echo Bundling Javascript/CSS resources.
-	@echo This might take a while, please stay patient...
-	@echo ------------------------------------------
-	NODE_OPTIONS=--openssl-legacy-provider npx yarn release
-
-
-sdist:
-	$(python) setup.py sdist
-
-upload-legacy:
-	rsync -auv ./dist/PatZilla-* ${PATZILLA_HOST}:~/install/patzilla/
-
-upload-pypi:
-	@echo ------------------------------------------
-	@echo Uploading Python package to PyPI.
-	@echo This might take a while, please stay patient...
-	@echo ------------------------------------------
-
-	$(eval filename := "dist/patzilla-*.tar.gz")
-	@echo Uploading '$(filename)' to PyPI
-	$(twine) upload --skip-existing $(filename)
-
-# $(eval version  := $(shell cat setup.py | grep "version='" | sed -rn "s/.*version='(.+?)'.*/\1/p"))
-# $(eval filename := "dist/patzilla-$(version).tar.gz")
-
-# Setup Python virtualenv.
-setup-virtualenv:
-	@test -e $(python) || virtualenv --python=python3 $(venvpath)
-
-setup-py: setup-virtualenv
-	$(pip) install --editable=.[test]
-	$(pip) install --requirement requirements-dev.txt
-
-setup-test: setup-py
-
 setup-deployment:
 	$(pip) install --requirement requirements-deploy.txt
 
 setup-release:
-	$(pip) install --requirement requirements-release.txt
+	$(pip) install --editable='.[release]'
 
 install: setup-deployment
 	@# make install target=patoffice version=0.29.0
 	$(fab) install:target=$(target),version=$(version)
 
-#package-and-install: sdist upload install
-
-bumpversion:
-	$(bumpversion) $(bump)
+tag:
+	@if test -z "$(version)"; then echo "ERROR: 'version' not set"; exit 1; fi
+	git tag $(version)
 
 push:
 	git push && git push --tags
 
-#release:
-#	$(MAKE) js && $(MAKE) bumpversion bump=$(bump) && $(MAKE) push
-
-release: setup-release js-release bumpversion push sdist upload-pypi
+release: setup-release
+	$(poe) build-js
+	$(MAKE) tag
+	$(MAKE) push
+	$(poe) build-py
+	$(poe) upload-pypi
 
 install-nginx-auth:
 	fab upload_nginx_auth
-
-check: lint test
-
-lint:
-	@$(ty) check
-
-test:
-	@$(pytest) $(options)
-
-test-coverage:
-	@$(MAKE) test options="$(options) --cov --cov-report=term-missing --cov-report=xml"
-
-test-parallel:
-	@$(pytest) $(options) --numprocesses=auto
-
-test-ui:
-	yarn playwright install --with-deps chromium
-	NODE_OPTIONS=--openssl-legacy-provider yarn test:browser
 
 test-nginx:
 	cd nginx-auth; luarocks make
@@ -125,9 +54,6 @@ test-nginx-coverage:
 	cd nginx-auth; luarocks make
 	cd nginx-auth; luatest --verbose --no-capture --cov=lua
 	cd nginx-auth; lcov -l lcov.info
-
-format:
-	@$(pyproject-fmt) --keep-full-version pyproject.toml
 
 # --all-modules
 # --traverse-namespace
@@ -173,20 +99,6 @@ genlicenses:
 
 clear-cache:
 	mongo beaker --eval 'db.dropDatabase();'
-
-docs-virtualenv:
-	$(eval venvpath := ".venv")
-	@test -e $(venvpath)/bin/python || `command -v virtualenv` --python=`command -v python2` $(venvpath)
-	@$(venvpath)/bin/pip --quiet install --requirement requirements-docs.txt
-
-docs-html: docs-virtualenv
-	$(eval venvpath := ".venv")
-	touch docs/index.rst
-	export SPHINXBUILD="`pwd`/$(venvpath)/bin/sphinx-build"; cd docs; make html
-
-docs-linkcheck: docs-virtualenv
-	$(eval venvpath := ".venv")
-	export SPHINXBUILD="`pwd`/$(venvpath)/bin/sphinx-build"; cd docs; make linkcheck
 
 pdf-EP666666:
 	/usr/local/bin/wkhtmltopdf \

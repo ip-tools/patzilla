@@ -40,13 +40,6 @@ Python stack::
 
     apt install python2.7 python2.7-dev python-virtualenv build-essential libxml2-dev libxslt1-dev zlib1g-dev
 
-.. note::
-
-    As PatZilla is currently being shipped as Python sdist package only, we need to have
-    some build tools and header files installed on the system before running the installation.
-    This will change as soon as Debian or other distribution packages will be available.
-
-
 Distribute & Pip
 ================
 The recommended way to install PatZilla is with `pip <http://www.pip-installer.org/>`_::

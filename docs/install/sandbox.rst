@@ -44,9 +44,8 @@ Python sandbox
 --------------
 Create a Python virtual environment holding the sandbox installation::
 
-    apt install python-virtualenv
-    make setup
-
+    uv venv --python 3.15 --seed .venv
+    source .venv/bin/activate
 
 .. _build-javascript-bundles:
 
@@ -70,7 +69,7 @@ application's dependencies::
 
 Launch bundler in development mode, reloading files when changed on disk::
 
-    make jswatch
+    poe watch-js
 
 
 Configure
@@ -93,7 +92,7 @@ Start database::
 
 Launch application in development mode, reloading files when changed on disk::
 
-    make pywatch
+    poe watch-py
 
 Then, navigate to http://localhost:6543/navigator/ in your browser.
 
@@ -113,7 +112,7 @@ Software tests
 
 Run Python linters and software tests::
 
-    make check
+    poe check
 
 A few tests use external programs and are skipped when those are missing.
 The PDF tests need PDFtk_, see :ref:`install-minimum-requirements`, and the
@@ -123,7 +122,7 @@ Espacenet tests need Microsoft Edge::
 
 Run JavaScript software tests::
 
-    make test-ui
+    poe test-js
 
 Run Nginx/Lua software tests (this requires an installation of Lua and Luarocks)::
 
@@ -133,26 +132,26 @@ Run tests in parallel
 =====================
 This will cut down execution time by factor 2::
 
-    make test-parallel
+    poe test-parallel
 
 Run tests, advanced
 ===================
 
 Run test suite with coverage reporting::
 
-    make test-coverage
+    poe test-coverage
 
 In order to improve performance, the test harness employs the same resource
 caching subsystem as the main application. By default, it will be enabled.
 To disable that, use the ``--app-cache-backend=memory`` option, e.g. like::
 
-    make test-coverage options="--app-cache-backend=memory"
+    poe test-coverage --app-cache-backend=memory
 
 Run selected tests::
 
-    make test options='-k patzilla/access/ificlaims'
-    make test options='-k patzilla/access/depatech'
-    make test options='-k test_normalize'
+    pytest -k patzilla/access/ificlaims
+    pytest -k patzilla/access/depatech
+    pytest -k test_normalize
 
 Or run ``pytest`` directly, like::
 

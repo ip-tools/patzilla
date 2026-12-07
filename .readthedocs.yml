@@ -18,8 +18,11 @@ sphinx:
   fail_on_warning: true
 
 python:
-   install:
-   - requirements: requirements-docs.txt
+  install:
+    - method: pip
+      path: .
+      extra_requirements:
+        - docs
 
 # Optionally build your docs in additional formats such as PDF
 #formats:
