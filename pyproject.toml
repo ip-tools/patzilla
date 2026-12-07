@@ -169,7 +169,7 @@ dependencies = [
   "python-dateutil<5",
 
   # Protocols and data formats: HTTP
-  "python-epo-ops-client<5",
+  "python-epo-ops-client>=4.2.3,<5",
   "python-jwt<5",
   "python-magic<1",
   "python-multipart<1",
@@ -217,8 +217,8 @@ optional-dependencies.docs = [
 ]
 optional-dependencies.release = [
   "build<2",
-  "keyring==10.5.1",
-  "twine==1.9.1",
+  "keyring<26",
+  "twine<8",
 ]
 optional-dependencies.test = [
   "httpx<1",
