@@ -18,13 +18,9 @@ Currently, PatZilla powers [Europatent PATOffice Navigator] and
 **Status**:
 
 [![Project status (alpha, beta, stable)](https://img.shields.io/pypi/status/patzilla.svg)](https://pypi.org/project/patzilla/)
-
 [![CI outcome](https://github.com/ip-tools/patzilla/actions/workflows/tests.yaml/badge.svg?branch=main)](https://github.com/ip-tools/patzilla/actions/workflows/tests.yaml)
-
 [![Code coverage](https://codecov.io/gh/ip-tools/patzilla/branch/main/graph/badge.svg)](https://codecov.io/gh/ip-tools/patzilla)
-
 [![Package version on PyPI](https://img.shields.io/pypi/v/patzilla.svg)](https://pypi.org/project/patzilla/)
-
 [![Project license](https://img.shields.io/pypi/l/patzilla.svg)](https://pypi.org/project/patzilla/)
 
 **Usage**:
@@ -34,7 +30,6 @@ Currently, PatZilla powers [Europatent PATOffice Navigator] and
 **Compatibility**:
 
 [![Supported MongoDB versions](https://img.shields.io/badge/MongoDB-2.x%20--%209.x-blue.svg)](https://github.com/mongodb/mongo)
-
 [![Supported Python versions](https://img.shields.io/pypi/pyversions/patzilla.svg)](https://pypi.org/project/patzilla/)
 
 ## Features
