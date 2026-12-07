@@ -10,7 +10,8 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from munch import munchify
 from bson.json_util import LEGACY_JSON_OPTIONS
 from patzilla.access.generic.exceptions import ServiceError
-from patzilla.navigator.export import Dossier, DossierXlsx
+from patzilla.navigator.dossier.base import Dossier
+from patzilla.navigator.dossier.xlsx import ExcelDossier
 from patzilla.navigator.dossier.odt import OpenDocumentDossier
 from patzilla.navigator.services import handle_generic_exception
 from patzilla.util.config import asbool, read_list
@@ -313,11 +314,11 @@ def export_util_handler(kind: str, format: str, params: Params, state: State, us
         try:
             if output_format == 'xlsx':
                 # Generate Office Open XML Workbook
-                payload = DossierXlsx(data).create()
+                payload = ExcelDossier(data).create()
 
             elif output_format == 'pdf':
                 # Generate Office Open XML Workbook and convert to PDF
-                dossier = DossierXlsx(data)
+                dossier = ExcelDossier(data)
                 payload = dossier.to_pdf()
 
             elif output_format == 'csv':

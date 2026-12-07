@@ -9,7 +9,7 @@ from starlette.exceptions import HTTPException
 
 from patzilla.navigator.dossier import odt as dossier_module
 from patzilla.navigator.dossier.odt import OpenDocumentDossier
-from patzilla.navigator.export import Dossier
+from patzilla.navigator.dossier.base import Dossier
 
 
 def test_odt_contains_document_details(dossier_data, monkeypatch):

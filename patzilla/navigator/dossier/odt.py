@@ -9,7 +9,7 @@ from odfdo.style_base import StyleBase
 
 from patzilla.access.epo.ops.api import get_ops_biblio_data, ops_family_members, get_ops_image
 from patzilla.access.generic.exceptions import is_http_error
-from patzilla.navigator.export import Dossier, log
+from patzilla.navigator.dossier.base import Dossier, log
 from patzilla.util.date import date_iso, parse_date_universal
 from patzilla.util.numbers.common import decode_patent_number
 
