@@ -10,7 +10,7 @@ Prerequisites
 =============
 Run once to prepare the sandbox environment for release tasks::
 
-    pip install --requirement requirements-release.txt
+    pip install --editable ".[release]"
 
 Cut a new release
 =================

@@ -86,7 +86,7 @@ jobs:
     - name: Run linters
       run: |
         uv pip install -r requirements-deploy.txt
-        uv pip install -r requirements-dev.txt
+        uv pip install --editable ".[develop]"
         ty check
 
     - name: Run tests
@@ -123,7 +123,7 @@ jobs:
 
     - name: Invoke Sphinx
       run: |
-        uv pip install -r requirements-docs.txt
+        uv pip install --editable ".[docs]"
         cd docs; make html
 
   tests-ui:

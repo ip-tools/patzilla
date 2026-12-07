@@ -61,8 +61,7 @@ setup-virtualenv:
 	@test -e $(python) || virtualenv --python=python3 $(venvpath)
 
 setup-py: setup-virtualenv
-	$(pip) install --editable=.[test]
-	$(pip) install --requirement requirements-dev.txt
+	$(pip) install --editable='.[develop,test]'
 
 setup-test: setup-py
 
@@ -70,7 +69,7 @@ setup-deployment:
 	$(pip) install --requirement requirements-deploy.txt
 
 setup-release:
-	$(pip) install --requirement requirements-release.txt
+	$(pip) install --editable='.[release]'
 
 install: setup-deployment
 	@# make install target=patoffice version=0.29.0
@@ -168,7 +167,7 @@ clear-cache:
 docs-virtualenv:
 	$(eval venvpath := ".venv")
 	@test -e $(venvpath)/bin/python || `command -v virtualenv` --python=`command -v python2` $(venvpath)
-	@$(venvpath)/bin/pip --quiet install --requirement requirements-docs.txt
+	@$(venvpath)/bin/pip --quiet install --editable=.[docs]
 
 docs-html: docs-virtualenv
 	$(eval venvpath := ".venv")

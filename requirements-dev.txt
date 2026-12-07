@@ -1,6 +1,0 @@
-hupper<2
-pyproject-fmt<3
-sphinx-autobuild<=2025.8.25
-ty==0.0.91
-versioningit>=3,<4
-watchdog<7

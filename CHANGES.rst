@@ -33,6 +33,8 @@ Development
   ReportLab implementation, removing the LibreOffice/OpenOffice dependency.
 - [mw] Migrated packaging configuration to ``pyproject.toml`` and version
   management to ``versioningit``.
+- [mw] Moved development, documentation, deployment, and release requirements
+  into optional dependency extras in ``pyproject.toml``.
 
 2026-10-20 0.170.0
 ==================
