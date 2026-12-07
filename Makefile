@@ -5,6 +5,7 @@ $(eval python       := $(venvpath)/bin/python)
 $(eval fab          := $(venvpath)/bin/fab)
 $(eval yarn         := $(venvpath)/bin/yarn)
 $(eval npx          := $(venvpath)/bin/npx)
+$(eval python       := $(venvpath)/bin/python)
 
 
 js:
@@ -95,7 +96,7 @@ genlicenses:
 	    --requirements-path /tmp/requirements.txt --python-path $(python) \
 	    --permit-gpl --permit-commercial \
 	    --output-file licenses-backend.txt
-	npx yarn licenses generate-disclaimer > licenses-frontend.txt
+	$(yarn) licenses generate-disclaimer --recursive > licenses-frontend.txt
 
 clear-cache:
 	mongo beaker --eval 'db.dropDatabase();'
