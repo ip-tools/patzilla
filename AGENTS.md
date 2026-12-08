@@ -65,7 +65,7 @@ poe test-coverage 'tests/test_navigator.py::test_navigator_standalone'
 Run a single browser test with the local Playwright binary:
 
 ```sh
-yarn playwright test tests/ui/navigator.spec.js
+yarn playwright test tests/ui/navigator.spec.js --grep "navigator loads the query builder"
 ```
 
 When I say "submit a patch", I mean "Please commit, push, and PR".
@@ -128,8 +128,9 @@ Those are examples how new data backends can be added, in different flavours.
   the build with `poe docs-html`.
 - Add an entry to `CHANGES.md` under `## Development` for user-visible or
   behavior changes. Tag entries like `[mw]`, `[ui]`, `[qa]`, `[feat]`, and `[doc]`.
-- Do not hand-edit generated or minified assets. Regenerate them with
-  `yarn build` or `make js` (`make js` also commits the regenerated file).
+- Do not hand-edit generated or minified assets. Use `yarn build` for
+  development bundles, `yarn release` for production bundles, and `make js`
+  for the URL cleaner (`make js` also commits the regenerated file).
 
 ## Before finishing
 
