@@ -92,6 +92,7 @@ DEFAULT_TIMEOUT = 5.0
 
 
 class UsptoPdfSection:
+    """Section identifiers used by PPUBS document metadata."""
     FULL = -1
     FRONT_PAGE = 1
     BIBLIO = 2
@@ -124,6 +125,7 @@ UsptoPdfSectionAttributeMap = {
 
 
 class UsptoPdfReferenceType:
+    """Reference types for USPTO application and publication numbers."""
     APPLICATION = 1
     PUBLICATION = 2
 
@@ -229,8 +231,10 @@ def get_patent_number_patentcenter(any_number):  # pragma: nocover
 
 
 class UsptoDocumentAccess:
+    """Provide access to PPUBS document metadata and page images."""
 
     def __init__(self, document_number):
+        """Normalize the document number and prepare metadata access."""
         self.document_number = document_number
         self.document = normalize_patent(self.document_number, for_ops=False, as_dict=True, provider="uspto-ng")
 
@@ -380,6 +384,7 @@ def _get_image_url(patent_data, page=1):
 
 
 def get_page_url_by_patent_number(pn, page=1):
+    """Build a legacy PPUBS page-image URL from a patent number."""
     address = "uspat/US/{}/{}/{}/{}.tif".format(pn[:-6].zfill(2), pn[-6:-3], pn[-3:], str(page).zfill(8))
     url = 'https://ppubs.uspto.gov/dirsearch-public/image-conversion/convert?url={}'.format(address)
     return url
@@ -388,15 +393,15 @@ def get_page_url_by_patent_number(pn, page=1):
 def png_url(document_number, section=UsptoPdfSection.DRAWINGS):
     """
     # Application
-    >>> png_url('US2016101909A1', section=UsptoPdfSection.DRAWINGS)
+    >>> png_url('US2016101909A1', section=UsptoPdfSection.DRAWINGS)  # doctest: +SKIP
     'https://ppubs.uspto.gov/dirsearch-public/image-conversion/convert?url=us-pgpub/US/2016/0101/909/00000002.tif'
 
     # Grant I
-    >>> png_url('US10194689B2', section=UsptoPdfSection.DESCRIPTION)
+    >>> png_url('US10194689B2', section=UsptoPdfSection.DESCRIPTION)  # doctest: +SKIP
     'https://ppubs.uspto.gov/dirsearch-public/image-conversion/convert?url=uspat/US/G89/946/101/00000015.tif'
 
     # Grant II
-    >>> png_url('US2548918', section=UsptoPdfSection.CLAIMS)
+    >>> png_url('US2548918', section=UsptoPdfSection.CLAIMS)  # doctest: +SKIP
     'https://ppubs.uspto.gov/dirsearch-public/image-conversion/convert?url=uspat/US/02/548/918/00000003.tif'
     """
 
@@ -480,6 +485,7 @@ def document_pdf_url(document_number):
 
 
 def fetch_png(document_number, section=UsptoPdfSection.FULL):
+    """Fetch one document section as PNG from PPUBS."""
     if section == UsptoPdfSection.FULL:
         raise NotImplementedError("Acquiring a full document as PNG not possible")
     else:
@@ -516,6 +522,7 @@ example_numbers = [
 
 
 def run_examples(fun, ev=None):  # pragma: nocover
+    """Run a demo function across the example document numbers."""
     for number in example_numbers:
         response = fun(number)
         if response:
@@ -552,6 +559,7 @@ if __name__ == '__main__':  # pragma: nocover
 
     else:
         def worker(document_number):
+            """Compute the first page URL for an example document."""
             access = UsptoDocumentAccess(document_number=document_number)
             return access.get_page_url()
         run_examples(worker)

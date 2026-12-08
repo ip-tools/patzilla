@@ -24,6 +24,7 @@ router = APIRouter(tags=["uspto"])
 @router.get("/api/status/upstream/uspto/opendata", name="status_uspto",
             summary="Checks USPTO Open Data Portal upstream for a valid response")
 def status_upstream_uspto_handler(client: UsptoClient):
+    """Check that the ODP API returns results for a known application."""
     data = client.search_real(
         SmartMunch({"expression": "applicationMetaData.applicationNumberText:18045436"}),
         SmartMunch({"limit": 1}),

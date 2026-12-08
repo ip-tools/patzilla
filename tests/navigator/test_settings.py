@@ -16,14 +16,17 @@ from patzilla.util.data.container import SmartMunch
     ],
 )
 def test_software_release_url_development_version(version):
+    """Test software release url development version."""
     assert get_software_release_url(version) == SOFTWARE_CHANGES_URL
 
 
 def test_software_release_url_release_version():
+    """Test software release url release version."""
     assert get_software_release_url("0.170.0") == "https://github.com/ip-tools/patzilla/releases/tag/0.170.0"
 
 
 def test_datasource_settings_hides_api_key():
+    """Test datasource settings hides api key."""
     runtime = RuntimeSettings.__new__(RuntimeSettings)
     runtime.settings = SimpleNamespace(datasource_settings=SmartMunch.munchify({
         "datasources": ["uspto"],
@@ -42,6 +45,7 @@ def test_datasource_settings_hides_api_key():
 
 
 def test_datasource_settings_hides_configured_protected_fields():
+    """Test datasource settings hides configured protected fields."""
     runtime = RuntimeSettings.__new__(RuntimeSettings)
     runtime.settings = SimpleNamespace(datasource_settings=SmartMunch.munchify({
         "datasources": ["uspto"],

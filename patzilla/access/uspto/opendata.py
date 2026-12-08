@@ -166,6 +166,7 @@ class UsptoOpendataSearchResponse(GenericSearchResponse):
     """Translate an ODP ``PatentDataResponse`` into PatZilla's search response."""
 
     def read(self):
+        """Populate metadata and documents from an ODP response."""
         count = int(_get(self.input, "count", 0) or 0)
         wrappers = _get(self.input, "patent_file_wrapper_data_bag", []) or []
         self.meta.upstream.update({
@@ -184,10 +185,11 @@ class UsptoOpendataSearchResponse(GenericSearchResponse):
         self.read_documents()
 
     def document_to_number(self, document: t.Dict[str, t.Any]) -> str:
+        """Return the preferred publication number for a search hit."""
         return t.cast(str, document_to_publication_number(document))
 
     def document_to_family_id(self, document: t.Dict[str, t.Any]) -> str:
-        # The ODP Patent Data API does not expose INPADOC-style family identifiers.
+        """Return an empty family id; ODP has no INPADOC family identifiers."""
         return ""
 
 
@@ -196,6 +198,7 @@ class UsptoOpendataCredentialsGetter(AbstractCredentialsGetter):
 
     @staticmethod
     def from_settings(datasource_settings):
+        """Read the API key from datasource settings."""
         datasource = datasource_settings.datasource
         settings = datasource.get("uspto", {})
         api_key = settings.get("api_key")
@@ -205,6 +208,7 @@ class UsptoOpendataCredentialsGetter(AbstractCredentialsGetter):
 
     @staticmethod
     def from_environment():
+        """Read the API key from the ``USPTO_API_KEY`` environment variable."""
         api_key = os.environ.get("USPTO_API_KEY")
         if not api_key:
             raise KeyError("USPTO_API_KEY is not set")
@@ -215,12 +219,14 @@ class UsptoOpendataClientPool:
     """USPTO ODP client pool, holding one client per credentials context."""
 
     def __init__(self, api_key=None, base_url=None):
+        """Initialize the pool with optional fallback settings."""
         logger.info("Creating upstream client pool for USPTO ODP")
         self.api_key = api_key
         self.base_url = base_url
         self.clients = {}
 
     def get(self, identifier, credentials=None):
+        """Return a client for a credentials context, creating it on first use."""
         if identifier not in self.clients:
             if credentials is None:
                 raise HTTPException(401, "Unable to discover credentials for USPTO ODP. identifier={}".format(identifier))
@@ -236,6 +242,7 @@ class UsptoOpendataClient(GenericSearchClient):
     """Low-level adapter to the USPTO Open Data Portal Patent Data API."""
 
     def __init__(self, api_key=None, base_url=None, client=None):
+        """Initialize the adapter; the ``pyUSPTO`` client is created lazily."""
         self.backend_name = "uspto"
         self.crawl_max_count = DEFAULT_MAX_HITS
         self.pagesize = DEFAULT_PAGE_SIZE
@@ -270,9 +277,11 @@ class UsptoOpendataClient(GenericSearchClient):
             self._client = None
 
     def search_method(self, query: t.Union[str, Munch], options: t.Optional[t.Dict]) -> SmartMunch:
+        """Run a search through the generic search client interface."""
         return uspto_opendata_search(self, query, options)
 
     def search(self, query, options=None):
+        """Run a search against ODP."""
         return self.search_real(query, options=options)
 
     def search_real(self, query, options=None):
@@ -321,6 +330,7 @@ class UsptoOpendataClient(GenericSearchClient):
 
     @staticmethod
     def _user_info_for_exception(ex):
+        """Map a ``pyUSPTO`` exception to a user-facing hint."""
         name = ex.__class__.__name__
         if "Auth" in name:
             return "USPTO ODP rejected the API key. Please check the configured credentials."

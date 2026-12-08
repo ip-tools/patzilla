@@ -235,14 +235,11 @@ ini_options.addopts = [
   "--doctest-modules",
   "--doctest-continue-on-failure",
   "--ignore=patzilla/access/sip",
-  "--ignore=patzilla/access/uspto/image.py",
-  "--ignore=patzilla/access/uspto/pdf.py",
   "--ignore=patzilla/navigator/static",
   "--ignore=patzilla/navigator/templates",
   "--ignore=patzilla/util/database",
   "--ignore=patzilla/util/web/uwsgi/uwsgidecorators.py",
   "--ignore=fabfile.py",
-  "--ignore=tests/access/test_uspto.py",
   "--app-cache-backend=filesystem",
 ]
 ini_options.markers = [

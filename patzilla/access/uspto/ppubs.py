@@ -118,6 +118,7 @@ class PpubsSession:
         token_ttl: float = DEFAULT_TOKEN_TTL,
         request_interval: float = DEFAULT_REQUEST_INTERVAL,
     ):
+        """Initialize the session and HTTP request settings."""
         self.http = http or requests.Session()
         self.clock = clock or time.monotonic
         self.sleep = sleep or time.sleep
@@ -187,6 +188,7 @@ class PpubsSession:
         return None
 
     def _fetch_candidate(self, source: str, document_id: str, token: str) -> t.Optional[bytes]:
+        """Download one document candidate, refreshing tokens and backing off on 429."""
         url = build_pdf_url(document_id, source, token)
 
         for attempt in range(3):
@@ -226,6 +228,7 @@ class PpubsSession:
             "USPTO PPUBS rate limit exceeded while downloading {}".format(document_id))
 
     def _request_pdf(self, url: str) -> requests.Response:
+        """Request a PDF URL after applying the outbound request interval."""
         self._throttle()
         return self.http.get(
             url,
@@ -234,6 +237,7 @@ class PpubsSession:
         )
 
     def _throttle(self):
+        """Wait until the minimum interval since the previous request has elapsed."""
         if self._last_request is not None:
             delay = self.request_interval - (self.clock() - self._last_request)
             if delay > 0:
@@ -242,6 +246,7 @@ class PpubsSession:
 
     @staticmethod
     def _retry_after(response: requests.Response) -> float:
+        """Return the server's retry delay, or a conservative default."""
         value = response.headers.get("Retry-After")
         if value is None:
             return DEFAULT_RATE_LIMIT_BACKOFF

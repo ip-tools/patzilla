@@ -21,6 +21,7 @@ from patzilla.util.data.container import SmartMunch
 
 
 def make_meta(**overrides):
+    """Build application metadata for tests."""
     data = {
         "patent_number": "11646472",
         "earliest_publication_number": "20210138233",
@@ -62,6 +63,7 @@ def make_meta(**overrides):
 
 
 def make_wrapper(**overrides):
+    """Build a patent file wrapper for tests."""
     data = {
         "application_number_text": "18045436",
         "application_meta_data": make_meta(),
@@ -72,6 +74,7 @@ def make_wrapper(**overrides):
 
 
 def make_response(wrappers=None, count=None):
+    """Build an ODP search response for tests."""
     wrappers = wrappers or [make_wrapper()]
     return SimpleNamespace(
         count=count if count is not None else len(wrappers),
@@ -81,7 +84,9 @@ def make_response(wrappers=None, count=None):
 
 
 class FakePatentDataClient:
+    """Minimal stand-in for pyUSPTO's PatentDataClient."""
     def __init__(self, response=None, metadata=None, error=None):
+        """Initialize the test double."""
         self.response = response or make_response()
         self.metadata = metadata
         self.error = error
@@ -89,12 +94,14 @@ class FakePatentDataClient:
         self.metadata_calls = []
 
     def search_applications(self, **kwargs):
+        """Record and return a canned search response."""
         self.search_calls.append(kwargs)
         if self.error:
             raise self.error
         return self.response
 
     def get_IFW_metadata(self, **kwargs):
+        """Record and return canned file wrapper metadata."""
         self.metadata_calls.append(kwargs)
         if callable(self.metadata):
             return self.metadata(**kwargs)
@@ -102,6 +109,7 @@ class FakePatentDataClient:
 
 
 def test_wrapper_to_document_projects_bibliographic_data():
+    """Test wrapper to document projects bibliographic data."""
     document = wrapper_to_document(make_wrapper())
 
     assert document["application_number"] == "18045436"
@@ -115,6 +123,7 @@ def test_wrapper_to_document_projects_bibliographic_data():
 
 
 def test_wrapper_to_document_handles_missing_metadata():
+    """Test wrapper to document handles missing metadata."""
     document = wrapper_to_document(SimpleNamespace(application_number_text="123", application_meta_data=None))
     assert document["application_number"] == "123"
     assert document["patent_number"] is None
@@ -122,12 +131,14 @@ def test_wrapper_to_document_handles_missing_metadata():
 
 
 def test_document_to_publication_number_prefers_publication():
+    """Test document to publication number prefers publication."""
     assert document_to_publication_number({"earliest_publication_number": "20210138233"}) == "US20210138233"
     assert document_to_publication_number({"patent_number": "11646472"}) == "US11646472"
     assert document_to_publication_number({}) is None
 
 
 def test_search_response_maps_odp_response():
+    """Test search response maps odp response."""
     response = UsptoOpendataSearchResponse(
         make_response(),
         SmartMunch({"offset": 0, "limit": 25, "max_hits": 42}),
@@ -148,6 +159,7 @@ def test_search_response_maps_odp_response():
 
 
 def test_search_response_maps_pyuspto_model():
+    """Test search response maps pyuspto model."""
     pytest.importorskip("pyUSPTO")
     from pyUSPTO.models.patent_data import PatentDataResponse
 
@@ -178,6 +190,7 @@ def test_search_response_maps_pyuspto_model():
 
 
 def test_search_response_handles_application_without_publication():
+    """Test search response handles application without publication."""
     wrapper = make_wrapper(application_meta_data=make_meta(
         patent_number=None,
         earliest_publication_number=None,
@@ -188,6 +201,7 @@ def test_search_response_handles_application_without_publication():
 
 
 def test_client_search_passes_expression_and_paging():
+    """Test client search passes expression and paging."""
     fake = FakePatentDataClient()
     client = UsptoOpendataClient(client=fake)
 
@@ -206,6 +220,7 @@ def test_client_search_passes_expression_and_paging():
 
 
 def test_client_search_clamps_page_size():
+    """Test client search clamps page size."""
     fake = FakePatentDataClient()
     client = UsptoOpendataClient(client=fake)
     client.search_real(SmartMunch({"expression": "test"}), SmartMunch({"limit": 9999}))
@@ -213,7 +228,9 @@ def test_client_search_clamps_page_size():
 
 
 def test_client_search_returns_empty_result_on_not_found():
+    """Test client search returns empty result on not found."""
     class NotFoundException(Exception):
+        """Exception used to simulate a missing document."""
         pass
 
     fake = FakePatentDataClient(error=NotFoundException("not found"))
@@ -224,6 +241,7 @@ def test_client_search_returns_empty_result_on_not_found():
 
 
 def test_client_search_reports_upstream_error():
+    """Test client search reports upstream error."""
     fake = FakePatentDataClient(error=RuntimeError("kaputt"))
     client = UsptoOpendataClient(client=fake)
     with pytest.raises(SearchException) as ex:
@@ -232,6 +250,7 @@ def test_client_search_reports_upstream_error():
 
 
 def test_client_requires_api_key(monkeypatch):
+    """Test client requires api key."""
     monkeypatch.delenv("USPTO_API_KEY", raising=False)
     client = UsptoOpendataClient(api_key=None)
     with pytest.raises(UsptoOpendataNotConfigured):
@@ -242,12 +261,14 @@ def test_client_requires_api_key(monkeypatch):
 
 
 def test_client_accepts_environment_api_key(monkeypatch):
+    """Test client accepts environment api key."""
     monkeypatch.setenv("USPTO_API_KEY", "test-key")
     client = UsptoOpendataClient()
     assert client.api_key == "test-key"
 
 
 def test_client_builds_pyuspto_client():
+    """Test client builds pyuspto client."""
     pytest.importorskip("pyUSPTO")
     client = UsptoOpendataClient(api_key="test-key")
     try:
@@ -257,6 +278,7 @@ def test_client_builds_pyuspto_client():
 
 
 def test_client_lookup_publication():
+    """Test client lookup publication."""
     fake = FakePatentDataClient(metadata=make_wrapper())
     client = UsptoOpendataClient(client=fake)
 
@@ -267,6 +289,7 @@ def test_client_lookup_publication():
 
 
 def test_client_lookup_patent():
+    """Test client lookup patent."""
     fake = FakePatentDataClient(metadata=make_wrapper())
     client = UsptoOpendataClient(client=fake)
     client.get_document("US11646472")
@@ -274,7 +297,9 @@ def test_client_lookup_patent():
 
 
 def test_client_lookup_application_falls_back():
+    """Test client lookup application falls back."""
     def resolve(**kwargs):
+        """Resolve a canned metadata response."""
         if "patent_number" in kwargs:
             return None
         return make_wrapper()
@@ -291,10 +316,13 @@ def test_client_lookup_application_falls_back():
 
 
 def test_client_lookup_returns_none_for_unknown_document():
+    """Test client lookup returns none for unknown document."""
     class NotFoundException(Exception):
+        """Exception used to simulate a missing document."""
         pass
 
     def resolve(**kwargs):
+        """Resolve a canned metadata response."""
         raise NotFoundException("not found")
 
     fake = FakePatentDataClient(metadata=resolve)
@@ -303,12 +331,14 @@ def test_client_lookup_returns_none_for_unknown_document():
 
 
 def test_client_lookup_rejects_foreign_document():
+    """Test client lookup rejects foreign document."""
     client = UsptoOpendataClient(client=FakePatentDataClient())
     with pytest.raises(ValueError, match="only supports US documents"):
         client.get_document("EP1234567")
 
 
 def test_search_helper_signals_no_results():
+    """Test search helper signals no results."""
     fake = FakePatentDataClient(response=make_response(wrappers=[], count=0))
     client = UsptoOpendataClient(client=fake)
     with pytest.raises(NoResultsException):
@@ -316,28 +346,33 @@ def test_search_helper_signals_no_results():
 
 
 def test_credentials_from_settings():
+    """Test credentials from settings."""
     settings = SmartMunch({"datasource": SmartMunch({"uspto": SmartMunch({"api_key": "test-key"})})})
     assert UsptoOpendataCredentialsGetter.from_settings(settings) == {"api_key": "test-key"}
 
 
 def test_credentials_from_settings_missing_key():
+    """Test credentials from settings missing key."""
     settings = SmartMunch({"datasource": SmartMunch({"uspto": SmartMunch()})})
     with pytest.raises(KeyError):
         UsptoOpendataCredentialsGetter.from_settings(settings)
 
 
 def test_credentials_from_environment(monkeypatch):
+    """Test credentials from environment."""
     monkeypatch.setenv("USPTO_API_KEY", "test-key")
     assert UsptoOpendataCredentialsGetter.from_environment() == {"api_key": "test-key"}
 
 
 def test_credentials_from_environment_missing_key(monkeypatch):
+    """Test credentials from environment missing key."""
     monkeypatch.delenv("USPTO_API_KEY", raising=False)
     with pytest.raises(KeyError):
         UsptoOpendataCredentialsGetter.from_environment()
 
 
 def test_create_pool_without_api_key(monkeypatch):
+    """Test create pool without api key."""
     monkeypatch.delenv("USPTO_API_KEY", raising=False)
     settings = SmartMunch({"datasource": SmartMunch({"uspto": SmartMunch()})})
     pool = create_pool(settings)
@@ -346,6 +381,7 @@ def test_create_pool_without_api_key(monkeypatch):
 
 
 def test_create_pool_from_environment(monkeypatch):
+    """Test create pool from environment."""
     monkeypatch.setenv("USPTO_API_KEY", "test-key")
     settings = SmartMunch({"datasource": SmartMunch({"uspto": SmartMunch()})})
     pool = create_pool(settings)
@@ -354,12 +390,14 @@ def test_create_pool_from_environment(monkeypatch):
 
 
 def test_pool_requires_credentials():
+    """Test pool requires credentials."""
     pool = UsptoOpendataClientPool()
     with pytest.raises(Exception):
         pool.get("system")
 
 
 def test_resolve_client_uses_user_credentials(monkeypatch):
+    """Test resolve client uses user credentials."""
     from patzilla.access import resolve_client
 
     monkeypatch.delenv("USPTO_API_KEY", raising=False)
@@ -377,11 +415,13 @@ def test_resolve_client_uses_user_credentials(monkeypatch):
 
 
 def test_expression_patent_number_publication():
+    """Test expression patent number publication."""
     expression = USPTOExpression.pair_to_lucene("patentnumber", "US20210138233")
     assert "applicationMetaData.earliestPublicationNumber:20210138233" in expression["query"]
 
 
 def test_expression_patent_number_ambiguous():
+    """Test expression patent number ambiguous."""
     expression = USPTOExpression.pair_to_lucene("patentnumber", "US11646472")
     assert "applicationMetaData.patentNumber:11646472" in expression["query"]
     assert "applicationMetaData.applicationNumberText:11646472" in expression["query"]
@@ -391,12 +431,14 @@ def test_expression_patent_number_ambiguous():
 
 
 def test_expression_fulltext():
+    """Test expression fulltext."""
     expression = USPTOExpression.pair_to_lucene("fulltext", "solar energy")
     assert "applicationMetaData.inventionTitle" in expression["query"]
     assert '"solar energy"' in expression["query"]
 
 
 def test_expression_dates():
+    """Test expression dates."""
     assert USPTOExpression.pair_to_lucene("appdate", "2020")["query"] == (
         "applicationMetaData.filingDate:[2020-01-01 TO 2020-12-31]"
     )
@@ -406,6 +448,7 @@ def test_expression_dates():
 
 
 def test_expression_country():
+    """Test expression country."""
     assert USPTOExpression.pair_to_lucene("country", "US")["query"] == (
         "applicationMetaData.applicationNumberText:*"
     )
@@ -413,10 +456,12 @@ def test_expression_country():
 
 
 def test_expression_unknown_field():
+    """Test expression unknown field."""
     assert "error" in USPTOExpression.pair_to_lucene("foo", "bar")
 
 
 def test_expand_field_aliases():
+    """Test expand field aliases."""
     assert expand_field_aliases("patentNumber:11646472") == (
         "applicationMetaData.patentNumber:11646472"
     )
@@ -430,12 +475,14 @@ def test_expand_field_aliases():
 
 
 def test_expand_field_aliases_is_idempotent():
+    """Test expand field aliases is idempotent."""
     qualified = "applicationMetaData.patentNumber:11646472"
     assert expand_field_aliases(qualified) == qualified
     assert expand_field_aliases("somepatentNumber:11646472") == "somepatentNumber:11646472"
 
 
 def test_expand_field_aliases_ignores_quoted_values():
+    """Test expand field aliases ignores quoted values."""
     expression = 'inventionTitle:"patentNumber:11646472"'
     assert expand_field_aliases(expression) == (
         'applicationMetaData.inventionTitle:"patentNumber:11646472"'
@@ -443,6 +490,7 @@ def test_expand_field_aliases_ignores_quoted_values():
 
 
 def test_client_search_expands_field_aliases():
+    """Test client search expands field aliases."""
     fake = FakePatentDataClient()
     client = UsptoOpendataClient(client=fake)
     client.search_real(SmartMunch({"expression": "patentNumber:11646472"}), SmartMunch())
@@ -450,6 +498,7 @@ def test_client_search_expands_field_aliases():
 
 
 def test_search_parser_extracts_keywords():
+    """Test search parser extracts keywords."""
     parser = USPTOSearchParser(
         'applicationMetaData.inventionTitle:(solar energy) AND '
         'applicationMetaData.firstApplicantName:(ACME)'

@@ -21,6 +21,7 @@ pytestmark = pytest.mark.skipif(
 
 @pytest.fixture(scope="module")
 def client():
+    """Provide a live ODP client."""
     pytest.importorskip("pyUSPTO")
     client = UsptoOpendataClient(api_key=os.environ["USPTO_API_KEY"])
     try:
@@ -30,6 +31,7 @@ def client():
 
 
 def test_search_application_by_number(client):
+    """Test search application by number."""
     result = client.search_real(
         SmartMunch({"expression": "applicationMetaData.applicationNumberText:18045436"}),
         SmartMunch({"limit": 5}),
@@ -40,6 +42,7 @@ def test_search_application_by_number(client):
 
 
 def test_search_patent_by_number(client):
+    """Test search patent by number."""
     result = client.search_real(
         SmartMunch({"expression": "applicationMetaData.patentNumber:11646472"}),
         SmartMunch({"limit": 5}),
@@ -49,6 +52,7 @@ def test_search_patent_by_number(client):
 
 
 def test_search_without_results(client):
+    """Test search without results."""
     result = client.search_real(
         SmartMunch({"expression": "applicationMetaData.applicationNumberText:00000000"}),
         SmartMunch({"limit": 5}),
@@ -57,6 +61,7 @@ def test_search_without_results(client):
 
 
 def test_document_lookup(client):
+    """Test document lookup."""
     document = client.get_document("US11646472")
     assert document is not None
     assert document["patent_number"] == "11646472"

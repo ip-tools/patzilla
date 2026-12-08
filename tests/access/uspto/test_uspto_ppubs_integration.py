@@ -20,10 +20,12 @@ pytestmark = pytest.mark.skipif(
 
 
 def test_fetch_grant_pdf():
+    """Test fetch grant pdf."""
     pdf = fetch_pdf("US12776232B2")
     assert pdf.startswith(b"%PDF")
 
 
 def test_fetch_application_pdf():
+    """Test fetch application pdf."""
     pdf = fetch_pdf("US20140071638A1")
     assert pdf.startswith(b"%PDF")

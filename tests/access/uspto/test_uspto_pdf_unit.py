@@ -26,6 +26,7 @@ from patzilla.access.uspto.pdf import (
 
 
 def patent_data(**overrides):
+    """Build canned PPUBS page metadata."""
     data = {
         "imageLocation": "uspat/US/02/548/918",
         "pageCount": 3,
@@ -39,6 +40,7 @@ def patent_data(**overrides):
 
 
 def test_get_reference_type():
+    """Test get reference type."""
     assert get_reference_type(SimpleNamespace(number="9317610")) == UsptoPdfReferenceType.PUBLICATION
     assert get_reference_type(SimpleNamespace(number=9317610)) == UsptoPdfReferenceType.PUBLICATION
     assert get_reference_type(SimpleNamespace(number=b"123456")) == UsptoPdfReferenceType.PUBLICATION
@@ -53,6 +55,7 @@ def test_get_reference_type():
 
 
 def test_document_viewer_url(monkeypatch):
+    """Test document viewer url."""
     monkeypatch.setattr(UsptoDocumentAccess, "get_page_url", lambda self: "https://images.example/1.tif")
     assert document_viewer_url("US9317610") == {
         "location": "https://images.example/1.tif",
@@ -61,11 +64,13 @@ def test_document_viewer_url(monkeypatch):
 
 
 def test_url_to_pdf(monkeypatch):
+    """Test url to pdf."""
     monkeypatch.setattr(pdf, "to_pdf", lambda url: io.BytesIO(b"%PDF"))
     assert url_to_pdf("https://images.example/1") == b"%PDF"
 
 
 def test_fetch_url(monkeypatch):
+    """Test fetch url."""
     http = Mock()
     monkeypatch.setattr(pdf, "http", http)
     monkeypatch.setattr(pdf.socket, "gethostname", lambda: "testhost")
@@ -97,6 +102,7 @@ def test_fetch_url(monkeypatch):
 
 
 def test_uspto_document_access_inquire_images(monkeypatch):
+    """Test uspto document access inquire images."""
     http = Mock()
     monkeypatch.setattr(pdf, "http", http)
 
@@ -113,12 +119,14 @@ def test_uspto_document_access_inquire_images(monkeypatch):
 
 
 def test_uspto_document_access_inquire_images_invalid_document(monkeypatch):
+    """Test uspto document access inquire images invalid document."""
     access = UsptoDocumentAccess("invalid")
     access.document = None
     assert access.inquire_images() is None
 
 
 def test_uspto_document_access_inquire_images_202(monkeypatch):
+    """Test uspto document access inquire images 202."""
     http = Mock()
     monkeypatch.setattr(pdf, "http", http)
     response = Mock()
@@ -130,6 +138,7 @@ def test_uspto_document_access_inquire_images_202(monkeypatch):
 
 
 def test_uspto_document_access_get_page_url(monkeypatch):
+    """Test uspto document access get page url."""
     access = UsptoDocumentAccess("US2548918")
     assert access.get_page_url(page=0) is None
 
@@ -146,6 +155,7 @@ def test_uspto_document_access_get_page_url(monkeypatch):
 
 
 def test_uspto_document_access_get_allpages_urls(monkeypatch):
+    """Test uspto document access get allpages urls."""
     access = UsptoDocumentAccess("US2548918")
     monkeypatch.setattr(access, "inquire_images", lambda: {"patents": [patent_data(pageCount=2)]})
     assert access.get_allpages_urls() == [
@@ -163,6 +173,7 @@ def test_uspto_document_access_get_allpages_urls(monkeypatch):
 
 
 def test_uspto_document_access_pdf_index(monkeypatch):
+    """Test uspto document access pdf index."""
     access = UsptoDocumentAccess("US2548918")
     monkeypatch.setattr(access, "inquire_images", lambda: {"patents": [patent_data()]})
     monkeypatch.setattr(access, "get_page_url", lambda page=1: "page-{}".format(page))
@@ -182,6 +193,7 @@ def test_uspto_document_access_pdf_index(monkeypatch):
 
 
 def test_get_image_url_and_helpers():
+    """Test get image url and helpers."""
     assert pdf._get_image_url(patent_data(), page=3) == (
         "https://ppubs.uspto.gov/dirsearch-public/image-conversion/convert"
         "?url=uspat/US/02/548/918/00000003.tif"
@@ -193,6 +205,7 @@ def test_get_image_url_and_helpers():
 
 
 def test_png_url(monkeypatch):
+    """Test png url."""
     monkeypatch.setattr(
         UsptoDocumentAccess,
         "pdf_index",
@@ -207,6 +220,7 @@ def test_png_url(monkeypatch):
 
 
 def test_fetch_pdf(monkeypatch):
+    """Test fetch pdf."""
     monkeypatch.setattr(pdf.ppubs_session, "fetch_pdf", lambda document: None)
     monkeypatch.setattr(
         UsptoDocumentAccess,
@@ -223,12 +237,15 @@ def test_fetch_pdf(monkeypatch):
 
 
 def test_fetch_pdf_direct(monkeypatch):
+    """Test fetch pdf direct."""
     monkeypatch.setattr(pdf.ppubs_session, "fetch_pdf", lambda document: b"%PDF-direct")
     assert fetch_pdf("US12776232B2") == b"%PDF-direct"
 
 
 def test_fetch_pdf_direct_failure_falls_back(monkeypatch):
+    """Test fetch pdf direct failure falls back."""
     def fail(document):
+        """Simulate an unavailable PPUBS service."""
         raise RuntimeError("PPUBS unavailable")
 
     monkeypatch.setattr(pdf.ppubs_session, "fetch_pdf", fail)
@@ -244,6 +261,7 @@ def test_fetch_pdf_direct_failure_falls_back(monkeypatch):
 
 
 def test_document_pdf_url(monkeypatch):
+    """Test document pdf url."""
     monkeypatch.setattr(
         pdf.ppubs_session,
         "get_pdf_url",
@@ -256,6 +274,7 @@ def test_document_pdf_url(monkeypatch):
 
 
 def test_fetch_png(monkeypatch):
+    """Test fetch png."""
     with pytest.raises(NotImplementedError):
         fetch_png("US2548918")
 

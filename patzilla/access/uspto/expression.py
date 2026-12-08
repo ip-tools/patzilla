@@ -37,10 +37,12 @@ class USPTOSearchParser:
     )
 
     def __init__(self, expression: str):
+        """Store the query expression for keyword extraction."""
         self.expression = expression or ""
 
     @property
     def keywords(self):
+        """Extract unique term values from supported query fields."""
         keywords = []
         for field in self.keyword_fields:
             pattern = r"{}\s*:\s*(\([^)]*\)|\"[^\"]*\"|\S+)".format(re.escape(field))
@@ -151,6 +153,7 @@ class USPTOExpression:
 
     @classmethod
     def _country(cls, value):
+        """Translate a country criterion; ODP only contains US documents."""
         entries = [entry.strip().upper() for entry in re.split(r"\s+or\s+|,", value, flags=re.IGNORECASE)]
         entries = [entry for entry in entries if entry]
         if entries and all(entry == "US" for entry in entries):
@@ -162,6 +165,7 @@ class USPTOExpression:
 
     @classmethod
     def _date_range(cls, key, value):
+        """Translate a date or date-range criterion for an ODP date field."""
         fieldname = cls.datasource_indexnames[key]
         value = value.strip()
 
@@ -188,6 +192,7 @@ class USPTOExpression:
 
     @staticmethod
     def _format_date(value):
+        """Format a date value for ODP's ISO date syntax."""
         parsed = parse_date_universal(value)
         if not parsed:
             raise ValueError("Invalid date expression: {}".format(value))
@@ -205,6 +210,7 @@ class USPTOExpression:
 
     @staticmethod
     def _quote(value):
+        """Quote a value when it contains whitespace."""
         value = value.strip()
         if value and not value.startswith('"') and " " in value:
             return '"{}"'.format(value)
@@ -212,6 +218,7 @@ class USPTOExpression:
 
     @staticmethod
     def _has_booleans(value):
+        """Return whether a value contains boolean or range operators."""
         return bool(re.search(r"\b(or|and|not|to)\b", value, flags=re.IGNORECASE))
 
 
