@@ -196,18 +196,14 @@ export const IssueReporterGui = Backbone.Model.extend({
 
         options = options || {};
 
-        // Load dialog html from template and append to DOM. Remove a previous
-        // dialog instance first, so repeated reports do not accumulate markup.
-        var previous_dialog = document.getElementById('issue-reporter-dialog');
-        if (previous_dialog) {
-            var previous_modal = bootstrap.Modal.getInstance(previous_dialog);
-            previous_modal && previous_modal.dispose();
-            $(previous_dialog).remove();
-        }
-
-        var html = require('./issuereporter.html');
-        $('body').append(html);
+        // Load dialog html from template and append it once. Reuse the dialog
+        // on subsequent reports instead of replacing a possibly transitioning
+        // modal instance.
         var dialog = $('#issue-reporter-dialog');
+        if (!dialog.length) {
+            $('body').append(require('./issuereporter.html'));
+            dialog = $('#issue-reporter-dialog');
+        }
 
         var what = $(options.element).data('dialog-what');
         options.what = what ? what : options.what;

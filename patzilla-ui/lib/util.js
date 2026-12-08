@@ -449,7 +449,24 @@ function dispose_bootstrap_components(root) {
         var selector = entry[1];
         $root.find(selector).addBack(selector).each(function() {
             var instance = Component && Component.getInstance(this);
-            instance && instance.dispose();
+            if (!instance) {
+                return;
+            }
+
+            // Disposing a carousel while it is sliding leaves its queued
+            // transition callback pointing at cleared instance fields.
+            if (Component === components.Carousel && instance._isSliding) {
+                if (!$(this).data('patzilla-carousel-dispose-pending')) {
+                    $(this).data('patzilla-carousel-dispose-pending', true);
+                    $(this).one('slid.bs.carousel', function() {
+                        $(this).removeData('patzilla-carousel-dispose-pending');
+                        instance.dispose();
+                    });
+                }
+                return;
+            }
+
+            instance.dispose();
         });
     });
 }

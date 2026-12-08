@@ -71,8 +71,13 @@ export const RadioPlus = Backbone.Model.extend({
 
             // Cancel native label activation. It would dispatch a second click
             // through the nested radio and undo the selection we apply here.
-            event.preventDefault();
-            event.stopPropagation();
+            // Input-origin clicks from keyboard navigation must keep their
+            // native activation behavior.
+            var from_radio_input = event.target && event.target.type === 'radio';
+            if (!from_radio_input) {
+                event.preventDefault();
+                event.stopPropagation();
+            }
 
             $(element).parent().find('label').attr('aria-pressed', false).removeClass('active btn-info').addClass('btn-outline-secondary');
             $(element).parent().find('input[type=radio]').prop('checked', false);

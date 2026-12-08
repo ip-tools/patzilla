@@ -205,12 +205,19 @@ test('selects, switches and clears radio-button modifiers', async ({ page }) => 
 });
 
 test('switches datasource from the radio input', async ({ page }) => {
+  const ops = page.locator('#datasource label[data-value="ops"]');
   const dpma = page.locator('#datasource label[data-value="depatisnet"]');
+
+  // Start from OPS so the keyboard action actually changes the selection.
+  await ops.click();
+  await expect(ops).toHaveClass(/\bactive\b/);
+  await expect(page.locator('#datasource-depatisnet')).not.toBeChecked();
 
   await page.locator('#datasource-depatisnet').focus();
   await page.keyboard.press('Space');
 
   await expect(dpma).toHaveClass(/\bactive\b/);
+  await expect(ops).not.toHaveClass(/\bactive\b/);
   await expect(page.locator('#datasource-depatisnet')).toBeChecked();
   expect(await page.evaluate(() => window.navigatorApp.get_datasource())).toBe(
     'depatisnet'
