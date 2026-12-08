@@ -66,9 +66,6 @@ document from page images.
 - The ODP Patent Data API covers US applications only.
 - Search results are bibliographic. Full-text descriptions and claims remain
   available through other data sources, for example EPO OPS or Espacenet.
-- The adapter needs the `pyUSPTO` package. It is installed automatically on
-  Python 3.11 and newer. On Python 3.10, `pip` may install an older `pyUSPTO`
-  release that also supports the adapter.
 
 [USPTO Open Data Portal (ODP)]: https://data.uspto.gov/
 [pyUSPTO]: https://github.com/DunlapCoddingPC/pyUSPTO
