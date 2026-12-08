@@ -94,7 +94,7 @@ def uspto_published_data_crawl_handler(client: UsptoClient, params: Params, cons
 
 
 @router.get("/api/uspto/documents/{document_number}.json", name="uspto-document",
-            summary="USPTO Open Data Portal document lookup")
+            summary="USPTO ODP document lookup")
 def uspto_document_handler(document_number: str, client: UsptoClient):
     """Look up bibliographic data for a US patent, publication, or application."""
 
