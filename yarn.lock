@@ -3008,7 +3008,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"bootstrap@npm:^5":
+"bootstrap@npm:^5.2":
   version: 5.3.9
   resolution: "bootstrap@npm:5.3.9"
   peerDependencies:
@@ -5437,7 +5437,7 @@ __metadata:
     backbone: "npm:^1"
     backbone-relational: "npm:^0.10"
     blobjs: "npm:^1"
-    bootstrap: "npm:^5"
+    bootstrap: "npm:^5.2"
     bootstrap-slider: "npm:^11"
     classie: "npm:^1"
     clipboard: "npm:^2"

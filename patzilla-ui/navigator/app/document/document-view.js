@@ -6,6 +6,7 @@ import {View} from "marionette";
 
 const {LinkMaker} = require("patzilla.navigator.util.linkmaker");
 const {TemplateHelperMixin} = require("./util.js");
+const {dispose_bootstrap_components} = require("patzilla.lib.util");
 
 require('jquery.highlight.bartaz');
 
@@ -32,6 +33,14 @@ export const OpsExchangeDocumentView = View.extend({
 
     initialize: function() {
         //log('OpsExchangeDocumentView::initialize');
+    },
+
+    onBeforeRender: function() {
+        dispose_bootstrap_components(this.el);
+    },
+
+    onBeforeDestroy: function() {
+        dispose_bootstrap_components(this.el);
     },
 
     // Namespace template variables to "data", also accounting for "templateContext".

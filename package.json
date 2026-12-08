@@ -45,7 +45,7 @@
     "backbone": "^1",
     "backbone-relational": "^0.10",
     "blobjs": "^1",
-    "bootstrap": "^5",
+    "bootstrap": "^5.2",
     "bootstrap-slider": "^11",
     "classie": "^1",
     "clipboard": "^2",

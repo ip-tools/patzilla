@@ -3,6 +3,7 @@
 'use strict';
 
 import {CollectionView} from 'marionette';
+const {dispose_bootstrap_components} = require("patzilla.lib.util");
 const {OpsExchangeDocumentView} = require("patzilla.navigator.app.document/document-view");
 
 export const OpsExchangeDocumentCollectionView = CollectionView.extend({
@@ -31,6 +32,10 @@ export const OpsExchangeDocumentCollectionView = CollectionView.extend({
     // which leads to the view children not being re-rendered when resetting its collection.
     // See also region.show(view, {preventClose: true}) in more recent versions of Marionette.
     close: function() {
+    },
+
+    onBeforeRender: function() {
+        dispose_bootstrap_components(this.el);
     },
 
     onRender: function() {

@@ -138,7 +138,7 @@ export const HotkeysPlugin = MarionetteController.extend({
             if (!next.length) {
                 next = active_button.siblings('button').first();
             }
-            bootstrap.Tab.getOrCreateInstance(next[0]).show();
+            next[0] && bootstrap.Tab.getOrCreateInstance(next[0]).show();
         });
         $(document).on('keydown', null, 'left', function(event) {
             event.preventDefault();
@@ -148,7 +148,7 @@ export const HotkeysPlugin = MarionetteController.extend({
             if (!next.length) {
                 next = active_button.siblings('button').last();
             }
-            bootstrap.Tab.getOrCreateInstance(next[0]).show();
+            next[0] && bootstrap.Tab.getOrCreateInstance(next[0]).show();
         });
 
 

@@ -139,6 +139,12 @@ hr.no-margin {
   pointer-events: none;
 }
 
+/* Keep keyboard focus visible when the native control is clipped. */
+.btn-group > .btn:focus-within {
+  z-index: 1;
+  box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.5);
+}
+
 
 /* Page breaks */
 /*

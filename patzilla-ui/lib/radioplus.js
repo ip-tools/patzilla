@@ -68,16 +68,22 @@ export const RadioPlus = Backbone.Model.extend({
 
         // Toggle radio button groups.
         if ($(element).parent().hasClass('btn-group') && $(element).find('input[type=radio]').length > 0) {
+
+            // Cancel native label activation. It would dispatch a second click
+            // through the nested radio and undo the selection we apply here.
+            event.preventDefault();
+            event.stopPropagation();
+
             $(element).parent().find('label').attr('aria-pressed', false).removeClass('active btn-info').addClass('btn-outline-secondary');
+            $(element).parent().find('input[type=radio]').prop('checked', false);
 
             // The event will not see the new class on the clicked item, but the previous one.
             if (is_already_active) {
                 $(element).removeClass('active btn-info').addClass('btn-outline-secondary');
-                $(element).find('input').prop('checked', false);
-                event.preventDefault();
-                event.stopPropagation();
+                $(element).find('input[type=radio]').prop('checked', false);
             } else {
                 $(element).attr('aria-pressed', true).removeClass('btn-outline-secondary').addClass('active btn-info');
+                $(element).find('input[type=radio]').prop('checked', true);
             }
             this.trigger('toggle');
 

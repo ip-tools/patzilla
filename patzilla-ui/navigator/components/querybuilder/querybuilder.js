@@ -81,12 +81,14 @@ const QueryBuilderView = View.extend({
         // -------------------
         this.display_datasource_buttons();
 
-        // Switch cql field chooser when selecting datasource
+        // Switch cql field chooser when selecting datasource. Listen for the
+        // native change event so keyboard navigation of the radio group works
+        // the same way as clicking the labels.
         // TODO: do it properly on the configuration data model
-        $('#datasource').off('click').on('click', '.btn', function(event) {
+        $('#datasource').off('change').on('change', 'input[name="datasource"]', function(event) {
 
             // Set datasource in model
-            var datasource = $(this).data('value');
+            var datasource = this.value;
             log("Selected data source:", datasource);
 
             var datasource_info = navigatorApp.datasource_info(datasource);
@@ -98,6 +100,7 @@ const QueryBuilderView = View.extend({
 
             // Set datasource in model
             navigatorApp.set_datasource(datasource);
+            navigatorApp.metadata.dirty(true);
 
             // Hide query textarea for some data sources, if not in debug mode
             _this.setup_ui_query_textarea();

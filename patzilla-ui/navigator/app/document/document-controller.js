@@ -546,9 +546,13 @@ const DocumentCarouselController = MarionetteController.extend({
 
         });
 
-        // Navigate to next drawing
+        // Navigate to next drawing. Bootstrap's data API would run before the
+        // next drawing is loaded, so advance the carousel explicitly here.
         $('.drawings-carousel .carousel-control-next').off('click').on('click', function(event) {
+            event.preventDefault();
             drawing_navigate(this, +1);
+            var carousel = $(this).closest('.ops-collection-entry').find('.drawings-carousel')[0];
+            carousel && bootstrap.Carousel.getOrCreateInstance(carousel).next();
         });
 
         // Rotate drawings clockwise in steps of 90 degrees

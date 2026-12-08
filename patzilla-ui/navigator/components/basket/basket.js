@@ -600,6 +600,13 @@ export const BasketView = View.extend({
         this.templateContext.config = navigatorApp.options.config;
     },
 
+    onBeforeRender: function() {
+        $(this.el).find('.btn-popover').each(function() {
+            var instance = bootstrap.Popover.getInstance(this);
+            instance && instance.dispose();
+        });
+    },
+
     // For GUI setup, it was suggested to use `onDomRefresh` instead of the `render` event.
     onDomRefresh: function() {
         this.setup_ui();

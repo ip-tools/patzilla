@@ -3,6 +3,7 @@
 'use strict';
 
 import {View} from 'marionette';
+const {dispose_bootstrap_components} = require("patzilla.lib.util");
 
 export const MetadataView = View.extend({
     tagName: "div",
@@ -13,6 +14,10 @@ export const MetadataView = View.extend({
     },
 
     templateContext: {},
+
+    onBeforeRender: function() {
+        dispose_bootstrap_components(this.el);
+    },
 
     initialize: function() {
         log('MetadataView::initialize');

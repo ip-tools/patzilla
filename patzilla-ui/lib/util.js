@@ -426,5 +426,34 @@ exports.now_iso_human = now_iso_human;
 exports.timestamp = timestamp;
 exports.isodate_compact_to_verbose = isodate_compact_to_verbose;
 
+// Dispose Bootstrap components owned by a DOM subtree before removing or
+// rerendering it. Bootstrap keeps component instances in a global registry,
+// so detached elements would otherwise be retained.
+function dispose_bootstrap_components(root) {
+    var components = window.bootstrap;
+    var $root = $(root);
+    if (!components || !$root.length) {
+        return;
+    }
+
+    var selectors = [
+        [components.Popover, '.btn-popover, [data-bs-toggle="popover"]'],
+        [components.Tooltip, '.inid-tooltip, [data-bs-toggle="tooltip"]'],
+        [components.Carousel, '.carousel'],
+        [components.Tab, '[data-bs-toggle="tab"], [data-bs-toggle="pill"], [data-bs-toggle="list"]'],
+        [components.Dropdown, '[data-bs-toggle="dropdown"]'],
+    ];
+
+    _.each(selectors, function(entry) {
+        var Component = entry[0];
+        var selector = entry[1];
+        $root.find(selector).addBack(selector).each(function() {
+            var instance = Component && Component.getInstance(this);
+            instance && instance.dispose();
+        });
+    });
+}
+
 exports.xhr_decode_error = xhr_decode_error;
 exports.sanitize_non_ascii = sanitize_non_ascii;
+exports.dispose_bootstrap_components = dispose_bootstrap_components;
