@@ -257,7 +257,7 @@ class RuntimeSettings:
             '<a href="https://depatisnet.dpma.de" target="_blank" class="incognito pointer">DPMA/DEPATISnet</a>',
             #'<a href="https://www.uspto.gov/" target="_blank" class="incognito pointer">USPTO/PATIMG</a>',
             '<a href="https://www.ic.gc.ca/eic/site/cipointernet-internetopic.nsf/eng/Home" target="_blank" class="incognito pointer">CIPO</a>',
-            '<a href="https://data.uspto.gov/" target="_blank" class="incognito pointer">USPTO ODP</a>',
+            '<a href="https://data.uspto.gov/" target="_blank" class="incognito pointer">USPTO Open Data Portal</a>',
             '<a href="https://www.ificlaims.com/" target="_blank" class="incognito pointer">IFI CLAIMS</a>',
             '<a href="https://depa.tech/" target="_blank" class="incognito pointer">MTC depa.tech</a>',
             #'<a href="https://patentfamily.com/" target="_blank" class="incognito pointer">SIP</a>',
