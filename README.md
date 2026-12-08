@@ -107,8 +107,8 @@ patzilla ificlaims search "text:(wind or solar) and energy"
 
 - The [numberlist demo] will display the patent documents DE102011075997A1, DE102011076020A1, DE102011076022A1 and DE102011076035A1.
   This is a showcase about how to integrate a link to a list of patent documents into own applications.
-  The [nasa-public-domain demo] is a similar demo, it displays a number of patents of the
-  [Public Domain NASA technologies].
+
+- The [nasa-public-domain demo] displays a number of patents of the [Public Domain NASA technologies].
 
 - The [document view demo] will display the patent document EP0666666A2 without any control elements.
   This is a showcase about how to embed the document view into own applications or
