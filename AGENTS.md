@@ -6,7 +6,7 @@ apply to the whole repository.
 
 ## General
 
-- Respond and write prose in concise language, active voice, and without filler.
+- Respond and write prose in concise language, active voice, and avoid yapping / without filler.
 - Prefer small, focused changes. Leave touched code better than you found it.
 - Keep this file current when project conventions change.
 
@@ -28,7 +28,7 @@ Install JavaScript dependencies with `yarn install`. The project uses Yarn 4
 through Corepack; see `docs/install/sandbox.md` for the full sandbox setup.
 
 Non-interactive shells do not keep the activation. Prefix commands with
-`.venv/bin/`, for example `.venv/bin/pytest ...` or `.venv/bin/poe lint`.
+`uv run`.
 
 Start MongoDB for the development server with `make mongodb` in an interactive
 terminal. Never commit credentials or force-add ignored local configuration
@@ -42,6 +42,7 @@ Use the `poe` tasks instead of ad-hoc invocations:
 poe check          # run lint and tests
 poe lint           # validate pyproject.toml and run ty
 poe test           # run Python tests, including doctests
+poe test-coverage  # run tests with coverage reporting
 poe test-parallel  # run tests with pytest-xdist
 poe test-js        # install Playwright browsers and run UI tests
 poe docs-html      # build documentation with warnings as errors
@@ -52,7 +53,13 @@ poe watch-js       # rebuild frontend bundles on change
 Run a single Python test by node ID:
 
 ```sh
-pytest tests/test_navigator.py::test_navigator_standalone
+poe test 'tests/test_navigator.py::test_navigator_standalone'
+```
+
+Run a single Python test with code coverage:
+
+```sh
+poe test-coverage 'tests/test_navigator.py::test_navigator_standalone'
 ```
 
 Run a single browser test with the local Playwright binary:
@@ -60,6 +67,8 @@ Run a single browser test with the local Playwright binary:
 ```sh
 yarn playwright test tests/ui/navigator.spec.js
 ```
+
+When I say "submit a patch", I mean "Please commit, push, and PR".
 
 ## Architecture
 
@@ -74,15 +83,30 @@ yarn playwright test tests/ui/navigator.spec.js
   configuration, cache, and logging code.
 - `patzilla-ui` contains the Backbone/Marionette frontend sources, bundled with
   webpack. `docs` contains the Sphinx/MyST documentation.
+
+## By Example
+
+Those are examples how new data backends can be added, in different flavours.
+
+- [USPTO Open Data Portal]
+- [SIP search]
+- [MTC depa.tech search]
+- [IFI CLAIMS full-text]
+
+## Programming Python
+
+- Use [attrs] and [cattrs] for transient entities to build a strong data model
+  backbone.
 - Use [mongoengine] models for persistent entities.
-- Use [attrs] for transient entities. Add [cattrs] to the project dependencies
-  before relying on it.
-- Prefer object-oriented code for domain and service logic. Follow FastAPI
+- Prefer object-oriented code (OO) for domain and service logic. Follow FastAPI
   idioms — functions and dependencies — for routes and HTTP plumbing.
-- Extract shared logic when a second caller appears; avoid abstractions for a
-  single caller.
+- Use object composition instead of overloading classes with too much functionality.
+- Extract shared logic when a second caller appears (DRY); avoid abstractions
+  for a single caller.
 - Refactor only code you are already changing. Avoid drive-by rewrites.
 - Do not introduce new uses of Bunch or Munch. Migrate touched code to [attrs].
+- Add sensible and concise docstrings on classes, methods, and functions.
+  In situations that satisfy it, be more verbose but easy to understand.
 
 ## Tests
 
@@ -103,7 +127,7 @@ yarn playwright test tests/ui/navigator.spec.js
 - For features, add a page or section under `docs/` in MyST Markdown and verify
   the build with `poe docs-html`.
 - Add an entry to `CHANGES.md` under `## Development` for user-visible or
-  behavior changes. Tag entries like `[mw]`, `[ui]`, `[qa]`, and `[doc]`.
+  behavior changes. Tag entries like `[mw]`, `[ui]`, `[qa]`, `[feat]`, and `[doc]`.
 - Do not hand-edit generated or minified assets. Regenerate them with
   `yarn build` or `make js` (`make js` also commits the regenerated file).
 
@@ -112,12 +136,19 @@ yarn playwright test tests/ui/navigator.spec.js
 - Run `poe lint` and the relevant tests.
 - Confirm new behavior has test coverage.
 - Update documentation and `CHANGES.md` when needed.
-- Use `Area: Imperative summary` for commit messages, matching the existing
-  history (for example `Project: Update AGENTS.md`), and keep each commit
+- Use `category: Imperative summary` for commit messages, with possible
+  prefixes being one of `project:`, `tests:`, `ci:`, `js:`, `ui:`, `py:`,
+  or `data:`. Example: `project: Update AGENTS.md`, and keep each commit
   focused.
+
 
 [attrs]: https://pypi.org/project/attrs/
 [cattrs]: https://pypi.org/project/cattrs/
 [mongoengine]: https://pypi.org/project/mongoengine/
 [uv]: https://pypi.org/project/uv/
 [yarn]: https://yarnpkg.com/
+
+[IFI CLAIMS full-text]: https://github.com/ip-tools/patzilla/commit/7f6c0eede9ad1b267841e3ae245f1bea587f9d7a
+[MTC depa.tech search]: https://github.com/ip-tools/patzilla/commit/9b28541860484ab27f04e97376814fd00d76b21b
+[SIP search]: https://github.com/ip-tools/patzilla/commit/c6810c60778435576d8e2c35592c1d91a00c3101
+[USPTO Open Data Portal]: https://github.com/ip-tools/patzilla/pull/297
