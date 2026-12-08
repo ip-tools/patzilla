@@ -196,7 +196,15 @@ export const IssueReporterGui = Backbone.Model.extend({
 
         options = options || {};
 
-        // Load dialog html from template and append to DOM
+        // Load dialog html from template and append to DOM. Remove a previous
+        // dialog instance first, so repeated reports do not accumulate markup.
+        var previous_dialog = document.getElementById('issue-reporter-dialog');
+        if (previous_dialog) {
+            var previous_modal = bootstrap.Modal.getInstance(previous_dialog);
+            previous_modal && previous_modal.dispose();
+            $(previous_dialog).remove();
+        }
+
         var html = require('./issuereporter.html');
         $('body').append(html);
         var dialog = $('#issue-reporter-dialog');
@@ -223,7 +231,29 @@ export const IssueReporterGui = Backbone.Model.extend({
         dialog.appendTo("body");
 
         // Setup and reset
-        bootstrap.Modal.getOrCreateInstance(dialog[0]).show();
+        var modal = bootstrap.Modal.getOrCreateInstance(dialog[0]);
+        var modal_shown = false;
+        dialog.off('.issueReporter');
+        dialog.on('shown.bs.modal.issueReporter', function() {
+            modal_shown = true;
+        });
+        dialog.on('hidden.bs.modal.issueReporter', function() {
+            modal_shown = false;
+        });
+
+        // Bootstrap ignores hide() while the opening transition is running.
+        // Defer closing until the dialog has actually been shown.
+        dialog.find('[data-bs-dismiss="modal"]').off('click.issueReporter').on('click.issueReporter', function(event) {
+            if (!modal_shown) {
+                event.preventDefault();
+                event.stopPropagation();
+                dialog.one('shown.bs.modal.issueReporter', function() {
+                    modal.hide();
+                });
+            }
+        });
+
+        modal.show();
 
         dialog.find('#issue-reporter-send-button').show();
         dialog.find('#issue-reporter-status').empty();
