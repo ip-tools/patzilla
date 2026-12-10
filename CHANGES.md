@@ -6,7 +6,9 @@
   `python-epo-ops-client` 5.0.0. Constituent query parameters, including
   comma-separated values, are normalized into lists before they are passed to
   the client. The register service now defaults to the `biblio` constituent
-  instead of the invalid `biblio,legal` combination.
+  instead of the invalid `biblio,legal` combination. Client-side validation
+  failures on the family and register routes are returned as structured
+  HTTP 400 errors.
 - [mw] Refactored authentication into `patzilla.auth` and moved the MongoEngine
   identity documents to `patzilla.model.identity`. Routes, `[auth]` settings,
   the `patzilla_session` cookie, and the MongoDB collections stay unchanged.
