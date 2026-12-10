@@ -4,6 +4,7 @@ from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
+from epo_ops.exceptions import InvalidConstituent
 from simplejson.scanner import JSONDecodeError
 from starlette.exceptions import HTTPException
 
@@ -505,6 +506,19 @@ def test_ops_family_xml_and_register(monkeypatch):
 
     api.ops_register.__wrapped__(client, "publication", "EP1A1", "biblio,events")
     assert client.register.call_args.kwargs["constituents"] == ["biblio", "events"]
+
+
+def test_ops_family_xml_resets_accept_type_on_validation_error(monkeypatch):
+    client = fake_client()
+    client.family = Mock(side_effect=InvalidConstituent("invalid constituent"))
+    handle_response = Mock()
+    monkeypatch.setattr(api, "handle_response", handle_response)
+
+    with pytest.raises(InvalidConstituent):
+        api.ops_family_publication_docdb_xml(client, "publication", "EP1A1", "bogus")
+
+    assert client.accept_type == "application/json"
+    handle_response.assert_not_called()
 
 
 def test_pdf_document_build(monkeypatch):

@@ -794,12 +794,8 @@ def ops_family_publication_docdb_xml(client, reference_type, document_number, co
     ops_id = epo_ops.models.Docdb(document_id.number, document_id.country, document_id.kind)
 
     # Acquire family information from OPS.
-    ops = client
-
-    # FIXME: Better use "accept_type" on a per-request basis supported by ``python-epo-ops-client``.
-    ops.accept_type = 'application/xml'
-    response = ops.family(reference_type, ops_id, constituents=read_list(constituents))
-    ops.accept_type = 'application/json'
+    with ops_client(client, xml=True) as ops:
+        response = ops.family(reference_type, ops_id, constituents=read_list(constituents))
 
     return handle_response(client, response, 'ops-family')
 
