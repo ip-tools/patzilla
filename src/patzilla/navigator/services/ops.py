@@ -134,7 +134,7 @@ def ops_kindcode_handler(patent: str, client: OpsClient):
 
 @router.get("/api/ops/{reference_type}/{patent}/register", name="ops-register", summary="OPS register interface")
 def ops_register_handler(request: Request, reference_type: str, patent: str, client: OpsClient,
-                         constituents: str = 'biblio,legal'):
+                         constituents: str = 'biblio'):
     """Responds with JSON, or XML when preferred by the client."""
     if prefers_xml(request):
         return Response(ops_register(client, reference_type, patent, constituents, xml=True), media_type='text/xml')
