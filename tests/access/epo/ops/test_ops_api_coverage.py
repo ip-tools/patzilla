@@ -80,6 +80,17 @@ def test_ops_published_data_search_real_empty_constituents():
     )
 
 
+def test_ops_published_data_search_real_comma_separated_constituents():
+    client = fake_client()
+    payload = {"ops:world-patent-data": {"ops:biblio-search": {"@total-result-count": "3"}}}
+    client.published_data_search = Mock(return_value=fake_response(payload))
+
+    api.ops_published_data_search_real(client, "abstract,biblio", "pn=EP1", "1-10")
+    client.published_data_search.assert_called_once_with(
+        "pn=EP1", range_begin=1, range_end=10, constituents=["abstract", "biblio"]
+    )
+
+
 def test_ops_published_data_search_real_empty():
     client = fake_client()
     payload = {"ops:world-patent-data": {"ops:biblio-search": {"@total-result-count": "0"}}}
@@ -469,6 +480,15 @@ def test_ops_family_inpadoc_empty_constituents(monkeypatch):
 
     assert api.ops_family_inpadoc.__wrapped__(client, "publication", "EP666666A1", "") == "family"
     assert client.family.call_args.kwargs["constituents"] == []
+
+
+def test_ops_family_inpadoc_comma_separated_constituents(monkeypatch):
+    client = fake_client()
+    client.family = Mock(return_value=fake_response({"family": True}))
+    monkeypatch.setattr(api, "handle_response", lambda client, response, location: "family")
+
+    assert api.ops_family_inpadoc.__wrapped__(client, "publication", "EP666666A1", "biblio,legal") == "family"
+    assert client.family.call_args.kwargs["constituents"] == ["biblio", "legal"]
 
 
 def test_ops_family_xml_and_register(monkeypatch):
