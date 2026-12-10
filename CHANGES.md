@@ -46,7 +46,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `python-epo-ops-client` 5.0.0. Constituent query parameters, including
   comma-separated values, are normalized into lists before they are passed to
   the client. The register service now defaults to the `biblio` constituent
-  instead of the invalid `biblio,legal` combination.
+  instead of the invalid `biblio,legal` combination. Client-side validation
+  failures on the family and register routes are returned as structured
+  HTTP 400 errors.
 - **Core:** Migrated to Python 3.
 - **Core:** Updated backend dependency packages.
 - **Core:** Updated MongoEngine to 0.29.3 and PyMongo to 4.x for compatibility.

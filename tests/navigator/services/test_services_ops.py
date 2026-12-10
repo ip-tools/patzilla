@@ -3,6 +3,7 @@ from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
+from epo_ops.exceptions import InvalidConstituent
 from fastapi import Response
 from starlette.requests import Request
 
@@ -130,6 +131,29 @@ def test_family_handlers(monkeypatch):
     assert response.media_type == "text/xml"
 
 
+@pytest.mark.parametrize("accept", ["application/json", "text/xml"])
+def test_family_handler_invalid_input(monkeypatch, accept):
+    def fail(*args, **kwargs):
+        raise InvalidConstituent("bad constituent")
+
+    monkeypatch.setattr(ops, "ops_family_inpadoc", fail)
+    monkeypatch.setattr(ops, "ops_family_publication_docdb_xml", fail)
+
+    with pytest.raises(ServiceError) as exc_info:
+        ops.ops_family_inpadoc_handler(
+            make_request(accept), "publication", "EP1", "client", constituents="bogus"
+        )
+
+    assert exc_info.value.status_code == 400
+    assert exc_info.value.errors == [
+        {
+            "location": "ops-family",
+            "name": "request",
+            "description": "bad constituent",
+        }
+    ]
+
+
 def test_register_handler(monkeypatch):
     register = Mock(return_value={"register": True})
     monkeypatch.setattr(ops, "ops_register", register)
@@ -144,3 +168,25 @@ def test_register_handler(monkeypatch):
     )
     assert response.body == b"<xml/>"
     assert response.media_type == "text/xml"
+
+
+@pytest.mark.parametrize("accept", ["application/json", "text/xml"])
+def test_register_handler_invalid_input(monkeypatch, accept):
+    def fail(*args, **kwargs):
+        raise InvalidConstituent("bad constituent")
+
+    monkeypatch.setattr(ops, "ops_register", fail)
+
+    with pytest.raises(ServiceError) as exc_info:
+        ops.ops_register_handler(
+            make_request(accept), "publication", "EP1", "client", constituents="bogus"
+        )
+
+    assert exc_info.value.status_code == 400
+    assert exc_info.value.errors == [
+        {
+            "location": "ops-register",
+            "name": "request",
+            "description": "bad constituent",
+        }
+    ]
