@@ -43,9 +43,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `/dirsearch-public` endpoints to the token-based API at
   `https://ppubs.uspto.gov/api`.
 - **Access:** Adapted the EPO/OPS access layer to the request validation of
-  `python-epo-ops-client` 5.0.0. Constituent query parameters are normalized
-  before they are passed to the client, and the register service now defaults
-  to the `biblio` constituent instead of the invalid `biblio,legal` combination.
+  `python-epo-ops-client` 5.0.0. Constituent query parameters, including
+  comma-separated values, are normalized into lists before they are passed to
+  the client. The register service now defaults to the `biblio` constituent
+  instead of the invalid `biblio,legal` combination.
 - **Core:** Migrated to Python 3.
 - **Core:** Updated backend dependency packages.
 - **Core:** Updated MongoEngine to 0.29.3 and PyMongo to 4.x for compatibility.
