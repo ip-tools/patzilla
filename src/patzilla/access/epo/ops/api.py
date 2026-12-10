@@ -22,7 +22,7 @@ from patzilla.boot.cache import client_cache_region
 from patzilla.util.numbers.common import decode_patent_number, split_patent_number
 from patzilla.util.numbers.common import encode_epodoc_number, encode_docdb_number
 from patzilla.util.numbers.normalize import normalize_patent
-from patzilla.util.config import to_list
+from patzilla.util.config import read_list, to_list
 
 log = logging.getLogger(__name__)
 
@@ -295,7 +295,7 @@ def ops_published_data_search_real(client, constituents, query, range):
     # Send request to OPS.
     range_begin, range_end = list(map(int, range.split('-')))
     response = ops.published_data_search(
-        query, range_begin=range_begin, range_end=range_end, constituents=to_list(constituents))
+        query, range_begin=range_begin, range_end=range_end, constituents=read_list(constituents))
 
     # Decode OPS response from JSON
     payload = handle_response(client, response, 'ops-search')
@@ -325,7 +325,7 @@ def ops_published_data_crawl(client, constituents, query, chunksize):
 
     real_constituents = constituents
     if constituents == 'pub-number':
-        constituents = ''
+        constituents = None
 
     # fetch first chunk (1-chunksize) from upstream
     first_chunk = ops_published_data_search(client, constituents, query, '1-{0}'.format(chunksize))
@@ -769,11 +769,11 @@ def ops_family_inpadoc(client, reference_type, document_number, constituents, xm
     # Acquire family information from OPS.
     with ops_client(client, xml=xml) as ops:
         ops_id = epo_ops.models.Epodoc(document_id.country + document_id.number, document_id.kind)
-        response = ops.family(reference_type, ops_id, constituents=to_list(constituents))
+        response = ops.family(reference_type, ops_id, constituents=read_list(constituents))
 
         if response.status_code == 404:
             ops_id = epo_ops.models.Docdb(document_id.number, document_id.country, document_id.kind)
-            response = ops.family(reference_type, ops_id, constituents=to_list(constituents))
+            response = ops.family(reference_type, ops_id, constituents=read_list(constituents))
 
         return handle_response(client, response, 'ops-family')
 
@@ -798,7 +798,7 @@ def ops_family_publication_docdb_xml(client, reference_type, document_number, co
 
     # FIXME: Better use "accept_type" on a per-request basis supported by ``python-epo-ops-client``.
     ops.accept_type = 'application/xml'
-    response = ops.family(reference_type, ops_id, constituents=to_list(constituents))
+    response = ops.family(reference_type, ops_id, constituents=read_list(constituents))
     ops.accept_type = 'application/json'
 
     return handle_response(client, response, 'ops-family')
@@ -813,11 +813,11 @@ def ops_register(client, reference_type, document_number, constituents=None, xml
 
     Examples:
     - http://ops.epo.org/3.1/rest-services/register/publication/epodoc/EP2485810/biblio
-    - http://ops.epo.org/3.1/rest-services/register/publication/epodoc/EP2485810/biblio,legal.json
+    - http://ops.epo.org/3.1/rest-services/register/publication/epodoc/EP2485810/biblio,events.json
     """
 
     if constituents is None:
-        constituents = 'biblio,legal'
+        constituents = 'biblio'
 
     # Compute document identifier.
     document_id = split_patent_number(document_number)
@@ -826,7 +826,7 @@ def ops_register(client, reference_type, document_number, constituents=None, xml
 
     # Acquire register information from OPS.
     with ops_client(client, xml=xml) as ops:
-        response = ops.register(reference_type, ops_id, constituents=to_list(constituents))
+        response = ops.register(reference_type, ops_id, constituents=read_list(constituents))
         return handle_response(client, response, 'ops-register')
 
 
