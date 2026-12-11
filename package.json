@@ -128,7 +128,7 @@
     "json5": "^2",
     "loader-utils": "^2",
     "linkify-it": "^6",
-    "markdown-it": "^14",
+    "markdown-it": "^14 || ^15.0.0",
     "micromatch": "^4",
     "minimist": "^1.2.6",
     "picomatch": "^4",
