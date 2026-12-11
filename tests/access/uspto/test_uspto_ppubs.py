@@ -14,16 +14,23 @@ from patzilla.access.uspto.ppubs import (
 
 class FakeResponse:
     """Minimal stand-in for a requests response."""
-    def __init__(self, status_code=200, content=b"", headers=None):
+    def __init__(self, status_code=200, content=b"", headers=None, json_data=None):
         """Initialize the test double."""
         self.status_code = status_code
         self.content = content
         self.headers = headers or {}
+        self.json_data = json_data
 
     def raise_for_status(self):
         """Raise HTTPError for error responses."""
         if self.status_code >= 400:
             raise requests.HTTPError("status={}".format(self.status_code))
+
+    def json(self):
+        """Return the canned JSON body."""
+        if self.json_data is None:
+            raise ValueError("no JSON body")
+        return self.json_data
 
 
 class FakeHttp:
@@ -35,6 +42,12 @@ class FakeHttp:
         self.get_responses = list(get_responses or [])
         self.post_calls = []
         self.get_calls = []
+        self.request_calls = []
+
+    def request(self, method, url, **kwargs):
+        """Record and dispatch a canned request response."""
+        self.request_calls.append((method, url, kwargs))
+        return getattr(self, method)(url, **kwargs)
 
     def post(self, url, **kwargs):
         """Record and return a canned POST response."""
@@ -47,9 +60,12 @@ class FakeHttp:
         return self.get_responses.pop(0)
 
 
-def token_response(token="token-1"):
-    """Build a session response carrying an access token."""
-    return FakeResponse(headers={"x-access-token": token})
+def token_response(token="token-1", case_id=1234):
+    """Build a session response carrying an access token and a case identifier."""
+    return FakeResponse(
+        headers={"x-access-token": token},
+        json_data={"userCase": {"caseId": case_id}},
+    )
 
 
 def pdf_response(content=b"%PDF-1.2"):
@@ -142,6 +158,78 @@ def test_session_token_refresh():
 
     assert session.get_token() == "token-1"
     assert session.get_token(refresh=True) == "token-2"
+    assert len(http.post_calls) == 2
+
+
+def test_session_returns_case_id():
+    """Test the session yields the case identifier handed out by PPUBS."""
+    http = FakeHttp(post_responses=[token_response()])
+    session = make_session(http)
+
+    assert session.get_session() == ("token-1", 1234)
+    assert session.get_token() == "token-1"
+    assert len(http.post_calls) == 1
+
+
+def test_session_case_id_is_optional():
+    """Test sessions without a case identifier still provide a token."""
+    http = FakeHttp(post_responses=[FakeResponse(headers={"x-access-token": "token-1"})])
+    session = make_session(http)
+
+    assert session.get_session() == ("token-1", None)
+
+
+def test_request_authenticates_and_authorizes():
+    """Test authenticated requests carry both the token header and parameter."""
+    http = FakeHttp(post_responses=[token_response()], get_responses=[pdf_response()])
+    session = make_session(http)
+
+    response = session.get("searches/searchWithBeFamily")
+
+    assert response.status_code == 200
+    method, url, kwargs = http.request_calls[0]
+    assert method == "get"
+    assert url == "https://ppubs.uspto.gov/api/searches/searchWithBeFamily?requestToken=token-1"
+    assert kwargs["headers"]["x-access-token"] == "token-1"
+    assert kwargs["timeout"] == ppubs.DEFAULT_TIMEOUT
+
+
+def test_request_keeps_absolute_urls():
+    """Test absolute image URLs only gain the request token."""
+    http = FakeHttp(post_responses=[token_response()], get_responses=[pdf_response()])
+    session = make_session(http)
+    url = "https://ppubs.uspto.gov/api/image/convert?url=uspat/US/02/548/918/00000001.tif"
+
+    session.get(url)
+
+    assert http.request_calls[0][1] == url + "&requestToken=token-1"
+
+
+def test_request_refreshes_expired_session():
+    """Test an unauthorized response renews the session and retries."""
+    http = FakeHttp(
+        post_responses=[token_response("token-1"), token_response("token-2")],
+        get_responses=[FakeResponse(status_code=401), pdf_response()],
+    )
+    session = make_session(http)
+
+    response = session.get("searches/searchWithBeFamily")
+
+    assert response.status_code == 200
+    assert "requestToken=token-1" in http.request_calls[0][1]
+    assert "requestToken=token-2" in http.request_calls[1][1]
+    assert len(http.post_calls) == 2
+
+
+def test_request_gives_up_after_unauthorized():
+    """Test repeated authorization failures are returned to the caller."""
+    http = FakeHttp(
+        post_responses=[token_response("token-1"), token_response("token-2")],
+        get_responses=[FakeResponse(status_code=401), FakeResponse(status_code=401)],
+    )
+    session = make_session(http)
+
+    assert session.get("searches/searchWithBeFamily").status_code == 401
     assert len(http.post_calls) == 2
 
 

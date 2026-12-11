@@ -9,6 +9,7 @@ from starlette.exceptions import HTTPException
 
 from patzilla.access.generic.exceptions import SearchException
 from patzilla.access.uspto import image, pdf
+from patzilla.access.uspto.ppubs import PpubsSessionError
 from patzilla.access.uspto.pdf import (
     UsptoDocumentAccess,
     UsptoPdfReferenceType,
@@ -65,10 +66,45 @@ def test_document_viewer_url(monkeypatch):
 
 def test_url_to_pdf(monkeypatch):
     """Test url to pdf."""
-    monkeypatch.setattr(pdf, "to_pdf", lambda url: io.BytesIO(b"%PDF"))
+    session = Mock()
+    session.get.return_value = SimpleNamespace(status_code=200, content=b"image-data")
+    convert = Mock(return_value=io.BytesIO(b"%PDF"))
+    monkeypatch.setattr(pdf, "ppubs_session", session)
+    monkeypatch.setattr(pdf, "to_pdf", convert)
+
     # Use a unique URL so the application object cache does not interfere.
     url = "https://images.example/{}".format(uuid.uuid4().hex)
     assert url_to_pdf(url) == b"%PDF"
+    session.get.assert_called_once_with(url)
+    image_stream = convert.call_args.args[0]
+    assert image_stream.read() == b"image-data"
+
+
+def test_url_to_pdf_not_found(monkeypatch):
+    """Test missing page images are reported as 404."""
+    session = Mock()
+    session.get.return_value = SimpleNamespace(status_code=404, text="not found")
+    monkeypatch.setattr(pdf, "ppubs_session", session)
+
+    url = "https://images.example/{}".format(uuid.uuid4().hex)
+    with pytest.raises(HTTPException) as exc_info:
+        url_to_pdf(url)
+    assert exc_info.value.status_code == 404
+    assert "not found" in exc_info.value.detail
+
+
+def test_url_to_pdf_rate_limited(monkeypatch):
+    """Test rate limiting is reported as 503 and not cached."""
+    session = Mock()
+    session.get.return_value = SimpleNamespace(status_code=429, text="Too many requests")
+    monkeypatch.setattr(pdf, "ppubs_session", session)
+
+    url = "https://images.example/{}".format(uuid.uuid4().hex)
+    with pytest.raises(HTTPException) as exc_info:
+        url_to_pdf(url)
+    assert exc_info.value.status_code == 503
+    assert exc_info.value.headers == {"Cache-Control": "no-store"}
+    assert "Rate limit" in exc_info.value.detail
 
 
 def test_fetch_url(monkeypatch):
@@ -99,25 +135,34 @@ def test_fetch_url(monkeypatch):
     http.get.return_value = SimpleNamespace(status_code=500, text="upstream error")
     with pytest.raises(HTTPException) as exc_info:
         fetch_url("https://example.org/failing")
-    assert exc_info.value.status_code == 404
+    assert exc_info.value.status_code == 503
+    assert exc_info.value.headers == {"Cache-Control": "no-store"}
     assert "upstream error" in exc_info.value.detail
 
 
 def test_uspto_document_access_inquire_images(monkeypatch):
     """Test uspto document access inquire images."""
-    http = Mock()
-    monkeypatch.setattr(pdf, "http", http)
-
+    monkeypatch.setattr(pdf.ppubs_session, "get_session", lambda refresh=False: ("token", 1234))
+    post = Mock()
     response = Mock()
     response.status_code = 200
     response.json.return_value = {"patents": [patent_data()]}
-    http.post.return_value = response
+    post.return_value = response
+    monkeypatch.setattr(pdf.ppubs_session, "post", post)
 
     access = UsptoDocumentAccess("US2548918")
     assert access.inquire_images() == {"patents": [patent_data()]}
-    assert http.post.call_args.args[0] == "https://ppubs.uspto.gov/dirsearch-public/searches/searchWithBeFamily"
-    assert http.post.call_args.kwargs["timeout"] == pdf.DEFAULT_TIMEOUT
-    assert '("2548918").pn.' in http.post.call_args.kwargs["json"]["query"]["q"]
+    assert post.call_args.args[0] == "searches/searchWithBeFamily"
+    assert post.call_args.kwargs["json"]["query"]["caseId"] == 1234
+    assert '("2548918").pn.' in post.call_args.kwargs["json"]["query"]["q"]
+
+
+def test_uspto_document_access_inquire_images_requires_case_id(monkeypatch):
+    """Test a session without case identifier is rejected."""
+    monkeypatch.setattr(pdf.ppubs_session, "get_session", lambda refresh=False: ("token", None))
+
+    with pytest.raises(PpubsSessionError, match="case identifier"):
+        UsptoDocumentAccess("US2548918").inquire_images()
 
 
 def test_uspto_document_access_inquire_images_invalid_document(monkeypatch):
@@ -129,12 +174,13 @@ def test_uspto_document_access_inquire_images_invalid_document(monkeypatch):
 
 def test_uspto_document_access_inquire_images_logs_upstream_error(monkeypatch, caplog):
     """Test an upstream error payload is logged and returned."""
-    http = Mock()
-    monkeypatch.setattr(pdf, "http", http)
+    monkeypatch.setattr(pdf.ppubs_session, "get_session", lambda refresh=False: ("token", 1234))
+    post = Mock()
     response = Mock()
     response.status_code = 200
     response.json.return_value = {"error": "search failed", "patents": []}
-    http.post.return_value = response
+    post.return_value = response
+    monkeypatch.setattr(pdf.ppubs_session, "post", post)
 
     data = UsptoDocumentAccess("US2548918").inquire_images()
 
@@ -144,11 +190,12 @@ def test_uspto_document_access_inquire_images_logs_upstream_error(monkeypatch, c
 
 def test_uspto_document_access_inquire_images_202(monkeypatch):
     """Test uspto document access inquire images 202."""
-    http = Mock()
-    monkeypatch.setattr(pdf, "http", http)
+    monkeypatch.setattr(pdf.ppubs_session, "get_session", lambda refresh=False: ("token", 1234))
+    post = Mock()
     response = Mock()
     response.status_code = 202
-    http.post.return_value = response
+    post.return_value = response
+    monkeypatch.setattr(pdf.ppubs_session, "post", post)
 
     with pytest.raises(SearchException, match="Empty response"):
         UsptoDocumentAccess("US2548918").inquire_images()
@@ -161,7 +208,7 @@ def test_uspto_document_access_get_page_url(monkeypatch):
 
     monkeypatch.setattr(access, "inquire_images", lambda: {"patents": [patent_data()]})
     assert access.get_page_url(page=2) == (
-        "https://ppubs.uspto.gov/dirsearch-public/image-conversion/convert"
+        "https://ppubs.uspto.gov/api/image/convert"
         "?url=uspat/US/02/548/918/00000002.tif"
     )
 
@@ -176,8 +223,8 @@ def test_uspto_document_access_get_allpages_urls(monkeypatch):
     access = UsptoDocumentAccess("US2548918")
     monkeypatch.setattr(access, "inquire_images", lambda: {"patents": [patent_data(pageCount=2)]})
     assert access.get_allpages_urls() == [
-        "https://ppubs.uspto.gov/dirsearch-public/image-conversion/convert?url=uspat/US/02/548/918/00000001.tif",
-        "https://ppubs.uspto.gov/dirsearch-public/image-conversion/convert?url=uspat/US/02/548/918/00000002.tif",
+        "https://ppubs.uspto.gov/api/image/convert?url=uspat/US/02/548/918/00000001.tif",
+        "https://ppubs.uspto.gov/api/image/convert?url=uspat/US/02/548/918/00000002.tif",
     ]
 
     monkeypatch.setattr(access, "inquire_images", lambda: {"patents": []})
@@ -212,11 +259,11 @@ def test_uspto_document_access_pdf_index(monkeypatch):
 def test_get_image_url_and_helpers():
     """Test get image url and helpers."""
     assert pdf._get_image_url(patent_data(), page=3) == (
-        "https://ppubs.uspto.gov/dirsearch-public/image-conversion/convert"
+        "https://ppubs.uspto.gov/api/image/convert"
         "?url=uspat/US/02/548/918/00000003.tif"
     )
     assert get_page_url_by_patent_number("2548918", page=2) == (
-        "https://ppubs.uspto.gov/dirsearch-public/image-conversion/convert"
+        "https://ppubs.uspto.gov/api/image/convert"
         "?url=uspat/US/02/548/918/00000002.tif"
     )
 
@@ -319,5 +366,9 @@ def test_fetch_png(monkeypatch):
         fetch_png("US2548918")
 
     monkeypatch.setattr(pdf, "png_url", lambda document, section: "https://images.example/2.tif")
-    monkeypatch.setattr(pdf, "fetch_url", lambda url: SimpleNamespace(content=b"PNG"))
+    monkeypatch.setattr(
+        pdf.ppubs_session,
+        "get",
+        lambda url: SimpleNamespace(status_code=200, content=b"PNG"),
+    )
     assert fetch_png("US2548918", section=UsptoPdfSection.DRAWINGS) == b"PNG"

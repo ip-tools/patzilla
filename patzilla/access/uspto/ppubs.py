@@ -24,8 +24,9 @@ from patzilla.util.numbers.common import split_patent_number
 logger = logging.getLogger(__name__)
 
 PPUBS_BASE_URL = "https://ppubs.uspto.gov"
-PPUBS_SESSION_URL = PPUBS_BASE_URL + "/api/users/me/session"
-PPUBS_PDF_URL = PPUBS_BASE_URL + "/api/pdf/downloadPdf/{document_id}?source={source}&requestToken={token}"
+PPUBS_API_URL = PPUBS_BASE_URL + "/api"
+PPUBS_SESSION_URL = PPUBS_API_URL + "/users/me/session"
+PPUBS_PDF_URL = PPUBS_API_URL + "/pdf/downloadPdf/{document_id}?source={source}&requestToken={token}"
 
 PPUBS_SOURCE_GRANT = "USPAT"
 PPUBS_SOURCE_APPLICATION = "US-PGPUB"
@@ -60,6 +61,12 @@ def build_pdf_url(document_id: str, source: str, token: str) -> str:
         source=source,
         token=quote(token, safe=""),
     )
+
+
+def add_url_parameter(url: str, name: str, value: str) -> str:
+    """Append a query parameter to an URL."""
+    separator = "&" if "?" in url else "?"
+    return "{}{}{}={}".format(url, separator, name, value)
 
 
 def document_candidates(document_number: str) -> t.List[t.Tuple[str, str]]:
@@ -128,6 +135,7 @@ class PpubsSession:
         self._lock = threading.RLock()
         self._token = None
         self._token_time = 0.0
+        self._case_id = None
         self._last_request = None
 
         if hasattr(self.http, "headers"):
@@ -138,12 +146,17 @@ class PpubsSession:
                 "Origin": PPUBS_BASE_URL,
             })
 
-    def get_token(self, refresh: bool = False) -> str:
-        """Return a cached PPUBS session token, creating a new one when needed."""
+    def get_session(self, refresh: bool = False) -> t.Tuple[str, t.Optional[int]]:
+        """
+        Return the cached PPUBS access token and case identifier.
+
+        The case identifier is required by the search API, and is handed out
+        together with the token when creating an anonymous session.
+        """
         with self._lock:
             now = self.clock()
             if not refresh and self._token and (now - self._token_time) < self.token_ttl:
-                return self._token
+                return self._token, self._case_id
 
             response = self.http.post(PPUBS_SESSION_URL, data="-1", timeout=DEFAULT_TIMEOUT)
             response.raise_for_status()
@@ -153,7 +166,73 @@ class PpubsSession:
 
             self._token = token
             self._token_time = now
-            return token
+            self._case_id = self._parse_case_id(response)
+            return self._token, self._case_id
+
+    def get_token(self, refresh: bool = False) -> str:
+        """Return a cached PPUBS session token, creating a new one when needed."""
+        return self.get_session(refresh=refresh)[0]
+
+    @staticmethod
+    def _parse_case_id(response: requests.Response) -> t.Optional[int]:
+        """Read the case identifier from a PPUBS session response."""
+        get_json = getattr(response, "json", None)
+        if not callable(get_json):
+            return None
+        try:
+            payload = get_json()
+        except ValueError:
+            return None
+        user_case = payload.get("userCase") if isinstance(payload, dict) else None
+        if not isinstance(user_case, dict):
+            return None
+        return user_case.get("caseId")
+
+    def request(self, method: str, path: str, authorize: bool = False, **kwargs) -> requests.Response:
+        """
+        Issue an authenticated request, renewing the session when it expired.
+
+        :param authorize: Also add the access token as ``requestToken`` query parameter.
+        """
+        kwargs.setdefault("timeout", DEFAULT_TIMEOUT)
+        headers = dict(kwargs.pop("headers", {}))
+
+        response = None
+        for _ in range(2):
+            token, _ = self.get_session()
+            if path.startswith(("http://", "https://")):
+                url = path
+            else:
+                url = "{}/{}".format(PPUBS_API_URL, path.lstrip("/"))
+            if authorize:
+                url = add_url_parameter(url, "requestToken", token)
+            headers["x-access-token"] = token
+
+            response = self.http.request(method, url, headers=headers, **kwargs)
+            if response.status_code != 401:
+                return response
+
+            logger.info("USPTO PPUBS: session expired, renewing")
+            with self._lock:
+                self._token = None
+
+        return response
+
+    def get(self, path: str, **kwargs) -> requests.Response:
+        """
+        Issue an authenticated GET request.
+
+        The access token is also added as ``requestToken`` query parameter, just
+        like the PPUBS web application does it. Image requests authenticated
+        through the ``x-access-token`` header only are throttled to one request
+        per ten seconds, which renders acquiring multi-page documents
+        impracticable.
+        """
+        return self.request("get", path, authorize=True, **kwargs)
+
+    def post(self, path: str, **kwargs) -> requests.Response:
+        """Issue an authenticated POST request."""
+        return self.request("post", path, **kwargs)
 
     def get_pdf_url(self, document_number: str, token: t.Optional[str] = None) -> t.Optional[str]:
         """Build the direct PDF URL for the first candidate of a document number."""

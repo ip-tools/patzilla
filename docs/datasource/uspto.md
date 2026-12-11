@@ -61,6 +61,20 @@ input number has no kind code, common kind codes are tried in order.
 If PPUBS does not provide a direct PDF, PatZilla falls back to assembling the
 document from page images.
 
+## Technical notes
+
+- The PPUBS API lives at `https://ppubs.uspto.gov/api`. USPTO retired the
+  former `/dirsearch-public` endpoints.
+- A session is created using `POST /api/users/me/session`. The response yields
+  an `x-access-token` header and a case identifier, which is used for searches
+  and page images. Expired sessions are renewed transparently.
+- Page images accept the access token as `requestToken` query parameter.
+  Authenticating image requests through the `x-access-token` header only is
+  throttled to one request per ten seconds, which renders assembling
+  multi-page documents impracticable.
+- Missing documents are reported as `404`, while rate limiting and other
+  upstream failures are reported as `503` without caching.
+
 ## Limitations
 
 - The ODP Patent Data API covers US applications only.

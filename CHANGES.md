@@ -51,6 +51,9 @@
   variable. The adapter is enabled conditionally when an API key is available.
 - [mw] Acquire full patent PDFs directly from USPTO PPUBS using its session
   token and `downloadPdf` endpoint, with page-image assembly as fallback.
+- [mw] Migrated USPTO PDF and drawing acquisition from the retired PPUBS
+  `/dirsearch-public` endpoints to the token-based API at
+  `https://ppubs.uspto.gov/api`.
 - [ui] Started displaying invalid patent numbers removed by normalization
 
 ## 2026-10-20 0.170.0

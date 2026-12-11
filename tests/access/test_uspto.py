@@ -107,7 +107,7 @@ class TestDocumentViewerUrlValid:
         """Test application."""
         assert document_viewer_url("US2022110447A1") == {
             'origin': 'USPTO',
-            'location': 'https://ppubs.uspto.gov/dirsearch-public/image-conversion/convert?url=us-pgpub/US/2022/0110/447/00000001.tif',
+            'location': 'https://ppubs.uspto.gov/api/image/convert?url=us-pgpub/US/2022/0110/447/00000001.tif',
         }
 
     @pytest.mark.slow
@@ -115,7 +115,7 @@ class TestDocumentViewerUrlValid:
         """Test publication."""
         assert document_viewer_url("US2548918") == {
             'origin': 'USPTO',
-            'location': 'https://ppubs.uspto.gov/dirsearch-public/image-conversion/convert?url=uspat/US/02/548/918/00000001.tif',
+            'location': 'https://ppubs.uspto.gov/api/image/convert?url=uspat/US/02/548/918/00000001.tif',
         }
 
 
@@ -155,14 +155,14 @@ def test_pdf_index_application_valid(caplog):
     """Test pdf index application valid."""
     section_url_map = UsptoDocumentAccess("US20140071638A1").pdf_index()
     assert section_url_map[UsptoPdfSection.DRAWINGS] == \
-           "https://ppubs.uspto.gov/dirsearch-public/image-conversion/convert?url=us-pgpub/US/2014/0071/638/00000002.tif"
+           "https://ppubs.uspto.gov/api/image/convert?url=us-pgpub/US/2014/0071/638/00000002.tif"
 
 
 def test_pdf_index_publication_valid(caplog):
     """Test pdf index publication valid."""
     section_url_map = UsptoDocumentAccess("US2548918").pdf_index()
     assert section_url_map[UsptoPdfSection.DRAWINGS] == \
-           "https://ppubs.uspto.gov/dirsearch-public/image-conversion/convert?url=uspat/US/02/548/918/00000001.tif"
+           "https://ppubs.uspto.gov/api/image/convert?url=uspat/US/02/548/918/00000001.tif"
 
 
 def test_pdf_index_application_unknown(caplog):
