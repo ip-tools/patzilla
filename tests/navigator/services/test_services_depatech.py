@@ -48,7 +48,7 @@ def test_search_handler_success(monkeypatch):
 @pytest.mark.parametrize(
     "exception,expected_name,expected_status",
     [
-        (LoginException("login failed"), "login", 400),
+        (LoginException("login failed"), "login", 403),
         (SyntaxError("bad query"), "expression", 400),
         (SearchException("search failed"), "search", 400),
         (OperationFailure("database failed"), "internals", 400),
