@@ -180,7 +180,7 @@ optional-dependencies.release = [
 ]
 optional-dependencies.test = [
   "httpx<1",
-  "pypdf>=4,<7",
+  "pypdf>=4,<8",
   "pytest>=4,<10",
   "pytest-cov>=2,<8",
   "pytest-forked>=1,<2",
