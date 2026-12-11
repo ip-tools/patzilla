@@ -2832,12 +2832,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"autonumeric@npm:^2":
-  version: 2.0.13
-  resolution: "autonumeric@npm:2.0.13"
-  dependencies:
-    jquery: "npm:>=1.7"
-  checksum: 10c0/2c421d23059dd2fa799f0500852a9440c2aa213bde7d0facac18a5e225df063281f41329fe8a8e603c1873dcf8ef6d0dbb8f7711fc2f23a209f95b3bac7eaa0e
+"autonumeric@npm:^2 || ^4.0.0":
+  version: 4.10.10
+  resolution: "autonumeric@npm:4.10.10"
+  checksum: 10c0/8cc5d00850846fb71eba002441fad0f6bd4abd886f360bfb9352cd3d3e0ea38e283755cae5f654d487dbe9233909d187e2e1fd5e21446d13d6afe52d16cd6827
   languageName: node
   linkType: hard
 
@@ -4537,13 +4535,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"jquery@npm:>=1.7":
-  version: 4.0.0
-  resolution: "jquery@npm:4.0.0"
-  checksum: 10c0/06d8d0f51121af5a691f8b59c74823157bb5b60eea915b30eaa920d6c0ffd91e60ba81e9b97bd8203f331f9dd8d0ec9a4b010935ea314bdd2f15453c29bc780b
-  languageName: node
-  linkType: hard
-
 "jquery@npm:^3.8":
   version: 3.8.0
   resolution: "jquery@npm:3.8.0"
@@ -5448,7 +5439,7 @@ __metadata:
     "@types/jquery": "npm:^3.5"
     "@types/node": "npm:^24"
     "@types/react": "npm:^17 || ^19.0.0"
-    autonumeric: "npm:^2"
+    autonumeric: "npm:^2 || ^4.0.0"
     babel-loader: "npm:^10"
     backbone: "npm:^1"
     backbone-relational: "npm:^0.10"
