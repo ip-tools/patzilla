@@ -7,7 +7,7 @@ import moment from "moment";
 require('jquery.redirect');
 require('bootstrap-slider/dist/css/bootstrap-slider');
 const Slider = require('bootstrap-slider');
-import {RadioPlus} from "patzilla.lib.radioplus";
+import {SelectionState} from "patzilla.lib.selection";
 
 export const ExportPlugin = Backbone.Model.extend({
 
@@ -44,8 +44,8 @@ export const ExportPlugin = Backbone.Model.extend({
                 tooltip: 'hide',
             });
 
-            // Initialize Radio buttons.
-            _this.radios = new RadioPlus({
+            // Track the native Bootstrap button-group selection.
+            _this.selection = new SelectionState({
                 container: _this.dialog,
                 elements: _this.dialog.find('.export-format,.export-content'),
             });
@@ -65,28 +65,17 @@ export const ExportPlugin = Backbone.Model.extend({
             bootstrap.Tooltip.getOrCreateInstance(this);
         });
 
-        // Gather form elements
-        var form_elements = this.radios.get('elements');
-
-        // Update tooltip text in dialog footer when hovering over buttons
-        /*
-        form_elements.off('mouseover').on('mouseover', function(e) {
-            _this.propagate_action_text($(this));
-        });
-        */
-
-        // Handler for button selection
-        form_elements.off('click').on('click', function(event) {
-
-            // Control button behaviour, update selection texts, display subcomponents.
-            _this.radios.click_handler($(this), event);
+        // Update selection texts and subcomponents when the native
+        // Bootstrap button-group selection changes.
+        dialog.off('change.export').on('change.export', 'input.btn-check', function(event) {
 
             // Display tooltip text in footer
             _this.propagate_action_text($(this));
             _this.update_status("");
 
-            // Set up detail widgets
-            //_this.setup_screens();
+            // Update summary labels and drill-down sections
+            _this.selection.update_selection();
+            _this.selection.handle_drilldown();
 
             // An element on the "Link" screen needs an update when actually displayed.
             _this.update_expiration_time();
@@ -117,18 +106,16 @@ export const ExportPlugin = Backbone.Model.extend({
         // Behaviour for "All" buttons
         dialog.find('[data-select-all]').off('click').on('click', function(event) {
 
-            // Manually toggle state.
-            event.stopPropagation();
             event.preventDefault();
-            $(this).toggleClass('active');
 
-            // Toggle linked elements
-            var active = $(this).hasClass('active');
-            var target_selector = $(this).data('select-target');
-            _this.radios.toggle_element($(this).parent().find(target_selector), active, {with_active: true});
+            // Toggle all checkboxes in the surrounding button group.
+            var targets = $(this).closest('.btn-group').find('input.export-content');
+            var select = targets.filter(':not(:checked)').length > 0;
+            targets.prop('checked', select);
 
-            // Update selection text
-            _this.radios.update_selection();
+            // Update selection text and drill-down sections
+            _this.selection.update_selection();
+            _this.selection.handle_drilldown();
         });
 
         // ------------------------------------------
@@ -333,7 +320,7 @@ export const ExportPlugin = Backbone.Model.extend({
 
     submit: function(options) {
 
-        var state = this.radios.get_state();
+        var state = this.selection.get_state();
 
         var _this = this;
         var element = options.element;

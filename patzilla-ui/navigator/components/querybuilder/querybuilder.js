@@ -6,7 +6,7 @@ import moment from "moment";
 import {View} from 'marionette';
 import {SheetDialog} from "patzilla.lib.mdc.dialog";
 
-const {RadioPlus} = require("patzilla.lib.radioplus");
+const {SelectionState} = require("patzilla.lib.selection");
 const {FIELDS_KNOWLEDGE} = require("./expression-fields.js");
 
 require('select2/dist/js/select2.js');
@@ -23,7 +23,7 @@ const QueryBuilderView = View.extend({
         //this.listenTo(this, "render", this.setup_ui);
         this.config = this.templateContext.config = navigatorApp.options.config;
         //this.setup_ui();
-        this.radios = new RadioPlus();
+        this.selection = new SelectionState();
     },
 
     templateContext: {},
@@ -65,7 +65,7 @@ const QueryBuilderView = View.extend({
         });
 
         // Capture toggling any modifier button
-        this.radios.off('toggle').on('toggle', function() {
+        $('#querybuilder-area').off('change.modifiers').on('change.modifiers', 'input.btn-check', function() {
             navigatorApp.metadata.dirty(true);
         });
 
@@ -239,17 +239,29 @@ const QueryBuilderView = View.extend({
         //   mode: full-cycle, display all document kinds
         //   mode: remove patent family members
 
-        // workaround for making "hasClass('active')" work stable
-        // https://github.com/twbs/bootstrap/issues/2380#issuecomment-13981357
-        var common_buttons = $('.btn-syntax, .btn-full-cycle, .btn-family-swap-ger, .btn-mode-order, .btn-family-remove, .btn-family-replace, .btn-family-full');
-        common_buttons.off('click');
-        common_buttons.on('click', function(event) {
+        // Allow clearing the family modifier group by clicking its active
+        // option again. Bootstrap radio groups cannot be emptied natively.
+        var family_buttons = $('#family-remove-buttons');
+        family_buttons.off('click.release keydown.release');
+        family_buttons.on('click.release', 'label', function(event) {
+            var input = this.control;
+            if (!input || !input.checked) return;
+            event.preventDefault();
+            input.checked = false;
+            $(input).trigger('change');
+        });
+        family_buttons.on('keydown.release', 'input[type="radio"]', function(event) {
+            if (!this.checked) return;
+            if (event.key !== ' ' && event.key !== 'Enter') return;
+            event.preventDefault();
+            this.checked = false;
+            $(this).trigger('change');
+        });
 
-            // Control button behaviour, update selection texts, display subcomponents.
-            _this.radios.click_handler($(this), event);
-
-            // When clicking a mode button which augments search behavior, recompute upstream query expression
-            // for search backends where query_data modifiers already influence the expression building.
+        // When changing a mode button which augments search behavior, recompute
+        // the upstream query expression for search backends where query_data
+        // modifiers already influence the expression building.
+        $('#querybuilder-area').off('change.recompute').on('change.recompute', 'input[data-recompute="true"]', function() {
             var datasource_info = _this.get_datasource_info();
             if (datasource_info.recompute_query_on_modechange) {
                 _this.compute_comfort_query();
@@ -307,7 +319,7 @@ const QueryBuilderView = View.extend({
 
         // Hide all buttons as we will incrementally enable them.
         $('#datasource label').hide();
-        $('#datasource .btn-check').prop('disabled', true);
+        $('#datasource .btn-check').hide().prop('disabled', true);
 
         // Compute data sources the user is allowed to see.
         if (_.isEmpty(whitelist)) {
@@ -322,7 +334,7 @@ const QueryBuilderView = View.extend({
                 return;
             }
             element.show();
-            $('#' + element.attr('for')).prop('disabled', false);
+            $('#' + element.attr('for')).show().prop('disabled', false);
         });
 
     },
@@ -414,6 +426,9 @@ const QueryBuilderView = View.extend({
             var f = $(field);
             var name = f.attr('name');
             var value = f.val();
+            if (!name) {
+                return;
+            }
             if (!value && options.skip_empty) {
                 return;
             }
@@ -708,10 +723,7 @@ const QueryBuilderView = View.extend({
             return;
         }
 
-        $('#datasource label').removeClass('active').attr('aria-pressed', false);
-        $('#datasource .btn-check').prop('checked', false);
-
-        button.addClass('active').attr('aria-pressed', true);
+        // Native radio inputs keep the group exclusive.
         $('#' + button.attr('for')).prop('checked', true);
     },
 
@@ -1485,7 +1497,7 @@ const QueryBuilderView = View.extend({
         var datasource = navigatorApp.get_datasource();
 
         var modifier_elements = this.get_form_modifier_elements();
-        var modifiers = this.radios.get_state(modifier_elements);
+        var modifiers = this.selection.get_state(modifier_elements);
         var sorting = this.collect_sorting_state_from_ui();
 
         var form_data = {
@@ -1505,59 +1517,30 @@ const QueryBuilderView = View.extend({
     set_common_form_data: function(data, options) {
 
         options = options || {};
-        var _this = this;
 
-        // Populate query modifiers to user interface
-        // FIXME: This currently doesn't account for resetting of buttons
-        //        not having a corresponding representation in "data".
+        // Populate query modifiers to user interface. Start from the
+        // declarative defaults, then apply the stored selection.
         var modifier_elements = this.get_form_modifier_elements();
+        this.selection.reset(modifier_elements);
 
         _.each(modifier_elements, function(element) {
-            var name = $(element).data('name');
+            var $el = $(element);
+            var name = $el.data('name');
 
-            if (data && data.modifiers && data.modifiers[name]) {
-
-                var activate = false;
-
-                // Populate scalar modifiers
-                if (_.isBoolean(data.modifiers[name])) {
-                    if (data.modifiers[name]) {
-                        activate = true;
-                    }
-
-                // Populate nested modifiers
-                } else if (_.isObject(data.modifiers[name])) {
-
-                    var element_modifier = $(element).data('modifier');
-                    if (data.modifiers[name][element_modifier]) {
-                        activate = true;
-                    }
-
-                }
-
-                if (activate) {
-                    $(element).addClass('active');
-                    $(element).addClass('btn-info');
-                    $(element).attr('aria-pressed', true);
-                } else {
-                    $(element).removeClass('active');
-                    $(element).removeClass('btn-info');
-                    $(element).attr('aria-pressed', false);
-                }
-
+            if (!data || !data.modifiers || !data.modifiers[name]) {
+                return;
             }
 
-            // Set label text to default
-            _this.radios.label_behaviour(element, true);
+            // Populate scalar modifiers
+            if (_.isBoolean(data.modifiers[name])) {
+                $el.prop('checked', data.modifiers[name]);
 
-        });
-
-        _.each(modifier_elements, function(element) {
-            var is_active = $(element).hasClass('active');
-            if (is_active) {
-                // set label text to selected one
-                _this.radios.label_behaviour(element, false);
+            // Populate nested modifiers
+            } else if (_.isObject(data.modifiers[name])) {
+                var element_modifier = $el.data('modifier');
+                $el.prop('checked', Boolean(data.modifiers[name][element_modifier]));
             }
+
         });
 
 
@@ -1578,12 +1561,7 @@ const QueryBuilderView = View.extend({
     clear_common_form_data: function() {
 
         var modifier_elements = this.get_form_modifier_elements();
-
-        _.each(modifier_elements, function(element) {
-            $(element).removeClass('active');
-            $(element).removeClass('btn-info');
-            $(element).attr('aria-pressed', false);
-        });
+        this.selection.reset(modifier_elements);
 
     },
 
@@ -1595,8 +1573,8 @@ const QueryBuilderView = View.extend({
         var fields = $(form).find('input');
         _.each(fields, function(field) {
 
-            // Skip disabled or empty form fields
-            if ($(field).prop('disabled') || !field.value) return;
+            // Skip disabled, unnamed or empty form fields
+            if (!field.name || $(field).prop('disabled') || !field.value) return;
 
             // Use field value as query criteria
             criteria[field.name] = field.value;
@@ -1608,8 +1586,8 @@ const QueryBuilderView = View.extend({
         }
 
         // 2. Collect modifiers from user interface
-        var buttons = $('#querybuilder-area').find($('button[data-name="fulltext"]'));
-        var modifiers = this.radios.get_state(buttons);
+        var buttons = $('#querybuilder-area').find('[data-name="fulltext"]');
+        var modifiers = this.selection.get_state(buttons);
 
         var payload = this.get_common_form_data();
 
@@ -1639,9 +1617,8 @@ const QueryBuilderView = View.extend({
         // populate fulltext modifiers
         if (data['modifiers'] && _.isObject(data['modifiers']['fulltext'])) {
             _.each(data['modifiers']['fulltext'], function(value, key) {
-                var element = $(form).find($('button[data-name="fulltext"][data-modifier="' + key + '"]'));
-                element.toggleClass('active', Boolean(value));
-                element.attr('aria-pressed', value ? 'true' : 'false');
+                var element = $(form).find('[data-name="fulltext"][data-modifier="' + key + '"]');
+                element.prop('checked', Boolean(value));
             });
         }
 
@@ -1699,8 +1676,8 @@ const QueryBuilderView = View.extend({
             $("#cql-filter").val(data['filter']);
             $("#keywords").val(keywords);
 
-            // Disable Ikofax syntax
-            $('#mode-syntax-buttons button').removeClass('active').removeClass('btn-info');
+            // Reset to the default CQL syntax
+            $('#mode-syntax-buttons [data-name="syntax-cql"]').prop('checked', true);
 
         }).fail(function() {
             console.warn('Failed computing query expression from:', payload);

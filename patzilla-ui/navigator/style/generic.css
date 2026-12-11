@@ -130,22 +130,6 @@ hr.no-margin {
   line-height: 1.33;
 }
 
-/* Legacy widgets use buttons with nested radio/checkbox inputs.
- * Hide the inputs like Bootstrap 4 did; selection state is managed by RadioPlus. */
-.btn-group > .btn input[type="radio"],
-.btn-group > .btn input[type="checkbox"] {
-  position: absolute;
-  clip: rect(0, 0, 0, 0);
-  pointer-events: none;
-}
-
-/* Keep keyboard focus visible when the native control is clipped. */
-.btn-group > .btn:focus-within {
-  z-index: 1;
-  box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.5);
-}
-
-
 /* Page breaks */
 /*
 https://stackoverflow.com/questions/27058472/wkhtmltopdf-page-break-after-have-whitespace
