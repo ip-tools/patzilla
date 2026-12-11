@@ -18,6 +18,55 @@ test('uses the previous info palette and environment badge', async ({ page }) =>
     .toHaveCSS('background-color', 'rgb(23, 162, 184)');
 });
 
+test('keeps header branding within the viewport', async ({ page }) => {
+  const response = await page.goto('/navigator/');
+
+  expect(response?.ok()).toBe(true);
+  const layout = await page.evaluate(() => ({
+    viewport: window.innerWidth,
+    scrollWidth: document.body.scrollWidth,
+    logoRight: document.querySelector('.header-content-right')
+      .getBoundingClientRect().right,
+  }));
+  expect(layout.scrollWidth).toBeLessThanOrEqual(layout.viewport);
+  expect(layout.logoRight).toBeLessThanOrEqual(layout.viewport);
+});
+
+test('does not decorate carousel or pagination controls as links', async ({
+  page,
+}) => {
+  await page.goto('/navigator/');
+
+  const decorations = await page.evaluate(() => {
+    const container = document.createElement('div');
+    container.innerHTML = [
+      '<a href="#" class="carousel-control-prev">previous</a>',
+      '<a href="#" class="carousel-control-rotate">rotate</a>',
+      '<div class="pagination"><a href="#">page</a></div>',
+    ].join('');
+    document.body.append(container);
+
+    const result = {};
+    for (const [name, selector] of Object.entries({
+      carousel: '.carousel-control-prev',
+      rotate: '.carousel-control-rotate',
+      pagination: '.pagination a',
+    })) {
+      const element = container.querySelector(selector);
+      element.focus();
+      result[name] = getComputedStyle(element).textDecorationLine;
+    }
+    container.remove();
+    return result;
+  });
+
+  expect(decorations).toEqual({
+    carousel: 'none',
+    rotate: 'none',
+    pagination: 'none',
+  });
+});
+
 test('patent view boots the embedded navigator', async ({ page }) => {
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));

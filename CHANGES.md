@@ -2,6 +2,7 @@
 
 ## Development
 
+- [ui] Fixed Bootstrap 5 regressions in header layout, navigation-control decoration, and drawing carousel transitions.
 - [mw] Migrated to Python 3
 - [mw] Updated backend dependency packages
 - [mw] Updated MongoEngine to 0.29.3 and PyMongo to 4.x for compatibility.

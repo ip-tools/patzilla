@@ -47,7 +47,8 @@ body {
 }
 
 .header-content-left {
-    flex-basis: 100%;
+    flex: 1 1 auto;
+    min-width: 0;
 
     display: flex;
     flex-direction: row;
@@ -57,6 +58,7 @@ body {
 }
 
 .header-content-right {
+    flex: 0 0 auto;
     white-space: nowrap;
     text-align: right;
 
@@ -65,7 +67,7 @@ body {
     flex-wrap: nowrap;
 
     align-items: center;
-    justify-content: right;
+    justify-content: flex-end;
 }
 
 .header-title {
@@ -230,9 +232,16 @@ i.circle-icon {
 a:not(.btn):not(.dropdown-item):not(.nav-link):not(.page-link) {
     text-decoration: none;
 }
-a:not(.btn):not(.dropdown-item):not(.nav-link):not(.page-link):hover,
-a:not(.btn):not(.dropdown-item):not(.nav-link):not(.page-link):focus {
+a:not(.btn):not(.dropdown-item):not(.nav-link):not(.page-link):hover {
     text-decoration: underline;
+}
+
+/* Navigation controls are icon buttons, not text links. */
+.carousel-control,
+.carousel-control-rotate,
+.pagination a,
+.pagination-chooser a {
+    text-decoration: none !important;
 }
 
 a.incognito, a.editable-click {
