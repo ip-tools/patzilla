@@ -156,7 +156,7 @@ optional-dependencies.develop = [
   "poethepoet<1",
   "pyproject-fmt<3",
   "sphinx-autobuild<=2025.8.25",
-  "ty==0.0.91",
+  "ty==0.0.115",
   "validate-pyproject<1",
   "versioningit>=3,<4",
 ]
