@@ -241,7 +241,7 @@ class UserMetricsManager:
         # mongoengine 0.13.0
         # http://docs.mongoengine.org/guide/querying.html?highlight=get_or_create#retrieving-unique-results
         try:
-            metrics = UserMetrics.objects.get(userid=userid, date=date)  # ty: ignore[unresolved-attribute]
+            metrics = UserMetrics.objects.get(userid=userid, date=date)  # ty: ignore[missing-attribute]
         except DoesNotExist:
             metrics = UserMetrics(userid=userid, date=date)
             metrics.save()
@@ -317,7 +317,7 @@ class UserManager:
 
         # Build dictionary of proper object attributes from kwargs
         data = {}
-        for field in User._fields:  # ty: ignore[unresolved-attribute]
+        for field in User._fields:  # ty: ignore[missing-attribute]
             if field == 'id': continue
             if field in kwargs and kwargs[field] is not None:
                 data[field] = kwargs[field]

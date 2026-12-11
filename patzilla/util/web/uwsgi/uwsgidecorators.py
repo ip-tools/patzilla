@@ -8,7 +8,7 @@ try:
 except:
     import pickle
 
-import uwsgi  # ty: ignore[unresolved-import]
+import uwsgi  # ty: ignore[import-not-found]
 
 if uwsgi.masterpid() == 0:
     raise Exception(

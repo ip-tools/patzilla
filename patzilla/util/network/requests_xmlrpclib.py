@@ -37,7 +37,7 @@ class RequestsTransport(xmlrpc.Transport):
             del kwargs['timeout']
         return xmlrpc.Transport.__init__(self, *args, **kwargs)
 
-    def request(self, host, handler, request_body, verbose):  # ty: ignore[invalid-method-override]
+    def request(self, host, handler, request_body, verbose):  # ty: ignore[incompatible-method-override]
         """
         Make an xmlrpc request.
         """

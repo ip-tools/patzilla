@@ -94,7 +94,7 @@ class DpmaDepatisnetAccess:
         if not search_url:
             raise ValueError("Unable to discover or compute search URL")
         try:
-            self.browser.open(search_url)  # ty: ignore[invalid-argument-type,missing-argument]
+            self.browser.open(search_url)
         except urllib.error.HTTPError as ex:
             logger.critical('Hard error with DEPATISnet: {}'.format(ex))
             self.logout()
@@ -194,7 +194,7 @@ class DpmaDepatisnetAccess:
 
             # Retrieve results via csv
             try:
-                xls_response = self.browser.open(self.xlsurl)  # ty: ignore[missing-argument,invalid-argument-type]
+                xls_response = self.browser.open(self.xlsurl)
                 results = self.read_xls_response(xls_response)
             except Exception as ex:
                 logger.error('Problem downloading results in XLS format: {}'.format(ex))

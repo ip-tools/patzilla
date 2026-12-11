@@ -113,7 +113,7 @@ def _proxy_user(conn: HTTPConnection, settings: AuthSettings):
     if getattr(conn.client, "host", None) not in settings.trusted_proxies:
         return None, False
 
-    user = User.objects(userid=userid).first()  # ty: ignore[unresolved-attribute]
+    user = User.objects(userid=userid).first()  # ty: ignore[missing-attribute]
     if user is None or not user.is_active:
         return User(), True
     return user, True

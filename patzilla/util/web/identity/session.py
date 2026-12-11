@@ -71,7 +71,7 @@ def get_active_session(raw_token: str) -> Optional[UserSession]:
         return None
 
     now = utcnow()
-    session = UserSession.objects(  # ty: ignore[unresolved-attribute]
+    session = UserSession.objects(  # ty: ignore[missing-attribute]
         session_hash=hash_token(raw_token),
         revoked_at=None,
         expires_at__gt=now,
@@ -93,7 +93,7 @@ def authenticate_session(
     if session is None:
         return None, None, False
 
-    user = User.objects(userid=session.userid).first()  # ty: ignore[unresolved-attribute]
+    user = User.objects(userid=session.userid).first()  # ty: ignore[missing-attribute]
     if user is None or not user.is_active:
         return None, None, False
 
@@ -116,7 +116,7 @@ def authenticate_session(
     ):
         new_expires_at = now + datetime.timedelta(seconds=settings.session_ttl_seconds)
         # Monotonic: only ever lengthen the stored expiry, so an older request cannot shorten a newer renewal.
-        updated = UserSession.objects(  # ty: ignore[unresolved-attribute]
+        updated = UserSession.objects(  # ty: ignore[missing-attribute]
             **active_filter(), expires_at__lt=new_expires_at,
         ).update(set__expires_at=new_expires_at, set__last_seen_at=now)
         if updated:
@@ -130,7 +130,7 @@ def authenticate_session(
                 return None, None, False
     elif session.last_seen_at is None or (now - ensure_utc_naive(session.last_seen_at)).total_seconds() >= 300:
         # Throttle `last_seen_at` writes to avoid a DB write on every static/API request.
-        updated = UserSession.objects(  # ty: ignore[unresolved-attribute]
+        updated = UserSession.objects(  # ty: ignore[missing-attribute]
             **active_filter(), last_seen_at__lt=now,
         ).update(set__last_seen_at=now)
         if updated:
@@ -152,7 +152,7 @@ def revoke_session(raw_token: str) -> bool:
         return False
 
     now = utcnow()
-    updated = UserSession.objects(  # ty: ignore[unresolved-attribute]
+    updated = UserSession.objects(  # ty: ignore[missing-attribute]
         session_hash=hash_token(raw_token),
         revoked_at=None,
     ).update(set__revoked_at=now)
@@ -169,7 +169,7 @@ def revoke_all_user_sessions(userid: str) -> int:
 
     now = utcnow()
     return int(
-        UserSession.objects(  # ty: ignore[unresolved-attribute]
+        UserSession.objects(  # ty: ignore[missing-attribute]
             userid=userid,
             revoked_at=None,
         ).update(set__revoked_at=now)
