@@ -80,6 +80,13 @@ test('updates document content when the dialog is reopened', async ({ page }) =>
   const display = dialog.locator('.export-format[data-value="display"]');
   const share = dialog.locator('.export-format[data-value="link_embed"]');
 
+  const footerBox = await dialog.locator('.modal-footer').boundingBox();
+  const closeBox = await dialog
+    .getByRole('button', { name: 'Close', exact: true })
+    .last()
+    .boundingBox();
+  expect(closeBox.x).toBeGreaterThan(footerBox.x + footerBox.width / 2);
+
   await expect(dialog.locator('#export_title')).toHaveText('Export test');
   await display.click();
   await expect(dialog.locator('#output-format')).toHaveText('Display');
@@ -97,6 +104,10 @@ test('updates document content when the dialog is reopened', async ({ page }) =>
   const internalURL = await dialog.locator('#share-link-numberlist').inputValue();
   expect(new URL(internalURL, page.url()).searchParams.get('numberlist'))
     .toBe('EP1000000A1');
+
+  const firstTickLeft = await dialog.locator('.slider-tick').first()
+    .evaluate((element) => parseFloat(element.style.left));
+  expect(firstTickLeft).toBeGreaterThanOrEqual(0);
 
   await dialog.getByRole('button', { name: 'Close', exact: true }).last().click();
   await expect(dialog).toBeHidden();
