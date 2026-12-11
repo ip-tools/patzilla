@@ -120,7 +120,7 @@ dependencies = [
   "markupsafe<4",
   "mechanicalsoup<2",
   "mechanize<1",
-  "mongodb-gridfs-beaker @ git+https://github.com/loucash/mongodb_gridfs_beaker@217accfd8",
+  "mongodb-gridfs-beaker @ git+https://github.com/loucash/mongodb_gridfs_beaker@493c8f816",
   "mongoengine==0.29.3",
   "munch<5",
   "numpy>=1.16.6,<3",
