@@ -107,7 +107,7 @@ dependencies = [
   "beautifulsoup4<5",
   "blinker<2",
   "click>=7,<9",
-  "cryptography>=46.0.6,<51",
+  "cryptography>=46.0.6,<52",
   "docopt-ng<1",
   "espacenet-cli==0.5.0",
   "fastapi<1",
