@@ -18,9 +18,6 @@ vendors     = patzilla
 # Choose one or more of ops, depatisnet, depatisconnect, ificlaims, depatech, sip, uspto.
 datasources = ops, depatisnet, espacenet
 
-# Fields to protect from being leaked into Javascript environment
-datasources_protected_fields = api_consumer_key, api_consumer_secret, api_key, api_uri, api_username, api_password
-
 # Whether to run the instance in development mode.
 # Keep this disabled for installations from PyPI or Docker, because development
 # mode expects unminified JavaScript assets which are not included in the package.
