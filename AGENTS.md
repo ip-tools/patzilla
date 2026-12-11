@@ -110,7 +110,6 @@ Those are examples how new data backends can be added, in different flavours.
 
 ## Tests
 
-- Add or update tests for every behavior change.
 - Prefer integration tests over unit tests, and use the real fixtures in
   `tests/conftest.py` instead of mocks. The `web_client` and `mongo_db`
   fixtures cover the HTTP application and MongoDB respectively.
