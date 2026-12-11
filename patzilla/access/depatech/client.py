@@ -25,7 +25,8 @@ class DepaTechException(GenericAdapterException):
     pass
 
 class LoginException(DepaTechException):
-    pass
+    """Signal that authentication with depa.tech failed."""
+    status_code = 403
 
 class DepaTechFormatException(DepaTechException):
     pass

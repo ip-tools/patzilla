@@ -67,7 +67,7 @@ def sip_published_data_search_handler(response: Response, sip: SipClient, params
         return data
 
     except LoginException as ex:
-        raise ServiceError('sip-search', 'login', ex.sip_info)
+        raise ServiceError('sip-search', 'login', ex.sip_info, status_code=ex.status_code)
 
     except SyntaxError as ex:
         error = ServiceError('sip-search', 'expression', str(ex.msg))

@@ -37,7 +37,8 @@ class SipException(GenericAdapterException):
             self.user_info = self.sip_info
 
 class LoginException(SipException):
-    pass
+    """Signal that authentication with SIP failed."""
+    status_code = 403
 
 class SearchException(SipException):
     pass

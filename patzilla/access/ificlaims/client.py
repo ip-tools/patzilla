@@ -28,7 +28,8 @@ class IFIClaimsException(GenericAdapterException):
     pass
 
 class LoginException(IFIClaimsException):
-    pass
+    """Signal that authentication with IFI CLAIMS failed."""
+    status_code = 403
 
 class IFIClaimsFormatException(IFIClaimsException):
     pass

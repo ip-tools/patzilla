@@ -119,16 +119,16 @@ def test_search_handler_success(monkeypatch):
 
 
 @pytest.mark.parametrize(
-    "exception,expected_name",
+    "exception,expected_name,expected_status",
     [
-        (LoginException("login failed"), "login"),
-        (SyntaxError("bad query"), "expression"),
-        (SearchException("search failed"), "search"),
-        (OperationFailure("database failed"), "internals"),
-        (RuntimeError("unexpected"), "search"),
+        (LoginException("login failed"), "login", 403),
+        (SyntaxError("bad query"), "expression", 400),
+        (SearchException("search failed"), "search", 400),
+        (OperationFailure("database failed"), "internals", 400),
+        (RuntimeError("unexpected"), "search", 400),
     ],
 )
-def test_search_handler_errors(monkeypatch, exception, expected_name):
+def test_search_handler_errors(monkeypatch, exception, expected_name, expected_status):
     params = {"expression": "pn:EP1", "filter": ""}
     response = Response()
 
@@ -145,6 +145,7 @@ def test_search_handler_errors(monkeypatch, exception, expected_name):
     with pytest.raises(ServiceError) as exc_info:
         ificlaims.ificlaims_published_data_search_handler(response, "client", params)
     assert exc_info.value.errors[0]["name"] == expected_name
+    assert exc_info.value.status_code == expected_status
 
 
 def test_search_handler_no_results(monkeypatch):

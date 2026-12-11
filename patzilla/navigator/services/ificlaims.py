@@ -148,7 +148,7 @@ def ificlaims_published_data_search_handler(response: Response, client: IfiClaim
         return data
 
     except LoginException as ex:
-        error = ServiceError('ificlaims-search', 'login', ex.get_message())
+        error = ServiceError('ificlaims-search', 'login', ex.get_message(), status_code=ex.status_code)
         log.warning(error.errors)
         raise error
 
