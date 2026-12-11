@@ -299,6 +299,7 @@ const config = {
             'patzilla.access.ificlaims':                     path.resolve(__ui, 'access', 'ificlaims'),
             'patzilla.access.ificlaims-help':                path.resolve(__ui, 'access', 'ificlaims-help'),
             'patzilla.access.sip':                           path.resolve(__ui, 'access', 'sip'),
+            'patzilla.access.uspto':                         path.resolve(__ui, 'access', 'uspto'),
             'patzilla.access.util':                          path.resolve(__ui, 'access', 'util'),
 
             'patzilla.lib.es6':                              path.resolve(__ui, 'lib', 'es6'),

@@ -84,6 +84,8 @@ def make_expression_filter(data, response: Optional[Response] = None):
         from patzilla.access.sip.expression import SipExpression
     elif datasource == 'google':
         from patzilla.access.google.search import GooglePatentsExpression
+    elif datasource == 'uspto':
+        from patzilla.access.uspto.expression import USPTOExpression
 
     if datasource == 'sip':
         modifiers = SipExpression.compute_modifiers(modifiers)
@@ -167,6 +169,16 @@ def make_expression_filter(data, response: Optional[Response] = None):
                         else:
                             keywords += keywords_from_boolean_expression(key, value)
 
+                # TODO: Refactor to "patzilla.access.uspto" namespace
+                elif datasource == 'uspto':
+
+                    expression_part = USPTOExpression.pair_to_lucene(key, value, modifiers)
+                    if expression_part:
+                        if 'keywords' in expression_part:
+                            keywords += expression_part['keywords']
+                        else:
+                            keywords += keywords_from_boolean_expression(key, value)
+
                 # Accumulate expression part
                 error_tpl = 'Criteria "{0}: {1}" has invalid format, datasource={2}.'
                 if not expression_part:
@@ -217,7 +229,7 @@ def make_expression_filter(data, response: Optional[Response] = None):
     if datasource in ['ops', 'depatisnet']:
         expression = ' and '.join(expression_parts)
 
-    elif datasource in ['ificlaims', 'depatech']:
+    elif datasource in ['ificlaims', 'depatech', 'uspto']:
         expression = ' AND '.join(expression_parts)
 
     elif datasource == 'sip':

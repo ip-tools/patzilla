@@ -4,6 +4,7 @@ import zipfile
 from types import SimpleNamespace
 
 import pytest
+import requests
 from starlette.exceptions import HTTPException
 
 from patzilla.access.generic import pdf
@@ -88,6 +89,21 @@ def test_pdf_universal_real_us_unexpected_error(monkeypatch):
     result = response(pdf_payload=None)
     pdf.pdf_universal_real("client", "US9317610", result)
     assert result.pdf == b"%PDF-ops"
+
+
+def test_pdf_universal_real_us_timeout_falls_back_to_ops(monkeypatch):
+    """Test a USPTO timeout still allows EPO OPS to provide the document."""
+    def timeout(patent):
+        raise requests.Timeout("connection timed out")
+
+    monkeypatch.setattr(pdf, "uspto_fetch_pdf", timeout)
+    monkeypatch.setattr(pdf, "exception_traceback", lambda: "traceback")
+    monkeypatch.setattr(pdf, "ops_build_pdf", lambda client, patent: b"%PDF-ops")
+
+    result = response(pdf_payload=None)
+    assert pdf.pdf_universal_real("client", "US2548918", result) is True
+    assert result.pdf == b"%PDF-ops"
+    assert result.datasource == "epo-ops"
 
 
 def test_pdf_universal_real_ops_error_is_swallowed(monkeypatch):

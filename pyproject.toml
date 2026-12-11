@@ -134,6 +134,7 @@ dependencies = [
   "pydantic>=2,<3",
   "pymongo>=4,<5",
   "pyparsing<4",
+  "pyUSPTO>=0.5.4,<0.7",
   "python-dateutil<5",
   "python-epo-ops-client>=4.2.3,<5",
   "python-magic<1",
@@ -240,8 +241,6 @@ ini_options.addopts = [
   "--ignore=patzilla/util/web/uwsgi/uwsgidecorators.py",
   "--ignore=fabfile.py",
   "--app-cache-backend=filesystem",
-  "-k",
-  "not uspto",
 ]
 ini_options.markers = [
   "slow: marks tests as slow (deselect with '-m \"not slow\"')",

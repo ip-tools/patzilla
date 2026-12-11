@@ -79,7 +79,7 @@ class DatasourceCredentialsManager:
         # When there are still no credentials found, croak hard.
         if not credentials_data:
             msg = "No credentials configured for data source: {}".format(self.identifier)
-            logger.critical(msg)
+            logger.warning(msg)
             raise RuntimeError(msg)
 
         return credentials_source, credentials_data

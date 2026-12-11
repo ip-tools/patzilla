@@ -82,6 +82,7 @@ OpsClient = Annotated[t.Any, Depends(get_ops_client)]
 IfiClaimsClient = Annotated[t.Any, Depends(client_dependency("ificlaims", "IFI CLAIMS"))]
 DepaTechClient = Annotated[t.Any, Depends(client_dependency("depatech", "depa.tech"))]
 SipClient = Annotated[t.Any, Depends(client_dependency("sip", "SIP"))]
+UsptoClient = Annotated[t.Any, Depends(client_dependency("uspto", "USPTO ODP"))]
 
 
 async def get_params(request: Request) -> t.Dict[str, str]:

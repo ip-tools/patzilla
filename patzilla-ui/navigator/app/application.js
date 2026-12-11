@@ -397,7 +397,7 @@ export const NavigatorApp = Application.extend({
             sstart = sstart % options.remote_limit;
             ssend = ssend % options.remote_limit;
             if (ssend == 0) {
-                ssend = options.remote_limit - 1;
+                ssend = options.remote_limit;
             }
         }
         console.log('local slices:', sstart, ssend);

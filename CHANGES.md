@@ -46,6 +46,16 @@
   Development mode expects unminified JavaScript assets that are only available
   in the development sandbox, not in installations from PyPI or Docker.
   Thanks, @papoteur-mga and @think-nice-things.
+- [mw] Added a USPTO Open Data Portal data source adapter based on `pyUSPTO`.
+  Configure it using `[datasource:uspto]` or the `USPTO_API_KEY` environment
+  variable. The adapter is enabled conditionally when an API key is available.
+- [mw] Acquire full patent PDFs directly from USPTO PPUBS using its session
+  token and `downloadPdf` endpoint, with page-image assembly as fallback.
+- [mw] Migrated USPTO PDF and drawing acquisition from the retired PPUBS
+  `/dirsearch-public` endpoints to the token-based API at
+  `https://ppubs.uspto.gov/api`.
+- [mw] Fixed USPTO ODP lookups for bare publication numbers, rejected foreign
+  identifiers, and reported invalid document numbers as CLI errors.
 - [ui] Started displaying invalid patent numbers removed by normalization
 
 ## 2026-10-20 0.170.0

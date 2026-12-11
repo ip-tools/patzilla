@@ -37,6 +37,7 @@ log = logging.getLogger(__name__)
 
 
 def fetch_first_drawing(patent):
+    """Fetch the first drawing of a document as PNG from PPUBS."""
 
     if isinstance(patent, dict):
         docnumber = patent['country'] + patent['number'] + patent['kind']
