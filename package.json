@@ -139,7 +139,7 @@
     "tar": "^8",
     "trim-newlines": "^3.0.1",
     "underscore": "^1.13",
-    "uuid": "^11",
+    "uuid": "^11 || ^14.0.0",
     "websocket-driver": "^0.8",
     "yargs-parser": "^13"
   },
