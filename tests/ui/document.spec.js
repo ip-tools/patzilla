@@ -19,6 +19,30 @@ async function waitForOpsResponse(page, pathnameMatches, action) {
   return response;
 }
 
+test('keeps document details spinners rotating in place', async ({ page }) => {
+  const response = await page.goto('/navigator/');
+  expect(response && response.ok()).toBeTruthy();
+
+  const widths = await page.evaluate(() => {
+    const details = document.createElement('div');
+    details.className = 'tab-content document-details';
+    details.innerHTML = `
+      <div class="tab-pane fade active show">
+        <i class="document-details-spinner glyphicon glyphicon-refresh glyphicon-spin"></i>
+      </div>`;
+    document.body.append(details);
+
+    const pane = details.querySelector('.tab-pane');
+    const spinner = details.querySelector('.document-details-spinner');
+    const result = { pane: pane.offsetWidth, spinner: spinner.offsetWidth };
+    details.remove();
+    return result;
+  });
+
+  // A stretched flex item would rotate around the pane center, not its own.
+  expect(widths.spinner).toBeLessThan(widths.pane / 2);
+});
+
 test('navigates document details for EP666666', async ({ page }) => {
 
   var ops_credentials_present = process.env.OPS_API_CONSUMER_KEY && process.env.OPS_API_CONSUMER_SECRET;
