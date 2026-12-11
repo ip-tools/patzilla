@@ -35,7 +35,7 @@ export const ExportPlugin = Backbone.Model.extend({
             // Initialize expiration time slider.
             _this.ttl_element = _this.dialog.find('#expiration-time-slider');
             _this.ttl_slider = new Slider('#expiration-time-slider', {
-                ticks: _.range(expiration_steps.length),
+                ticks: _.range(1, expiration_steps.length + 1),
                 ticks_labels: expiration_steps,
                 min: 1,
                 max: expiration_steps.length,

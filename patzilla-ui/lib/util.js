@@ -466,6 +466,24 @@ function dispose_bootstrap_components(root) {
                 return;
             }
 
+            // Tooltips and popovers have the same problem while hiding. Defer
+            // their disposal until Bootstrap has finished the transition.
+            var is_tooltip = Component === components.Tooltip;
+            var is_popover = Component === components.Popover;
+            if ((is_tooltip || is_popover) && instance.tip &&
+                !instance.tip.classList.contains('show') && instance._popper) {
+                var pending_key = is_tooltip ? 'patzilla-tooltip-dispose-pending' : 'patzilla-popover-dispose-pending';
+                var hidden_event = is_tooltip ? 'hidden.bs.tooltip' : 'hidden.bs.popover';
+                if (!$(this).data(pending_key)) {
+                    $(this).data(pending_key, true);
+                    $(this).one(hidden_event, function() {
+                        $(this).removeData(pending_key);
+                        instance.dispose();
+                    });
+                }
+                return;
+            }
+
             instance.dispose();
         });
     });

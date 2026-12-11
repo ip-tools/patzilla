@@ -12,3 +12,13 @@ test('magic link requests stay on the login page', async ({ page }) => {
   await expect(page.locator('#magic-link-feedback')).toBeVisible();
   await expect(page.locator('#magic-link-feedback')).toContainText('valid email address');
 });
+
+test('login and magic-link pages display a modal backdrop', async ({ page }) => {
+  await page.goto('/navigator/login');
+  await expect(page.locator('.login-modal')).toBeVisible();
+  await expect(page.locator('.modal-backdrop')).toHaveCount(1);
+
+  await page.goto('/navigator/auth/magic/verify?token=invalid');
+  await expect(page.locator('.login-modal')).toBeVisible();
+  await expect(page.locator('.modal-backdrop')).toHaveCount(1);
+});
