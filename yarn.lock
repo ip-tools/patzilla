@@ -1653,14 +1653,14 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@mnjs/router@npm:^0.1":
-  version: 0.1.1
-  resolution: "@mnjs/router@npm:0.1.1"
+"@mnjs/router@npm:^0.1 || ^0.3.0":
+  version: 0.3.0
+  resolution: "@mnjs/router@npm:0.3.0"
   dependencies:
     "@mnjs/utils": "npm:^5.0.1"
   peerDependencies:
     marionette: ^5.0.1
-  checksum: 10c0/cb59aa756a39ac5515719efae3928cd763cde339726dba794c789fa0cbf184ddaa43de69fc22c972473d6be7eba860c6b392c6eb37f7709d4d9734da5a062a2a
+  checksum: 10c0/f33a7f28432f8dec8f71f723e3f71c85964fb95fe36467513ec144ecd9ab6ce70642efbaba141dec83c1469e9b21aaac5e69011ed3284a4d3e3d77c58e53ba3b
   languageName: node
   linkType: hard
 
@@ -5082,7 +5082,7 @@ __metadata:
     "@emotion/styled": "npm:^11"
     "@material/web": "npm:^2.5.1-nightly.fd45953.0"
     "@mnjs/adapters": "npm:^5"
-    "@mnjs/router": "npm:^0.1"
+    "@mnjs/router": "npm:^0.1 || ^0.3.0"
     "@mui/icons-material": "npm:^5"
     "@mui/material": "npm:^5"
     "@mui/styles": "npm:^5"
