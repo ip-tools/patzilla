@@ -45,6 +45,13 @@ passed through unchanged. PatZilla fetches at most 100 documents per request.
 When the `range_begin` parameter is present, it fetches the 100-document bucket
 containing that rank.
 
+The query builder accepts CPC classifications as a full symbol (`H01L21/02`),
+a main group (`H01L21` or `H01L21*`), or a subclass (`H01L`). The adapter
+normalizes these values to the fixed-width form ODP stores. Patent-number
+criteria accept a `US` prefix, commas, hyphens, kind codes, series-code
+application numbers such as `18/511,739`, and PCT application numbers such as
+`PCT/US2023/067020`.
+
 Look up a document by patent, publication, or application number:
 
 ```shell
@@ -52,8 +59,9 @@ curl 'http://localhost:6543/api/uspto/documents/2021138233.json'
 ```
 
 Bare numbers are normalized before the lookup, so publication number
-`2021138233` resolves to `20210138233`. Invalid or non-US numbers return HTTP
-400; unknown documents return HTTP 404.
+`2021138233` resolves to `20210138233`. Series-code and PCT application numbers
+are looked up directly. Invalid or unsupported numbers return HTTP 400; unknown
+documents return HTTP 404.
 
 The command line interface provides the same functionality:
 

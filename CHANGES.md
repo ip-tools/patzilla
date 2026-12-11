@@ -53,6 +53,11 @@
 - [mw] Added a USPTO Open Data Portal data source adapter based on `pyUSPTO`.
   Configure it using `[datasource:uspto]` or the `USPTO_API_KEY` environment
   variable. The adapter is enabled conditionally when an API key is available.
+- [mw] Updated the USPTO ODP adapter to `pyUSPTO` 0.7. Searches accept full CPC
+  symbols, main groups, and subclasses, and patent-number criteria accept US
+  prefixes, separators, kind codes, series-code application numbers, and PCT
+  application numbers. Document lookups use the lightweight metadata endpoints
+  and no longer fetch the document bag.
 - [mw] Acquire full patent PDFs directly from USPTO PPUBS using its session
   token and `downloadPdf` endpoint, with page-image assembly as fallback.
 - [mw] Migrated USPTO PDF and drawing acquisition from the retired PPUBS
