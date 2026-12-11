@@ -18,7 +18,7 @@
             <br/><br/>
             <iframe id="error-iframe"><%= error.description['content'] || '&nbsp;' %></iframe>
             <% } else { %>
-            <h4><%= error.description['content'] || '&nbsp;' %></h4>
+            <%= error.description['content'] || '&nbsp;' %>
             <% } %>
         </dd>
 
