@@ -1,10 +1,13 @@
 # -*- coding: utf-8 -*-
+import sys
 from datetime import date
 from types import SimpleNamespace
+from unittest.mock import Mock
 
 import pytest
 
 from patzilla.access.generic.exceptions import NoResultsException, SearchException
+from patzilla.access.uspto import opendata
 from patzilla.access.uspto.expression import USPTOExpression, USPTOSearchParser, expand_field_aliases
 from patzilla.access.uspto.opendata import (
     UsptoOpendataClient,
@@ -14,6 +17,7 @@ from patzilla.access.uspto.opendata import (
     UsptoOpendataSearchResponse,
     create_pool,
     document_to_publication_number,
+    uspto_opendata_crawl,
     uspto_opendata_search,
     wrapper_to_document,
 )
@@ -505,3 +509,242 @@ def test_search_parser_extracts_keywords():
     )
     assert parser.keywords == ["solar energy", "ACME"]
     assert parser.keywords_origin == "lucene"
+
+
+def test_wrapper_to_document_assembles_person_names():
+    """Test wrapper to document assembles names from individual parts."""
+    inventor = SimpleNamespace(
+        inventor_name_text=None,
+        applicant_name_text=None,
+        name_prefix="Dr.",
+        first_name="Jane",
+        middle_name="Q.",
+        last_name="Doe",
+        name_suffix="Jr.",
+    )
+    unnamed = SimpleNamespace(
+        inventor_name_text=None,
+        applicant_name_text=None,
+        name_prefix=None,
+        first_name=None,
+        middle_name=None,
+        last_name=None,
+        name_suffix=None,
+    )
+    meta = make_meta(inventor_bag=[inventor, unnamed])
+    document = wrapper_to_document(make_wrapper(application_meta_data=meta))
+    assert document["inventors"] == ["Dr. Jane Q. Doe Jr."]
+
+
+def test_wrapper_to_document_collects_assignees():
+    """Test wrapper to document collects assignees from assignment records."""
+    wrapper = make_wrapper(assignment_bag=[
+        {"assignee_bag": [
+            {"assignee_name_text": "ACME Corporation"},
+            {"assignee_name_text": None},
+            {"assignee_name_text": "Beta Industries"},
+        ]},
+    ])
+    assert wrapper_to_document(wrapper)["assignees"] == ["ACME Corporation", "Beta Industries"]
+
+
+def test_wrapper_to_document_preserves_string_dates():
+    """Test wrapper to document passes through already serialized dates."""
+    meta = make_meta(filing_date="2019-01-01", grant_date=None)
+    document = wrapper_to_document(make_wrapper(application_meta_data=meta))
+    assert document["filing_date"] == "2019-01-01"
+    assert document["grant_date"] is None
+
+
+def test_search_response_document_to_family_id_is_empty():
+    """Test ODP search responses have no family identifiers."""
+    response = UsptoOpendataSearchResponse(make_response(), SmartMunch())
+    assert response.document_to_family_id({"patent_number": "11646472"}) == ""
+
+
+def test_import_pyuspto_reports_missing_package(monkeypatch):
+    """Test a missing pyUSPTO installation is reported clearly."""
+    monkeypatch.setitem(sys.modules, "pyUSPTO", None)
+    with pytest.raises(UsptoOpendataNotConfigured, match="pip install pyUSPTO"):
+        opendata._import_pyuspto()
+
+
+def test_pool_creates_and_caches_clients():
+    """Test the pool creates one client per credentials context and reuses it."""
+    pool = UsptoOpendataClientPool(base_url="https://api.example")
+    client = pool.get("jane", {"api_key": "user-key"})
+    assert client.api_key == "user-key"
+    assert client.base_url == "https://api.example"
+    assert pool.get("jane", {"api_key": "other-key"}) is client
+
+
+def test_client_builds_pyuspto_client_with_base_url(monkeypatch):
+    """Test the adapter forwards a custom base URL to the pyUSPTO config."""
+    class FakeConfig:
+        """Collect configuration keyword arguments."""
+        def __init__(self, **kwargs):
+            self.kwargs = kwargs
+            self.closed = False
+
+        def close(self):
+            """Record that the configuration was closed."""
+            self.closed = True
+
+    class FakePatentDataClient:
+        """Collect the configuration passed by the adapter."""
+        def __init__(self, config):
+            self.config = config
+
+    monkeypatch.setattr(opendata, "_import_pyuspto", lambda: (FakePatentDataClient, FakeConfig))
+    client = UsptoOpendataClient(api_key="test-key", base_url="https://api.example")
+
+    assert isinstance(client.client, FakePatentDataClient)
+    assert client.client.config.kwargs == {
+        "api_key": "test-key",
+        "patent_data_base_url": "https://api.example",
+    }
+
+    config = client._config
+    assert config is not None
+    client.close()
+    assert config.closed is True
+    assert client._client is None
+    assert client._config is None
+
+
+def test_client_search_interfaces_delegate():
+    """Test the generic search interfaces delegate to the ODP implementation."""
+    fake = FakePatentDataClient()
+    client = UsptoOpendataClient(client=fake)
+    expression = "applicationMetaData.patentNumber:11646472"
+
+    assert client.search_method(expression, {}).meta.navigator.count_total == 1
+    assert client.search(expression).meta.navigator.count_total == 1
+    assert client.search_real(expression).meta.navigator.count_total == 1
+    assert fake.search_calls == [
+        {"query": expression, "sort": None, "offset": 0, "limit": 100},
+        {"query": expression, "sort": None, "offset": 0, "limit": 100},
+        {"query": expression, "sort": None, "offset": 0, "limit": 100},
+    ]
+
+
+@pytest.mark.parametrize("exception_name, message", [
+    ("AuthenticationError", "rejected the API key"),
+    ("RateLimitError", "rate limit was exceeded"),
+    ("ConnectionError", "connecting to USPTO ODP"),
+    ("TimeoutError", "connecting to USPTO ODP"),
+    ("RuntimeError", "Error while querying the USPTO Open Data Portal"),
+])
+def test_user_info_for_exception(exception_name, message):
+    """Test upstream exceptions map to actionable user hints."""
+    exception = type(exception_name, (Exception,), {})("kaputt")
+    assert message in UsptoOpendataClient._user_info_for_exception(exception)
+
+
+def test_client_lookup_short_patent_number():
+    """Test seven-digit patent numbers are looked up as granted patents."""
+    fake = FakePatentDataClient(metadata=make_wrapper())
+    client = UsptoOpendataClient(client=fake)
+
+    document = client.get_document("US2548918")
+
+    assert document["application_number"] == "18045436"
+    assert fake.metadata_calls == [{"patent_number": "2548918"}]
+
+
+def test_client_lookup_returns_none_when_metadata_is_missing():
+    """Test a missing metadata response yields no document."""
+    fake = FakePatentDataClient(metadata=None)
+    client = UsptoOpendataClient(client=fake)
+    assert client.get_document("US20210138233") is None
+
+
+def test_client_lookup_rejects_undecodable_number(monkeypatch):
+    """Test numbers that cannot be decoded are rejected."""
+    monkeypatch.setattr(opendata, "normalize_patent", lambda *args, **kwargs: None)
+    monkeypatch.setattr(
+        opendata, "split_patent_number", lambda *args, **kwargs: {"country": "US", "number": ""})
+    client = UsptoOpendataClient(client=FakePatentDataClient())
+
+    with pytest.raises(ValueError, match="Unable to decode"):
+        client.get_document("gibberish")
+
+
+def test_client_lookup_propagates_unexpected_errors():
+    """Test unexpected upstream errors are not swallowed."""
+    def resolve(**kwargs):
+        """Simulate an unexpected upstream failure."""
+        raise RuntimeError("kaputt")
+
+    client = UsptoOpendataClient(client=FakePatentDataClient(metadata=resolve))
+    with pytest.raises(RuntimeError, match="kaputt"):
+        client.get_document("US2548918")
+
+
+def test_crawl_helper_delegates():
+    """Test the crawl helper delegates to the generic client."""
+    client = Mock()
+    client.crawl.return_value = ["US11646472"]
+    query = SmartMunch({"expression": "applicationMetaData.patentNumber:11646472"})
+
+    assert uspto_opendata_crawl(client, "pub-number", query, 50) == ["US11646472"]
+    client.crawl.assert_called_once_with("pub-number", query, 50)
+
+
+def test_expression_structured_fields():
+    """Test applicant, inventor, and classification field expressions."""
+    assert USPTOExpression.pair_to_lucene("applicant", "ACME")["query"] == (
+        "applicationMetaData.firstApplicantName:(ACME)"
+    )
+    assert USPTOExpression.pair_to_lucene("inventor", "Jane Doe")["query"] == (
+        'applicationMetaData.inventorBag.inventorNameText:("Jane Doe")'
+    )
+    assert USPTOExpression.pair_to_lucene("class", "G06F or H04L")["query"] == (
+        "applicationMetaData.cpcClassificationBag:(G06F or H04L)"
+    )
+    assert "error" in USPTOExpression.pair_to_lucene("applicant", "   ")
+
+
+def test_expression_patent_number_list_skips_empty_terms():
+    """Test empty list entries do not create empty query terms."""
+    expression = USPTOExpression.pair_to_lucene(
+        "patentnumber", "US11646472, , US20210138233")["query"]
+    assert expression.startswith("(applicationMetaData.patentNumber:11646472")
+    assert expression.endswith("(applicationMetaData.earliestPublicationNumber:20210138233)")
+    assert " OR " in expression
+
+
+def test_expression_patent_number_invalid():
+    """Test invalid patent numbers and empty expressions are reported."""
+    assert "error" in USPTOExpression.pair_to_lucene("patentnumber", "not-a-number")
+    assert "error" in USPTOExpression.pair_to_lucene("patentnumber", ", ,")
+
+
+def test_expression_patent_number_short():
+    """Test short patent numbers query patent and publication fields."""
+    assert USPTOExpression.pair_to_lucene("patentnumber", "US2548918")["query"] == (
+        "(applicationMetaData.patentNumber:2548918"
+        " OR applicationMetaData.earliestPublicationNumber:2548918)"
+    )
+
+
+def test_expression_country_empty():
+    """Test an empty country criterion adds no constraint."""
+    assert USPTOExpression.pair_to_lucene("country", "")["query"] == (
+        "applicationMetaData.applicationNumberText:*"
+    )
+
+
+def test_expression_single_date_and_invalid_date():
+    """Test single dates are formatted and invalid dates are reported."""
+    assert USPTOExpression.pair_to_lucene("pubdate", "2020-05-01")["query"] == (
+        "applicationMetaData.earliestPublicationDate:2020-05-01"
+    )
+    assert "error" in USPTOExpression.pair_to_lucene("appdate", "not-a-date")
+
+
+def test_expand_field_aliases_handles_empty_expression():
+    """Test empty expressions pass through unchanged."""
+    assert expand_field_aliases(None) is None
+    assert expand_field_aliases("") == ""
+

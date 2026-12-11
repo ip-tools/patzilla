@@ -8,7 +8,7 @@ import pytest
 from starlette.exceptions import HTTPException
 
 from patzilla.access.generic.exceptions import SearchException
-from patzilla.access.uspto import pdf
+from patzilla.access.uspto import image, pdf
 from patzilla.access.uspto.pdf import (
     UsptoDocumentAccess,
     UsptoPdfReferenceType,
@@ -66,7 +66,9 @@ def test_document_viewer_url(monkeypatch):
 def test_url_to_pdf(monkeypatch):
     """Test url to pdf."""
     monkeypatch.setattr(pdf, "to_pdf", lambda url: io.BytesIO(b"%PDF"))
-    assert url_to_pdf("https://images.example/1") == b"%PDF"
+    # Use a unique URL so the application object cache does not interfere.
+    url = "https://images.example/{}".format(uuid.uuid4().hex)
+    assert url_to_pdf(url) == b"%PDF"
 
 
 def test_fetch_url(monkeypatch):
@@ -123,6 +125,21 @@ def test_uspto_document_access_inquire_images_invalid_document(monkeypatch):
     access = UsptoDocumentAccess("invalid")
     access.document = None
     assert access.inquire_images() is None
+
+
+def test_uspto_document_access_inquire_images_logs_upstream_error(monkeypatch, caplog):
+    """Test an upstream error payload is logged and returned."""
+    http = Mock()
+    monkeypatch.setattr(pdf, "http", http)
+    response = Mock()
+    response.status_code = 200
+    response.json.return_value = {"error": "search failed", "patents": []}
+    http.post.return_value = response
+
+    data = UsptoDocumentAccess("US2548918").inquire_images()
+
+    assert data == {"error": "search failed", "patents": []}
+    assert "search failed" in caplog.text
 
 
 def test_uspto_document_access_inquire_images_202(monkeypatch):
@@ -271,6 +288,29 @@ def test_document_pdf_url(monkeypatch):
         "location": "https://ppubs.example/pdf/US-12776232-B2",
         "origin": "USPTO",
     }
+
+    monkeypatch.setattr(pdf.ppubs_session, "get_pdf_url", lambda document: None)
+    assert document_pdf_url("US2548918") is None
+
+
+def test_fetch_first_drawing(monkeypatch):
+    """Test the first drawing is fetched as a PNG for strings and numbers."""
+    calls = []
+
+    def fake_fetch_png(document_number, section):
+        """Record the requested document and section."""
+        calls.append((document_number, section))
+        return b"PNG"
+
+    monkeypatch.setattr(image, "fetch_png", fake_fetch_png)
+
+    assert image.fetch_first_drawing("US2548918") == b"PNG"
+    assert image.fetch_first_drawing(
+        {"country": "US", "number": "2548918", "kind": ""}) == b"PNG"
+    assert calls == [
+        ("US2548918", UsptoPdfSection.DRAWINGS),
+        ("US2548918", UsptoPdfSection.DRAWINGS),
+    ]
 
 
 def test_fetch_png(monkeypatch):

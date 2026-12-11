@@ -112,3 +112,59 @@ def test_crawl_handler_delegates(monkeypatch):
     )
     assert result == {"numbers": ["US11646472"]}
     assert captured == {"constituents": "pub-number", "expression": "test", "chunksize": 10}
+
+
+def test_status_handler_returns_ok():
+    """Test the upstream status handler reports a healthy service."""
+    client = FakeClient(data=make_result())
+    assert service.status_upstream_uspto_handler(client) == "OK"
+    assert client.calls[0][0].expression == "applicationMetaData.applicationNumberText:18045436"
+    assert client.calls[0][1].limit == 1
+
+
+def test_status_handler_rejects_empty_upstream_response():
+    """Test the upstream status handler fails on empty responses."""
+    with pytest.raises(AssertionError, match="Empty response"):
+        service.status_upstream_uspto_handler(FakeClient(data=make_result(count=0)))
+
+
+def test_search_handler_rejects_invalid_paging():
+    """Test invalid paging parameters are reported as service errors."""
+    with pytest.raises(service.ServiceError) as ex:
+        service.uspto_published_data_search_handler(
+            Response(), FakeClient(), {"expression": "test", "range_begin": "invalid"})
+    assert ex.value.errors[0]["name"] == "range_begin"
+
+
+def test_search_handler_wraps_unexpected_errors(monkeypatch):
+    """Test unexpected search errors are wrapped for API clients."""
+    def fail(client, query, options):
+        """Simulate an unexpected search failure."""
+        raise RuntimeError("kaputt")
+
+    monkeypatch.setattr(service, "uspto_opendata_search", fail)
+    with pytest.raises(service.ServiceError) as ex:
+        service.uspto_published_data_search_handler(
+            Response(), FakeClient(), {"expression": "test"})
+    assert "RuntimeError: kaputt" in ex.value.detail
+
+
+def test_crawl_handler_rejects_invalid_chunksize():
+    """Test invalid chunk sizes are reported as service errors."""
+    with pytest.raises(service.ServiceError) as ex:
+        service.uspto_published_data_crawl_handler(
+            FakeClient(), {"expression": "test", "chunksize": "invalid"})
+    assert ex.value.errors[0]["name"] == "chunksize"
+
+
+def test_crawl_handler_wraps_unexpected_errors(monkeypatch):
+    """Test unexpected crawl errors are wrapped for API clients."""
+    def fail(client, constituents, query, chunksize):
+        """Simulate an unexpected crawler failure."""
+        raise RuntimeError("kaputt")
+
+    monkeypatch.setattr(service, "uspto_opendata_crawl", fail)
+    with pytest.raises(service.ServiceError) as ex:
+        service.uspto_published_data_crawl_handler(
+            FakeClient(), {"expression": "test"})
+    assert "RuntimeError: kaputt" in ex.value.detail

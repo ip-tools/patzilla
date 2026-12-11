@@ -1,8 +1,12 @@
 # -*- coding: utf-8 -*-
+import pytest
 import requests
 
+from patzilla.access.uspto import ppubs
 from patzilla.access.uspto.ppubs import (
+    PpubsRateLimitError,
     PpubsSession,
+    PpubsSessionError,
     build_pdf_url,
     document_candidates,
 )
@@ -101,6 +105,24 @@ def test_document_candidates_foreign():
     assert document_candidates("EP666666") == []
 
 
+def test_document_candidates_special_kinds():
+    """Test default kind codes for design, plant, reissue, and statutory patents."""
+    assert document_candidates("USD1158201") == [("USPAT", "US-D1158201-S")]
+    assert document_candidates("USPP34567") == [
+        ("USPAT", "US-PP34567-P2"),
+        ("USPAT", "US-PP34567-P3"),
+        ("USPAT", "US-PP34567-P1"),
+    ]
+    assert document_candidates("USRE12345") == [("USPAT", "US-RE12345-E")]
+    assert document_candidates("USH1234") == [("USPAT", "US-H1234-H")]
+
+
+def test_document_candidates_without_number(monkeypatch):
+    """Test documents without a number yield no candidates."""
+    monkeypatch.setattr(ppubs, "split_patent_number", lambda document: {"country": "US", "number": ""})
+    assert document_candidates("US") == []
+
+
 def test_session_token_is_cached():
     """Test session token is cached."""
     http = FakeHttp(post_responses=[token_response()])
@@ -195,3 +217,84 @@ def test_session_get_pdf_url():
         "https://ppubs.uspto.gov/api/pdf/downloadPdf/US-12776232-B2"
         "?source=USPAT&requestToken=token-1"
     )
+
+
+def test_session_token_requires_header():
+    """Test a session response without an access token is rejected."""
+    http = FakeHttp(post_responses=[FakeResponse()])
+    session = make_session(http)
+    with pytest.raises(PpubsSessionError, match="x-access-token"):
+        session.get_token()
+
+
+def test_session_returns_none_for_unknown_document():
+    """Test unknown documents yield no PDF URL or content."""
+    session = make_session(FakeHttp())
+    assert session.get_pdf_url("EP666666") is None
+    assert session.fetch_pdf("EP666666") is None
+
+
+def test_session_fetch_pdf_gives_up_after_unauthorized():
+    """Test repeated authorization failures stop the download."""
+    http = FakeHttp(
+        post_responses=[token_response("token-1"), token_response("token-2")],
+        get_responses=[FakeResponse(status_code=401), FakeResponse(status_code=401)],
+    )
+    session = make_session(http)
+    assert session.fetch_pdf("US12776232B2") is None
+
+
+def test_session_fetch_pdf_returns_none_for_unexpected_status():
+    """Test unexpected upstream statuses yield no document."""
+    http = FakeHttp(
+        post_responses=[token_response()],
+        get_responses=[FakeResponse(status_code=500)],
+    )
+    session = make_session(http)
+    assert session.fetch_pdf("US12776232B2") is None
+
+
+def test_session_fetch_pdf_raises_when_rate_limited():
+    """Test exhausted rate-limit retries raise a dedicated error."""
+    http = FakeHttp(
+        post_responses=[token_response()],
+        get_responses=[FakeResponse(status_code=429) for _ in range(3)],
+    )
+    sleeps = []
+    session = make_session(http, sleep=sleeps.append)
+
+    with pytest.raises(PpubsRateLimitError, match="rate limit exceeded"):
+        session.fetch_pdf("US12776232B2")
+    assert sleeps == [5.0, 5.0, 5.0]
+
+
+def test_retry_after_parsing():
+    """Test Retry-After headers are parsed with safe defaults."""
+    def response_with(**headers):
+        """Build a requests response with the given headers."""
+        response = requests.Response()
+        response.headers.update(headers)
+        return response
+
+    assert PpubsSession._retry_after(response_with()) == 5.0
+    assert PpubsSession._retry_after(response_with(**{"Retry-After": "2"})) == 2.0
+    assert PpubsSession._retry_after(response_with(**{"Retry-After": "0"})) == 1.0
+    assert PpubsSession._retry_after(response_with(**{"Retry-After": "soon"})) == 5.0
+
+
+def test_throttle_waits_for_request_interval():
+    """Test consecutive requests honour the configured interval."""
+    times = iter([1000.4, 1000.4])
+    sleeps = []
+    session = make_session(
+        FakeHttp(),
+        clock=lambda: next(times),
+        sleep=sleeps.append,
+        request_interval=1.0,
+    )
+    session._last_request = 1000.0
+
+    session._throttle()
+
+    assert sleeps == pytest.approx([0.6])
+    assert session._last_request == 1000.4
