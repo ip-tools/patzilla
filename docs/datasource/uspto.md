@@ -43,9 +43,13 @@ The command line interface provides the same functionality:
 
 ```shell
 export USPTO_API_KEY=your-api-key
-patzilla uspto search 'applicationMetaData.inventorBag.inventorNameText:Smith'
+patzilla uspto search 'inventorNameText:Smith'
 patzilla uspto document US11646472
 ```
+
+Query expressions accept the short field aliases used by the query builder, for
+example `inventorNameText` and `applicationNumberText`. The adapter expands them
+to the fully qualified ODP field paths.
 
 ## Full document PDFs
 
