@@ -12,7 +12,7 @@ const {EspacenetFulltext} = require("patzilla.access.epo.espacenet");
 const {IFIClaimsFulltext} = require("patzilla.access.ificlaims");
 const {OpsBaseViewMixin, citations_environment_button} = require("./util");
 const {OpsFamilyCompactCollectionView, OpsFamilyVerboseCollectionView, OpsFamilyCitationsCollectionView} = require("./biblio-family");
-const {xhr_decode_error} = require("patzilla.lib.util");
+const {xhr_decode_error, dispose_bootstrap_components} = require("patzilla.lib.util");
 
 require('jquery.shorten.1.0');
 
@@ -320,6 +320,13 @@ const DocumentDetailsController = MarionetteController.extend({
         var template_single = require('./fulltext.html');
 
         if (content_element) {
+
+            // Dispose components owned by the old fulltext markup before replacing it.
+            var replace_content = function(html) {
+                dispose_bootstrap_components(content_element);
+                content_element.html(html);
+            };
+
             this.indicate_activity(container, true);
             details.then(function(data, datasource_label) {
                 _this.indicate_activity(container, false);
@@ -334,7 +341,7 @@ const DocumentDetailsController = MarionetteController.extend({
                             content: data.html,
                             datasource: datasource_label,
                         });
-                        content_element.html(content);
+                        replace_content(content);
 
                     // New format: Object keyed by language.
                     } else {
@@ -370,7 +377,7 @@ const DocumentDetailsController = MarionetteController.extend({
                         // Render HTML content for single or multiple languages.
                         var template_multi = require('./fulltext-multi.html');
                         var html_content = template_multi({identifier: identifier, items: parts});
-                        content_element.html(html_content);
+                        replace_content(html_content);
 
                     }
 
@@ -386,7 +393,7 @@ const DocumentDetailsController = MarionetteController.extend({
                 log('Fetching fulltext for document failed:', data);
                 _this.indicate_activity(container, false);
                 if (data && data.html) {
-                    content_element.html(template_single({
+                    replace_content(template_single({
                         title: title,
                         content: data.html,
                         language: undefined,

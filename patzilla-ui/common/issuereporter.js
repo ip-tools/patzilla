@@ -227,6 +227,8 @@ export const IssueReporterGui = Backbone.Model.extend({
         dialog.appendTo("body");
 
         // Setup and reset
+        var session_id = (this.dialog_session || 0) + 1;
+        this.dialog_session = session_id;
         var modal = bootstrap.Modal.getOrCreateInstance(dialog[0]);
         var modal_shown = false;
         dialog.off('.issueReporter');
@@ -252,6 +254,7 @@ export const IssueReporterGui = Backbone.Model.extend({
         modal.show();
 
         dialog.find('#issue-reporter-send-button').show();
+        dialog.find('#issue-reporter-spinner').hide();
         dialog.find('#issue-reporter-status').empty();
 
         var setup_header = function() {
@@ -279,12 +282,16 @@ export const IssueReporterGui = Backbone.Model.extend({
 
             options.element_spinner = dialog.find('#issue-reporter-spinner');
             options.element_status  = dialog.find('#issue-reporter-status');
+            options.session = session_id;
 
             options.dialog = {
                 what: dialog.find('#issue-reporter-what').val(),
                 remark: dialog.find('#issue-reporter-remark').val(),
             };
             _this.submit(options).then(function() {
+                if (_this.dialog_session !== session_id) {
+                    return;
+                }
                 dialog.find('#issue-reporter-send-button').hide();
             });
         });
@@ -311,15 +318,27 @@ export const IssueReporterGui = Backbone.Model.extend({
 
         var spinner = $(options.element_spinner);
         var status_text = $(options.element_status);
+        var session_id = options.session;
+        var _this = this;
+        var is_current_session = function() {
+            return session_id === undefined || _this.dialog_session === session_id;
+        };
+
         spinner.show();
 
         // TODO: Decouple from navigatorApp
         return this.reporter.send(issue, {targets: options.targets}).then(function() {
+            if (!is_current_session()) {
+                return;
+            }
             spinner.hide();
             navigatorApp.ui.user_alert(
                 'Report sent successfully. Thank you for giving feedback, ' +
                 'we will get back to you on this issue.', 'success', status_text);
         }).fail(function() {
+            if (!is_current_session()) {
+                return;
+            }
             spinner.hide();
             navigatorApp.ui.user_alert(
                 'Automatic system report failed. Please get back to us via vendor contact address.', 'error', status_text);
