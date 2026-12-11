@@ -160,7 +160,7 @@ class SipExpression:
             ccids = []
             for country in entries:
                 country = country.upper()
-                sip_country = SipCountry.objects(cc=country).first()  # ty: ignore[unresolved-attribute]
+                sip_country = SipCountry.objects(cc=country).first()  # ty: ignore[missing-attribute]
                 if sip_country:
                     sip_ccid = sip_country.ccid
                     ccids.append(sip_ccid)
@@ -437,8 +437,8 @@ class SipCqlClass(SipCqlBase):
         else:
             modifier = 'SmartSelect="false"'
 
-        sip_ipc = SipIpcClass.objects(ipc=ipc_ops).first()  # ty: ignore[unresolved-attribute]
-        sip_cpc = SipCpcClass.objects(cpc=ipc_ops).first()  # ty: ignore[unresolved-attribute]
+        sip_ipc = SipIpcClass.objects(ipc=ipc_ops).first()  # ty: ignore[missing-attribute]
+        sip_cpc = SipCpcClass.objects(cpc=ipc_ops).first()  # ty: ignore[missing-attribute]
         if not sip_ipc and not sip_cpc:
             message = 'SIP query: Class "{0}" could not be resolved.'.format(ipc_ops)
             logger.warning(message)

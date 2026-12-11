@@ -68,7 +68,7 @@ def import_countries(xlsfile, force=False):
 
     log.info('SIP country map: Starting import')
 
-    count = SipCountry.objects().count()  # ty: ignore[unresolved-attribute]
+    count = SipCountry.objects().count()  # ty: ignore[missing-attribute]
     if count > 0:
         if force:
             log.info('SIP country map: Dropping collection because of "--force"')
@@ -93,7 +93,7 @@ def import_countries(xlsfile, force=False):
         country = SipCountry(ccid=ccid, cc=cc)
         country.save()
 
-    count = SipCountry.objects().count()  # ty: ignore[unresolved-attribute]
+    count = SipCountry.objects().count()  # ty: ignore[missing-attribute]
     log.info('SIP country map: Imported {0} entries'.format(count))
 
 
@@ -101,7 +101,7 @@ def import_ipc_classes(xlsfile, force=False):
 
     log.info('SIP IPC class map: Starting import, this might take some time')
 
-    count = SipIpcClass.objects().count()  # ty: ignore[unresolved-attribute]
+    count = SipIpcClass.objects().count()  # ty: ignore[missing-attribute]
     if count > 0:
         if force:
             log.info('SIP IPC class map: Dropping collection because of "--force"')
@@ -149,7 +149,7 @@ def import_ipc_classes(xlsfile, force=False):
         ipc_class = SipIpcClass(itid=itid, ipc=ipc_docdb)
         ipc_class.save()
 
-    count = SipIpcClass.objects().count()  # ty: ignore[unresolved-attribute]
+    count = SipIpcClass.objects().count()  # ty: ignore[missing-attribute]
     log.info('SIP IPC class map: Imported {0} entries'.format(count))
 
 
@@ -161,7 +161,7 @@ def import_cpc_classes(filename, force=False):
 
     log.info('SIP CPC class map: Starting import, this might take some time')
 
-    count = SipCpcClass.objects().count()  # ty: ignore[unresolved-attribute]
+    count = SipCpcClass.objects().count()  # ty: ignore[missing-attribute]
     if count > 0:
         if force:
             log.info('SIP CPC class map: Dropping collection because of "--force"')
@@ -252,5 +252,5 @@ def import_cpc_classes(filename, force=False):
         ipc_class = SipCpcClass(cpcid=cpcid, cpc=ipc_docdb)
         ipc_class.save()
 
-    count = SipCpcClass.objects().count()  # ty: ignore[unresolved-attribute]
+    count = SipCpcClass.objects().count()  # ty: ignore[missing-attribute]
     log.info('SIP CPC class map: Imported {0} entries'.format(count))

@@ -100,7 +100,7 @@ def test_measure_upstream_creates_and_updates_metrics(mongo_db):
     manager = UserMetricsManager()
 
     manager.measure_upstream("ops", 100, userid="user-1")
-    metrics = UserMetrics.objects.get(userid="user-1")  # ty: ignore[unresolved-attribute]
+    metrics = UserMetrics.objects.get(userid="user-1")  # ty: ignore[missing-attribute]
     assert metrics.transfer["ops"] == {"total_response_size": 100, "message_count": 1}
 
     manager.measure_upstream("ops", 50, userid="user-1")
@@ -111,7 +111,7 @@ def test_measure_upstream_creates_and_updates_metrics(mongo_db):
 def test_measure_upstream_records_anonymous_transfers(mongo_db):
     UserMetricsManager().measure_upstream("ops", 100, userid=None)
 
-    metrics = UserMetrics.objects.get(userid=None)  # ty: ignore[unresolved-attribute]
+    metrics = UserMetrics.objects.get(userid=None)  # ty: ignore[missing-attribute]
     assert metrics.transfer["ops"] == {"total_response_size": 100, "message_count": 1}
 
 
@@ -130,7 +130,7 @@ def test_user_manager_creates_user_and_rejects_duplicate(mongo_db, caplog):
 
     assert user is not None
     assert user.check_password("secret-password") is True
-    assert User.objects(username="managed@example.org").count() == 1  # ty: ignore[unresolved-attribute]
+    assert User.objects(username="managed@example.org").count() == 1  # ty: ignore[missing-attribute]
 
     assert UserManager.add_user(
         username="managed@example.org",

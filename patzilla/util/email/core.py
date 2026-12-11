@@ -12,7 +12,7 @@ from email.mime.base import MIMEBase
 from email.mime.text import MIMEText
 from email.mime.audio import MIMEAudio
 from email.mime.image import MIMEImage
-from email._parseaddr import AddressList  # ty: ignore[unresolved-import]
+from email._parseaddr import AddressList  # ty: ignore[import-not-found]
 
 log = logging.getLogger(__name__)
 

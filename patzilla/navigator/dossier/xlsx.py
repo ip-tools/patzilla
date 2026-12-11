@@ -21,7 +21,7 @@ log = logging.getLogger(__name__)
 
 # Save vanilla method
 # TODO: Use different variable than an unknown attribute on the object itself.
-Worksheet.write_url_dist = Worksheet.write_url  # ty: ignore[unresolved-attribute]
+Worksheet.write_url_dist = Worksheet.write_url  # ty: ignore[missing-attribute]
 
 def write_url_deduce_title(self, row, col, url, cell_format=None, string=None, tip=None):
     if string is None:

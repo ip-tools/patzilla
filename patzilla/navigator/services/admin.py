@@ -19,7 +19,7 @@ router = APIRouter(tags=["admin"])
 @router.get("/api/admin/users/emails", name="admin-users-email-service",
             summary="Responds with email addresses of all customers")
 def admin_users_emails_handler(tag: t.Optional[str] = None):
-    users = User.objects()  # ty: ignore[unresolved-attribute]
+    users = User.objects()  # ty: ignore[missing-attribute]
     user_emails = []
     for user in users:
         if '@' not in user.username:

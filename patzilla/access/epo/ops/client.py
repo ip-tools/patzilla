@@ -70,7 +70,7 @@ def ops_client_factory(key, secret, metrics_manager=None):
     )
 
     # Attach metrics manager object to ops client instance.
-    ops.metrics_manager = metrics_manager or Mock()  # ty: ignore[unresolved-attribute]
+    ops.metrics_manager = metrics_manager or Mock()  # ty: ignore[missing-attribute]
 
     return ops
 

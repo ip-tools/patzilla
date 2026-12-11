@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 # (c) 2026 Andreas Motl <andreas.motl@ip-tools.org>
-# ty: ignore[unresolved-attribute,invalid-argument-type]
+# ty: ignore[missing-attribute,invalid-argument-type]
 """
 Unit and integration tests for email magic-link authentication and server-side sessions.
 

@@ -295,7 +295,7 @@ def is_rate_limited(
         return count > limit if reserved else count >= limit
 
     email_limit = settings.magic_link_rate_limit_count
-    email_count = MagicLinkToken.objects(  # ty: ignore[unresolved-attribute]
+    email_count = MagicLinkToken.objects(  # ty: ignore[missing-attribute]
         email=email,
         created_at__gte=window_start,
     ).count()
@@ -305,7 +305,7 @@ def is_rate_limited(
     if request_ip:
         # Allow a higher threshold per IP to avoid blocking shared office NATs.
         ip_limit = email_limit * 3
-        ip_count = MagicLinkToken.objects(  # ty: ignore[unresolved-attribute]
+        ip_count = MagicLinkToken.objects(  # ty: ignore[missing-attribute]
             request_ip=request_ip,
             created_at__gte=window_start,
         ).count()
@@ -495,7 +495,7 @@ def _account_query(email: str):
     Accounts matching a normalized mailbox. The explicit `email` takes precedence. The legacy `username`
     is only a fallback for records without an explicit email.
     """
-    return User.objects(  # ty: ignore[unresolved-attribute]
+    return User.objects(  # ty: ignore[missing-attribute]
         Q(email__iexact=email) | (Q(username__iexact=email) & (Q(email=None) | Q(email="")))
     )
 
@@ -537,7 +537,7 @@ def inspect_magic_link_token(raw_token: Optional[str]) -> MagicLinkToken:
     if not raw_token or not isinstance(raw_token, str):
         raise InvalidTokenError("Sign-in link is missing or invalid.")
 
-    token_doc = MagicLinkToken.objects(  # ty: ignore[unresolved-attribute]
+    token_doc = MagicLinkToken.objects(  # ty: ignore[missing-attribute]
         token_hash=hash_token(raw_token.strip())
     ).first()
 
@@ -571,14 +571,14 @@ def consume_magic_link(
     now = utcnow()
 
     # Atomic single-use consumption prevents race conditions and replay attacks.
-    token_doc = MagicLinkToken.objects(  # ty: ignore[unresolved-attribute]
+    token_doc = MagicLinkToken.objects(  # ty: ignore[missing-attribute]
         token_hash=token_hash,
         consumed_at=None,
         expires_at__gt=now,
     ).modify(set__consumed_at=now, new=True)
 
     if token_doc is None:
-        existing = MagicLinkToken.objects(token_hash=token_hash).first()  # ty: ignore[unresolved-attribute]
+        existing = MagicLinkToken.objects(token_hash=token_hash).first()  # ty: ignore[missing-attribute]
         if existing is None:
             raise InvalidTokenError("This sign-in link is invalid.")
         if existing.consumed_at is not None:

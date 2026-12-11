@@ -1,4 +1,4 @@
-# ty: ignore[unresolved-attribute]
+# ty: ignore[missing-attribute]
 import datetime
 from http.cookies import SimpleCookie
 from types import SimpleNamespace
@@ -60,14 +60,14 @@ def test_authenticate_session_updates_stale_last_seen(mongo_db):
 
     auth_user, auth_session, renewed = session_module.authenticate_session(token, settings)
 
-    assert auth_user.userid == user.userid
+    assert auth_user.userid == user.userid  # ty: ignore[missing-union-attribute]
     assert renewed is False
-    assert auth_session.last_seen_at > old_last_seen
+    assert auth_session.last_seen_at > old_last_seen  # ty: ignore[missing-union-attribute]
 
     persisted = UserSession.objects(id=stored.id).first()
     assert persisted.last_seen_at > old_last_seen
     # MongoDB stores datetimes with millisecond precision.
-    assert abs((auth_session.last_seen_at - persisted.last_seen_at).total_seconds()) < 1
+    assert abs((auth_session.last_seen_at - persisted.last_seen_at).total_seconds()) < 1  # ty: ignore[missing-union-attribute]
 
 
 @pytest.mark.parametrize("update_kind", ["renewal", "last_seen"])
@@ -129,7 +129,7 @@ def test_authenticate_session_reloads_after_update_race(
         auth_user, auth_session, renewed = result
         persisted = UserSession.objects(id=stored.id).first()
 
-        assert auth_user.userid == user.userid
+        assert auth_user.userid == user.userid  # ty: ignore[missing-union-attribute]
         assert renewed is False
         assert getattr(auth_session, changed_field) == getattr(persisted, changed_field)
         assert getattr(auth_session, changed_field) > original_value[0]

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# ty: ignore[unresolved-attribute]
+# ty: ignore[missing-attribute]
 """
 Integration tests for SIP concordance models against MongoDB.
 

@@ -80,7 +80,7 @@ def authenticate_password(username, password):
         return None, "login-failed"
 
     # find user
-    user = User.objects(username__iexact=username).first()  # ty: ignore[unresolved-attribute]
+    user = User.objects(username__iexact=username).first()  # ty: ignore[missing-attribute]
     if user is None or not user.check_password(password):
         return None, "login-failed"
 
