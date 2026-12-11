@@ -113,7 +113,7 @@
     "underscore-template-loader": "^1",
     "webpack": "^5",
     "webpack-cli": "^5 || ^7.0.0",
-    "webpack-dev-server": "^5",
+    "webpack-dev-server": "^5 || ^6.0.0",
     "webpack-notifier": "^1"
   },
   "resolutions": {
