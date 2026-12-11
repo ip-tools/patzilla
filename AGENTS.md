@@ -125,8 +125,8 @@ Those are examples how new data backends can be added, in different flavours.
 - Document public modules, classes, and functions with Python docstrings.
 - For features, add a page or section under `docs/` in MyST Markdown and verify
   the build with `poe docs-html`.
-- Add an entry to `CHANGES.md` under `## Development` for user-visible or
-  behavior changes. Tag entries like `[mw]`, `[ui]`, `[qa]`, `[feat]`, and `[doc]`.
+- Add an entry to `CHANGES.md` under `## Development` for features and important
+  user-visible changes. Tag entries like `[mw]`, `[ui]`, `[qa]`, `[feat]`, and `[doc]`.
 - Do not hand-edit generated or minified assets. Use `yarn build` for
   development bundles, `yarn release` for production bundles, and `make js`
   for the URL cleaner (`make js` also commits the regenerated file).
