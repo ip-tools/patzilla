@@ -61,6 +61,8 @@ def test_handle_response_rejects_unknown_content_type():
     "status,reason,text,expected_name,expected_status",
     [
         (400, "Bad Request", "CLIENT.CQL: invalid query", "expression", 400),
+        (401, "Unauthorized", "CLIENT.InvalidCredentials", "http-response", 401),
+        (403, "Forbidden", "CLIENT.NotAuthorized", "http-response", 403),
         (404, "Not Found", "SERVER.EntityNotFound", "http-response", 404),
         (404, "Not Found", "OPS - 404: Page not found", "http-response", 502),
         (
