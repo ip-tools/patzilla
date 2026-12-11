@@ -4903,10 +4903,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"material-design-icons-iconfont@npm:^5":
-  version: 5.0.1
-  resolution: "material-design-icons-iconfont@npm:5.0.1"
-  checksum: 10c0/6bdf7da74b45e8099ac12e955872515a4ee9c3fec850d7817217f44a1dea27a7a579fad40d1677302270876c850e0709b4c41147a15748b74c32ad69e0b84794
+"material-design-icons-iconfont@npm:^5 || ^6.0.0":
+  version: 6.7.0
+  resolution: "material-design-icons-iconfont@npm:6.7.0"
+  checksum: 10c0/21037623d981c1e964d427d8360d54931b390a3ad1d459a71aeb449fc073946d28517b8a9122d5042699c2ad622264af1088a3be5ba6e907c28f821288555686
   languageName: node
   linkType: hard
 
@@ -5466,7 +5466,7 @@ __metadata:
     localforage-backbone: "npm:^0.6"
     lz-string: "npm:^1"
     marionette: "npm:^5"
-    material-design-icons-iconfont: "npm:^5"
+    material-design-icons-iconfont: "npm:^5 || ^6.0.0"
     modernizr: "npm:^3"
     modernizr-loader: "npm:^1"
     moment: "npm:^2"
