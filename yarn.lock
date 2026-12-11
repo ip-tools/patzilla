@@ -4507,12 +4507,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"jquery-migrate@npm:^3.6":
-  version: 3.6.0
-  resolution: "jquery-migrate@npm:3.6.0"
+"jquery-migrate@npm:^3.6 || ^4.0.0":
+  version: 4.0.2
+  resolution: "jquery-migrate@npm:4.0.2"
   peerDependencies:
-    jquery: ">=3 <4"
-  checksum: 10c0/e663dd104708ca262207e3f790814db83934e59615d4f0654e215ac76f0fc7a0db5fec20d0f85fed0f1c04f5acfb51eacfd4e3b07165fffd98985dde9fbfda73
+    jquery: ">=4 <5"
+  checksum: 10c0/837f5bfdc1af8292b4f7a79c4dc50be6ecc7adf24260ea39119c1cfa4047391410de8bfc5b1118994ccacf6ddcbd0f2da195d9409abe95581412f3f5b9148d0a
   languageName: node
   linkType: hard
 
@@ -5455,7 +5455,7 @@ __metadata:
     jquery: "npm:^3.8"
     jquery-caret-plugin: "npm:^1.5"
     jquery-hotkeys: "npm:^0.2"
-    jquery-migrate: "npm:^3.6"
+    jquery-migrate: "npm:^3.6 || ^4.0.0"
     jquery.redirect: "npm:^1"
     jquery.viewport: "npm:^1"
     jrumble: "npm:^1"
