@@ -141,7 +141,7 @@
     "underscore": "^1.13",
     "uuid": "^11",
     "websocket-driver": "^0.8",
-    "yargs-parser": "^13"
+    "yargs-parser": "^13 || ^22.0.0"
   },
   "allowScripts": {
     "autonumeric": true,
