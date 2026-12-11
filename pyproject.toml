@@ -140,7 +140,7 @@ dependencies = [
   "python-epo-ops-client>=4.2.3,<5",
   "python-magic<1",
   "python-multipart<1",
-  "reportlab>=4,<5",
+  "reportlab>=4,<6",
   "repoze-lru<0.9",
   "requests<3",
   "simplejson<5",
