@@ -67,6 +67,9 @@ const KeywordEditorView = CollectionView.extend({
     id: "keyword-editor",
     // Close synchronously so Bootstrap cleans up before Marionette removes the view.
     className: "modal",
+    attributes: {
+        tabindex: "-1",
+    },
     template: require('./keyword-editor.html'),
     childView: KeywordEditorEntryView,
     childViewContainer: 'tbody',
