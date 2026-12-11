@@ -24,32 +24,45 @@ When no key is available, PatZilla skips the data source and continues without
 it. This also makes the adapter suitable for deployments where credentials are
 supplied only conditionally.
 
+For development or an alternative ODP-compatible endpoint, set `api_uri` in the
+`[datasource:uspto]` section, or the `USPTO_PATENT_DATA_BASE_URL` environment
+variable.
+
 ## Usage
 
 Use the `uspto` data source in the query builder, or query the HTTP API
 directly:
 
 ```shell
-curl 'http://localhost:6543/api/uspto/published-data/search?expression=applicationNumberText:18045436'
+curl 'http://localhost:6543/api/uspto/published-data/search?expression=inventorNameText:Smith&limit=25'
 ```
+
+Expressions use [ODP's Lucene syntax][ODP search API]. The adapter also expands
+the short field aliases used by the query builder, for example `patentNumber`,
+`applicationNumberText`, `inventorNameText`, `filingDate`, and
+`cpcClassificationBag`, to the fully qualified ODP field paths. PatZilla fetches
+at most 100 documents per request. When the `range_begin` parameter is present,
+it fetches the 100-document bucket containing that rank.
 
 Look up a document by patent, publication, or application number:
 
 ```shell
-curl 'http://localhost:6543/api/uspto/documents/US11646472.json'
+curl 'http://localhost:6543/api/uspto/documents/2021138233.json'
 ```
+
+Bare numbers are normalized before the lookup, so publication number
+`2021138233` resolves to `20210138233`. Invalid or non-US numbers return HTTP
+400; unknown documents return HTTP 404.
 
 The command line interface provides the same functionality:
 
 ```shell
 export USPTO_API_KEY=your-api-key
-patzilla uspto search 'inventorNameText:Smith'
-patzilla uspto document US11646472
+patzilla uspto search --limit 5 'inventorNameText:Smith'
+patzilla uspto document 2021138233
 ```
 
-Query expressions accept the short field aliases used by the query builder, for
-example `inventorNameText` and `applicationNumberText`. The adapter expands them
-to the fully qualified ODP field paths.
+Invalid numbers are reported as regular command errors.
 
 ## Full document PDFs
 
@@ -91,3 +104,4 @@ document from page images.
 [USPTO Open Data Portal (ODP)]: https://data.uspto.gov/
 [pyUSPTO]: https://github.com/DunlapCoddingPC/pyUSPTO
 [USPTO API key page]: https://data.uspto.gov/apikey
+[ODP search API]: https://data.uspto.gov/apis/patent-file-wrapper/search
