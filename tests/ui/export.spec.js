@@ -144,6 +144,7 @@ test('validates output format and ZIP content selection', async ({ page }) => {
 
   await zip.click();
   await expect(dialog.locator('#output-format')).toHaveText('ZIP');
+  await expect(zip).toHaveCSS('background-color', 'rgb(23, 162, 184)');
   await expect(dialog.locator('#zip-content')).toBeVisible();
   await send.click();
   await expect(status).toHaveText('Please choose any report or media format.');
@@ -153,6 +154,9 @@ test('validates output format and ZIP content selection', async ({ page }) => {
   await expect(dialog.locator(
     'input.export-content[name="export-report"]:checked'
   )).toHaveCount(5);
+  await expect(
+    dialog.locator('label[for="export-report-xlsx"]')
+  ).toHaveCSS('background-color', 'rgb(23, 162, 184)');
   await expect(dialog.locator('#report-parts'))
     .toHaveText('Workbook, Text report, PDF report, CSV, JSON');
 
