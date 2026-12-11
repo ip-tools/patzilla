@@ -558,8 +558,19 @@ const DocumentCarouselController = MarionetteController.extend({
         $('.drawings-carousel .carousel-control-next').off('click').on('click', function(event) {
             event.preventDefault();
             var carousel = $(this).closest('.ops-collection-entry').find('.drawings-carousel')[0];
+            if (!carousel || $(carousel).data('drawing-navigation-pending')) {
+                return;
+            }
+            $(carousel).data('drawing-navigation-pending', true);
             drawing_navigate(this, +1).done(function() {
-                carousel && bootstrap.Carousel.getOrCreateInstance(carousel).next();
+                $(carousel).removeData('drawing-navigation-pending');
+
+                // Skip completion if the document was removed while loading.
+                if (!document.documentElement.contains(carousel)) {
+                    return;
+                }
+                var instance = bootstrap.Carousel.getInstance(carousel);
+                instance && instance.next();
             });
         });
 
