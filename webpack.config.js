@@ -308,7 +308,7 @@ const config = {
             'patzilla.lib.backbone':                         path.resolve(__ui, 'lib', 'backbone'),
             'patzilla.lib.bootstrap':                        path.resolve(__ui, 'lib', 'bootstrap'),
             'patzilla.lib.marionette':                       path.resolve(__ui, 'lib', 'marionette'),
-            'patzilla.lib.radioplus':                        path.resolve(__ui, 'lib', 'radioplus'),
+            'patzilla.lib.selection':                        path.resolve(__ui, 'lib', 'selection'),
             'patzilla.lib.hero-checkbox':                    path.resolve(__ui, 'lib', 'hero-checkbox'),
             'patzilla.lib.mdc.dialog':                       path.resolve(__ui, 'lib', 'mdc', 'dialog'),
             'patzilla.lib.mdc.material-icons':               path.resolve(__ui, 'lib', 'mdc', 'material-icons'),

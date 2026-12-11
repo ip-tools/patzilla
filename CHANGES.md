@@ -2,6 +2,9 @@
 
 ## Development
 
+- [ui] Use native Bootstrap 5 button groups for query modifiers and export
+  options, replacing the custom RadioPlus selection handling. Clicking an
+  active order or family modifier again clears the selection.
 - [mw] Replaced the deprecated `python-jwt` package with `jwcrypto` for
   signing and verifying opaque links.
 - [mw] Migrated to Python 3

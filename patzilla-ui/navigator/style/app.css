@@ -185,6 +185,17 @@ body {
     overflow-y: auto;
 }
 
+/* Keep the teal highlight for selected export options. */
+#export-dialog .btn-check:checked + .btn {
+    --bs-btn-active-color: #fff;
+    --bs-btn-active-bg: var(--bs-info);
+    --bs-btn-active-border-color: var(--bs-info);
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: var(--bs-info);
+    --bs-btn-hover-border-color: var(--bs-info);
+    --bs-btn-focus-shadow-rgb: var(--bs-info-rgb);
+}
+
 #export-dialog .slider-tick-label {
     pointer-events: none;
 }

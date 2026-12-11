@@ -31,7 +31,7 @@ export const NavigatorApp = Application.extend({
     },
 
     get_datasource: function() {
-        var datasource = $('#datasource > .btn.active').data('value');
+        var datasource = $('#datasource input[name="datasource"]:checked').val();
         return datasource;
     },
 

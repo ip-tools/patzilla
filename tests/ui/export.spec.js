@@ -77,8 +77,8 @@ test('updates document content when the dialog is reopened', async ({ page }) =>
   await prepareExport(page);
 
   const dialog = page.locator('#export-dialog');
-  const display = dialog.locator('.export-format[data-value="display"]');
-  const share = dialog.locator('.export-format[data-value="link_embed"]');
+  const display = dialog.locator('label[for="export-format-display"]');
+  const share = dialog.locator('label[for="export-format-link-embed"]');
 
   const footerBox = await dialog.locator('.modal-footer').boundingBox();
   const closeBox = await dialog
@@ -130,8 +130,10 @@ test('validates output format and ZIP content selection', async ({ page }) => {
   const dialog = page.locator('#export-dialog');
   const status = dialog.locator('#export-dialog-status-text');
   const send = dialog.locator('#export-dialog-send-button');
-  const zip = dialog.locator('.export-format[data-value="zip"]');
-  const reports = dialog.locator('.export-content[data-name="report"]');
+  const zip = dialog.locator('label[for="export-format-zip"]');
+  const reports = dialog.locator(
+    'input.export-content[name="export-report"]'
+  );
   const reportAll = dialog.locator(
     '[data-name="report"] [data-select-all]'
   );
@@ -142,21 +144,25 @@ test('validates output format and ZIP content selection', async ({ page }) => {
 
   await zip.click();
   await expect(dialog.locator('#output-format')).toHaveText('ZIP');
+  await expect(zip).toHaveCSS('background-color', 'rgb(23, 162, 184)');
   await expect(dialog.locator('#zip-content')).toBeVisible();
   await send.click();
   await expect(status).toHaveText('Please choose any report or media format.');
 
   await reportAll.click();
-  await expect(reports.locator('[aria-pressed="true"]')).toHaveCount(0);
+  await expect(reports).toHaveCount(5);
   await expect(dialog.locator(
-    '.export-content[data-name="report"][aria-pressed="true"]'
+    'input.export-content[name="export-report"]:checked'
   )).toHaveCount(5);
+  await expect(
+    dialog.locator('label[for="export-report-xlsx"]')
+  ).toHaveCSS('background-color', 'rgb(23, 162, 184)');
   await expect(dialog.locator('#report-parts'))
     .toHaveText('Workbook, Text report, PDF report, CSV, JSON');
 
   await reportAll.click();
   await expect(dialog.locator(
-    '.export-content[data-name="report"][aria-pressed="true"]'
+    'input.export-content[name="export-report"]:checked'
   )).toHaveCount(0);
   await expect(dialog.locator('#report-parts')).toHaveText('');
 });

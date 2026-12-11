@@ -288,10 +288,18 @@
                             </div>
                             <div class="col col-2" id="fulltext-modifier-chooser" style="display: flex; flex-direction: column">
                                 <span>Search&nbsp;in:</span>
-                                <button type="button" class="btn btn-outline-secondary active" aria-pressed="true" data-bs-toggle="button" data-name="fulltext" data-modifier="title">Title</button>
-                                <button type="button" class="btn btn-outline-secondary active" aria-pressed="true" data-bs-toggle="button" data-name="fulltext" data-modifier="abstract">Abstract</button>
-                                <button type="button" class="btn btn-outline-secondary active" aria-pressed="true" data-bs-toggle="button" data-name="fulltext" data-modifier="claim">Claims</button>
-                                <button type="button" class="btn btn-outline-secondary active" aria-pressed="true" data-bs-toggle="button" data-name="fulltext" data-modifier="description">Description</button>
+                                <input type="checkbox" class="btn-check" id="fulltext-title"
+                                       autocomplete="off" checked data-name="fulltext" data-modifier="title">
+                                <label class="btn btn-outline-secondary" for="fulltext-title">Title</label>
+                                <input type="checkbox" class="btn-check" id="fulltext-abstract"
+                                       autocomplete="off" checked data-name="fulltext" data-modifier="abstract">
+                                <label class="btn btn-outline-secondary" for="fulltext-abstract">Abstract</label>
+                                <input type="checkbox" class="btn-check" id="fulltext-claim"
+                                       autocomplete="off" checked data-name="fulltext" data-modifier="claim">
+                                <label class="btn btn-outline-secondary" for="fulltext-claim">Claims</label>
+                                <input type="checkbox" class="btn-check" id="fulltext-description"
+                                       autocomplete="off" checked data-name="fulltext" data-modifier="description">
+                                <label class="btn btn-outline-secondary" for="fulltext-description">Description</label>
                             </div>
                           </div>
                         </div>
@@ -333,16 +341,19 @@
                         <div class="btn-group" role="group" id="mode-syntax-buttons">
 
                             <!-- Toggle CQL vs. IKOFAX -->
-                            <label class="btn btn-outline-secondary btn-popover btn-syntax active"
-                                   data-name="syntax-cql"
-                                   >
-                              <input type="radio" checked>
+                            <input type="radio" class="btn-check btn-syntax"
+                                   name="syntax" id="syntax-cql" value="cql"
+                                   autocomplete="off" checked
+                                   data-name="syntax-cql" data-recompute="true">
+                            <label class="btn btn-outline-secondary btn-popover" for="syntax-cql">
                               CQL
                             </label>
-                            <label class="btn btn-outline-secondary btn-popover btn-syntax"
-                                   data-name="syntax-ikofax"
-                                   >
-                              <input type="radio">
+
+                            <input type="radio" class="btn-check btn-syntax"
+                                   name="syntax" id="syntax-ikofax" value="ikofax"
+                                   autocomplete="off"
+                                   data-name="syntax-ikofax" data-recompute="true">
+                            <label class="btn btn-outline-secondary btn-popover" for="syntax-ikofax">
                               IKOFAX
                             </label>
 
@@ -515,52 +526,49 @@
             <div>
 
                 <!-- Toggle: full-cycle -->
-                <button type="button"
-                        class="btn btn-outline-info btn-popover btn-full-cycle"
-                        data-name="full-cycle"
-                        aria-pressed="false"
-                        data-bs-content="Display entire publication cycle for each document"
-                        data-bs-trigger="hover" data-bs-placement="bottom"
-                        >
+                <input type="checkbox"
+                       class="btn-check btn-full-cycle"
+                       name="full-cycle" id="modifier-full-cycle"
+                       autocomplete="off"
+                       data-name="full-cycle" data-recompute="true">
+                <label class="btn btn-outline-info btn-popover"
+                       for="modifier-full-cycle"
+                       data-bs-content="Display entire publication cycle for each document"
+                       data-bs-trigger="hover" data-bs-placement="bottom"
+                       >
                   <i class="glyphicon glyphicon-repeat"></i>
                   Full cycle
-                </button>
+                </label>
 
                 <div class="btn-group" role="group" id="mode-order-buttons">
 
                     <!-- Toggle "First pub." -->
-                    <label class="btn btn-outline-info btn-popover btn-mode-order"
-                           data-name="first-pub"
-                           data-active-target="#mode-order-label"
-                           data-active-text="First pub."
+                    <input type="radio" class="btn-check btn-mode-order"
+                           name="mode-order" id="mode-order-first-pub" value="first-pub"
+                           autocomplete="off"
+                           data-name="first-pub" data-recompute="true">
+                    <label class="btn btn-outline-info btn-popover"
+                           for="mode-order-first-pub"
                            data-bs-content="Select first publication as representative document"
                            data-bs-trigger="hover" data-bs-placement="bottom"
                            >
-                      <input type="radio">
                       <i class="glyphicon glyphicon-sort-by-order"></i>
+                      First pub.
                     </label>
 
                     <!-- Toggle "Recent pub." -->
-                    <label class="btn btn-outline-info btn-popover btn-mode-order"
-                           data-name="recent-pub"
-                           data-active-target="#mode-order-label"
-                           data-active-text="Recent pub."
+                    <input type="radio" class="btn-check btn-mode-order"
+                           name="mode-order" id="mode-order-recent-pub" value="recent-pub"
+                           autocomplete="off"
+                           data-name="recent-pub" data-recompute="true">
+                    <label class="btn btn-outline-info btn-popover"
+                           for="mode-order-recent-pub"
                            data-bs-content="Select most recent publication as representative document"
                            data-bs-trigger="hover" data-bs-placement="bottom"
                            >
-                      <input type="radio">
                       <i class="glyphicon glyphicon-sort-by-order-alt"></i>
+                      Recent pub.
                     </label>
-
-                    <!-- Label for First vs. Recent pub. -->
-                    <button id="btn-mode-order-label"
-                            class="btn btn-outline-info btn-popover disabled"
-                            >
-                        <span id="mode-order-label"
-                            data-original-text="Default">
-                            Default
-                        </span>
-                    </button>
 
                 </div>
 
@@ -570,36 +578,46 @@
             <div>
 
                 <!-- Toggle "Family member by priority" -->
-                <button type="button"
-                        class="btn btn-outline-info btn-popover btn-family-swap-ger"
-                        data-name="family-swap-ger"
-                        data-bs-content="Prefer display of family member prioritized by DE, EP..B, WO, EP..A2, EP..A3, EP and US"
-                        data-bs-trigger="hover" data-bs-placement="bottom"
-                        >
+                <input type="checkbox"
+                       class="btn-check btn-family-swap-ger"
+                       name="family-swap-ger" id="modifier-family-swap-ger"
+                       autocomplete="off"
+                       data-name="family-swap-ger" data-recompute="true">
+                <label class="btn btn-outline-info btn-popover"
+                       for="modifier-family-swap-ger"
+                       data-bs-content="Prefer display of family member prioritized by DE, EP..B, WO, EP..A2, EP..A3, EP and US"
+                       data-bs-trigger="hover" data-bs-placement="bottom"
+                       >
                     <i class="glyphicon glyphicon-triangle-top"></i>
                     Family member by priority
-                </button>
+                </label>
 
                 <div class="btn-group" role="group" id="family-remove-buttons">
 
                     <!-- Toggle "Remove family members" -->
+                    <input type="radio" class="btn-check btn-family-remove"
+                           name="family-mode" id="family-mode-remove" value="remove"
+                           autocomplete="off"
+                           data-name="family-remove" data-recompute="true">
                     <label class="btn btn-outline-info btn-popover btn-family-remove"
-                           data-name="family-remove"
+                           for="family-mode-remove"
                            data-bs-content="Display just one document per patent family by removing family members"
                            data-bs-trigger="hover" data-bs-placement="bottom"
                            >
-                      <input type="radio">
                       <i class="glyphicon glyphicon-remove"></i>
                       Remove family members
                     </label>
 
                     <!-- Toggle "Replace family members" -->
+                    <input type="radio" class="btn-check btn-family-replace"
+                           name="family-mode" id="family-mode-replace" value="replace"
+                           autocomplete="off"
+                           data-name="family-replace" data-recompute="true">
                     <label class="btn btn-outline-info btn-popover btn-family-replace"
-                           data-name="family-replace"
+                           for="family-mode-replace"
                            data-bs-content="Display just one document per patent family by replacing family members"
                            data-bs-trigger="hover" data-bs-placement="bottom"
                            >
-                      <input type="radio">
                       <i class="glyphicon glyphicon-transfer"></i>
                       Replace family members
                     </label>
@@ -607,16 +625,19 @@
                 </div>
 
                 <!-- Toggle "All family members" -->
-                <button type="button"
-                        id="btn-family-full"
-                        class="btn btn-outline-info btn-popover btn-family-full"
-                        data-name="family-full"
-                        data-bs-content="Expand each hit to all family members"
-                        data-bs-trigger="hover" data-bs-placement="bottom"
-                        >
+                <input type="checkbox"
+                       class="btn-check btn-family-full"
+                       name="family-full" id="modifier-family-full"
+                       autocomplete="off"
+                       data-name="family-full" data-recompute="true">
+                <label class="btn btn-outline-info btn-popover btn-family-full"
+                       for="modifier-family-full"
+                       data-bs-content="Expand each hit to all family members"
+                       data-bs-trigger="hover" data-bs-placement="bottom"
+                       >
                     <i class="glyphicon glyphicon-user"></i>
                     Expand family
-                </button>
+                </label>
 
                 <div id="sorting-chooser" class="pull-right2" style="display: inline-block">
 

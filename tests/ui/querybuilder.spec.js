@@ -53,7 +53,7 @@ async function openQueryBuilder(page) {
   const dpma = page.locator('#datasource label[data-value="depatisnet"]');
   await expect(dpma).toBeVisible();
 
-  if (!(await dpma.evaluate((element) => element.classList.contains('active')))) {
+  if (!(await page.locator('#datasource-depatisnet').isChecked())) {
     await dpma.click();
   }
 
@@ -216,23 +216,72 @@ test('switches query modes and clears Standard form values', async ({ page }) =>
   await expect(page.locator('#btn-query-history')).toBeVisible();
 });
 
-test('selects, switches and clears radio-button modifiers', async ({ page }) => {
-  const first = page.locator('.btn-mode-order[data-name="first-pub"]');
-  const recent = page.locator('.btn-mode-order[data-name="recent-pub"]');
+test('selects and clears order modifiers', async ({ page }) => {
+  const first = page.locator('#mode-order-first-pub');
+  const recent = page.locator('#mode-order-recent-pub');
+  const firstLabel = page.locator('label[for="mode-order-first-pub"]');
+  const recentLabel = page.locator('label[for="mode-order-recent-pub"]');
 
-  await first.click();
-  await expect(first).toHaveClass(/\bactive\b/);
-  await expect(first).toHaveAttribute('aria-pressed', 'true');
+  await firstLabel.click();
+  await expect(first).toBeChecked();
+  await expect(recent).not.toBeChecked();
 
-  await recent.click();
-  await expect(recent).toHaveClass(/\bactive\b/);
-  await expect(first).not.toHaveClass(/\bactive\b/);
-  await expect(first).toHaveAttribute('aria-pressed', 'false');
+  await recentLabel.click();
+  await expect(recent).toBeChecked();
+  await expect(first).not.toBeChecked();
 
-  // Clicking the selected option again intentionally clears the selection.
-  await recent.click();
-  await expect(recent).not.toHaveClass(/\bactive\b/);
-  await expect(recent).toHaveAttribute('aria-pressed', 'false');
+  // Clicking the active option clears the group.
+  await recentLabel.click();
+  await expect(recent).not.toBeChecked();
+  await expect(first).not.toBeChecked();
+});
+
+test('clears order modifiers when resetting the form', async ({ page }) => {
+  const first = page.locator('#mode-order-first-pub');
+  const recent = page.locator('#mode-order-recent-pub');
+
+  await page.locator('label[for="mode-order-first-pub"]').click();
+  await expect(first).toBeChecked();
+
+  await page.evaluate(() => {
+    window.navigatorApp.queryBuilderView.clear_common_form_data();
+  });
+  await expect(first).not.toBeChecked();
+  await expect(recent).not.toBeChecked();
+
+  await page.locator('label[for="mode-order-recent-pub"]').click();
+  await page.evaluate(() => {
+    window.navigatorApp.queryBuilderView.set_common_form_data({ modifiers: {} });
+  });
+  await expect(first).not.toBeChecked();
+  await expect(recent).not.toBeChecked();
+});
+
+test('clears an active family modifier on re-click', async ({ page }) => {
+  const remove = page.locator('#family-mode-remove');
+  const replace = page.locator('#family-mode-replace');
+  const removeLabel = page.locator('label[for="family-mode-remove"]');
+  const replaceLabel = page.locator('label[for="family-mode-replace"]');
+
+  await removeLabel.click();
+  await expect(remove).toBeChecked();
+
+  // Mouse: clicking the active option clears the group.
+  await removeLabel.click();
+  await expect(remove).not.toBeChecked();
+  await expect(replace).not.toBeChecked();
+
+  // Keyboard: Space on the active radio clears the group.
+  await removeLabel.click();
+  await remove.focus();
+  await page.keyboard.press('Space');
+  await expect(remove).not.toBeChecked();
+
+  // Selecting another option still replaces the active one.
+  await removeLabel.click();
+  await replaceLabel.click();
+  await expect(replace).toBeChecked();
+  await expect(remove).not.toBeChecked();
 });
 
 test('switches datasource from the radio input', async ({ page }) => {
@@ -241,14 +290,14 @@ test('switches datasource from the radio input', async ({ page }) => {
 
   // Start from OPS so the keyboard action actually changes the selection.
   await ops.click();
-  await expect(ops).toHaveClass(/\bactive\b/);
+  await expect(page.locator('#datasource-ops')).toBeChecked();
   await expect(page.locator('#datasource-depatisnet')).not.toBeChecked();
 
   await page.locator('#datasource-depatisnet').focus();
   await page.keyboard.press('Space');
 
-  await expect(dpma).toHaveClass(/\bactive\b/);
-  await expect(ops).not.toHaveClass(/\bactive\b/);
+  await expect(dpma).toBeVisible();
+  await expect(page.locator('#datasource-ops')).not.toBeChecked();
   await expect(page.locator('#datasource-depatisnet')).toBeChecked();
   expect(await page.evaluate(() => window.navigatorApp.get_datasource())).toBe(
     'depatisnet'

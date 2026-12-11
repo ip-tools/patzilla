@@ -28,94 +28,107 @@
                 <div class="col-10">
 
                     <div class="btn-group"
-                         data-selection-release="false"
                          data-name="format"
                          data-label-target="#output-format"
                          role="group"
                     >
 
-                        <label class="btn btn-outline-secondary btn-symbol export-format"
+                        <input type="radio" class="btn-check export-format"
+                               name="export-format" id="export-format-display"
+                               value="display" autocomplete="off"
                                data-name="format"
                                data-value="display"
                                data-label="Display"
                                data-action-text="Display document numbers"
                                data-drill-down="#display-content"
                                >
-                            <input type="radio">
+                        <label class="btn btn-outline-secondary btn-symbol" for="export-format-display">
                             <i class="glyphicon glyphicon-align-left gi-2x"></i>
                             <br/>
                             Display
                         </label>
 
-                        <label class="btn btn-outline-secondary btn-symbol export-format"
+                        <input type="radio" class="btn-check export-format"
+                               name="export-format" id="export-format-csv"
+                               value="csv" autocomplete="off"
                                data-name="format"
                                data-value="csv"
                                data-label="CSV"
                                data-action-text="Download CSV file (comma-separated values)"
                                >
-                            <input type="radio">
+                        <label class="btn btn-outline-secondary btn-symbol" for="export-format-csv">
                             <i class="glyphicon glyphicon-list gi-2x"></i>
                             <br/>
                             CSV file
                         </label>
 
-                        <label class="btn btn-outline-secondary btn-symbol export-format"
+                        <input type="radio" class="btn-check export-format"
+                               name="export-format" id="export-format-xlsx"
+                               value="xlsx" autocomplete="off"
                                data-name="format"
                                data-value="xlsx"
                                data-label="XLSX"
                                data-action-text="Download Office Workbook file"
                                >
-                            <input type="radio">
+                        <label class="btn btn-outline-secondary btn-symbol" for="export-format-xlsx">
                             <i class="glyphicon glyphicon-list-alt gi-2x"></i>
                             <br/>
                             Office Workbook
                         </label>
 
-                        <label class="btn btn-outline-secondary btn-symbol export-format"
+                        <input type="radio" class="btn-check export-format"
+                               name="export-format" id="export-format-odt"
+                               value="odt" autocomplete="off"
                                data-name="format"
                                data-value="odt"
                                data-label="ODT"
                                data-action-text="Text document with summaries"
                                >
-                            <input type="radio">
+                        <label class="btn btn-outline-secondary btn-symbol" for="export-format-odt">
                             <i class="glyphicon glyphicon-text-background gi-2x"></i>
                             <br/>
                             Text report
                         </label>
 
-                        <label class="btn btn-outline-secondary btn-symbol export-format"
+                        <input type="radio" class="btn-check export-format"
+                               name="export-format" id="export-format-pdf"
+                               value="pdf" autocomplete="off"
                                data-name="format"
                                data-value="pdf"
                                data-label="PDF"
                                data-action-text="Download Workbook in PDF format"
                                >
-                            <input type="radio">
+                        <label class="btn btn-outline-secondary btn-symbol" for="export-format-pdf">
                             <img src="/static/img/icons/pdf.svg" class="pdf-svg" style="width: 36px; height: 36px"/>
                             <br/>
                             PDF report
                         </label>
 
-                        <label class="btn btn-outline-secondary btn-symbol export-format"
+                        <input type="radio" class="btn-check export-format"
+                               name="export-format" id="export-format-zip"
+                               value="zip" autocomplete="off"
                                data-name="format"
                                data-value="zip"
                                data-label="ZIP"
                                data-action-text="Download multi-format zip archive"
                                data-drill-down="#zip-content"
                                >
-                            <input type="radio">
+                        <label class="btn btn-outline-secondary btn-symbol" for="export-format-zip">
                             <i class="glyphicon glyphicon-folder-close gi-2x"></i>
                             <br/>
                             Zip archive
                         </label>
 
-                        <label class="btn btn-outline-secondary btn-symbol export-format"
+                        <input type="radio" class="btn-check export-format"
+                               name="export-format" id="export-format-link-embed"
+                               value="link_embed" autocomplete="off"
                                data-name="format"
                                data-value="link_embed"
                                data-label="URL"
                                data-action-text="Link to and embed resources"
                                data-drill-down="#link-embed-content"
                                >
-                            <input type="radio">
+                        <label class="btn btn-outline-secondary btn-symbol" for="export-format-link-embed">
                             <i class="glyphicon glyphicon-link gi-2x"></i>
                             <br/>
                             Share
@@ -166,64 +179,73 @@
                          role="group"
                     >
 
-                        <label class="btn btn-outline-secondary btn-symbol export-content"
+                        <input type="checkbox" class="btn-check export-content"
+                               name="export-report" id="export-report-xlsx"
+                               value="xlsx" autocomplete="off"
                                data-name="report"
                                data-value="xlsx"
                                data-label="Workbook"
                                data-action-text="Add Office Workbook file"
                                >
-                            <input type="checkbox">
+                        <label class="btn btn-outline-secondary btn-symbol" for="export-report-xlsx">
                             <i class="glyphicon glyphicon-list-alt"></i>
                             Workbook
                         </label>
 
-                        <label class="btn btn-outline-secondary btn-symbol export-content"
+                        <input type="checkbox" class="btn-check export-content"
+                               name="export-report" id="export-report-odt"
+                               value="odt" autocomplete="off"
                                data-name="report"
                                data-value="odt"
                                data-label="Text report"
                                data-action-text="Add text report">
-                            <input type="checkbox">
+                        <label class="btn btn-outline-secondary btn-symbol" for="export-report-odt">
                             <i class="glyphicon glyphicon-text-background"></i>
                             Text report
                         </label>
 
-                        <label class="btn btn-outline-secondary btn-symbol export-content"
+                        <input type="checkbox" class="btn-check export-content"
+                               name="export-report" id="export-report-pdf"
+                               value="pdf" autocomplete="off"
                                data-name="report"
                                data-value="pdf"
                                data-label="PDF report"
                                data-action-text="Add Workbook in PDF format"
                                >
-                            <input type="checkbox">
+                        <label class="btn btn-outline-secondary btn-symbol" for="export-report-pdf">
                             <img src="/static/img/icons/pdf.svg" class="pdf-svg"/>
                             PDF
                         </label>
 
-                        <label class="btn btn-outline-secondary btn-symbol export-content"
+                        <input type="checkbox" class="btn-check export-content"
+                               name="export-report" id="export-report-csv"
+                               value="csv" autocomplete="off"
                                data-name="report"
                                data-value="csv"
                                data-label="CSV"
                                data-action-text="Add CSV files (comma-separated values)"
                                >
-                            <input type="checkbox">
+                        <label class="btn btn-outline-secondary btn-symbol" for="export-report-csv">
                             <i class="glyphicon glyphicon-list"></i>
                             CSV
                         </label>
 
-                        <label class="btn btn-outline-secondary btn-symbol export-content"
+                        <input type="checkbox" class="btn-check export-content"
+                               name="export-report" id="export-report-json"
+                               value="json" autocomplete="off"
                                data-name="report"
                                data-value="json"
                                data-label="JSON"
                                data-action-text="Add JSON files"
                                >
-                            <input type="checkbox">
+                        <label class="btn btn-outline-secondary btn-symbol" for="export-report-json">
                             <i class="glyphicon glyphicon-list"></i>
                             JSON
                         </label>
 
-                        <button role="button"
+                        <button role="button" type="button"
                                 class="btn btn-outline-secondary btn-symbol"
-                                data-select-all
-                                data-select-target=".export-content">
+                                data-select-all>
                             <i class="glyphicon glyphicon-folder-open"></i>
                             All
                         </button>
@@ -246,76 +268,87 @@
                          role="group"
                       >
 
-                        <label class="btn btn-outline-secondary btn-symbol export-content"
+                        <input type="checkbox" class="btn-check export-content"
+                               name="export-media" id="export-media-pdf"
+                               value="pdf" autocomplete="off"
                                data-name="media"
                                data-value="pdf"
                                data-label="Full PDF"
                                data-action-text="Add full PDF documents"
                                >
-                            <input type="checkbox">
+                        <label class="btn btn-outline-secondary btn-symbol" for="export-media-pdf">
                             <img src="/static/img/icons/pdf.svg" class="pdf-svg"/>
                             PDF
                         </label>
 
-                        <label class="btn btn-outline-secondary btn-symbol export-content"
+                        <input type="checkbox" class="btn-check export-content"
+                               name="export-media" id="export-media-biblio"
+                               value="biblio" autocomplete="off"
                                data-name="media"
                                data-value="biblio"
                                data-label="Biblio"
                                data-action-text="Add bibliographic data (XML)"
                                >
-                            <input type="checkbox">
+                        <label class="btn btn-outline-secondary btn-symbol" for="export-media-biblio">
                             <i class="glyphicon glyphicon-tags"></i>
                             Biblio
                         </label>
 
-                        <label class="btn btn-outline-secondary btn-symbol export-content"
+                        <input type="checkbox" class="btn-check export-content"
+                               name="export-media" id="export-media-description"
+                               value="description" autocomplete="off"
                                data-name="media"
                                data-value="description"
                                data-label="Description"
                                data-action-text="Add fulltext of description (XML, TXT)"
                                >
-                            <input type="checkbox">
+                        <label class="btn btn-outline-secondary btn-symbol" for="export-media-description">
                             <i class="glyphicon glyphicon-list"></i>
                             Description
                         </label>
 
-                        <label class="btn btn-outline-secondary btn-symbol export-content"
+                        <input type="checkbox" class="btn-check export-content"
+                               name="export-media" id="export-media-claims"
+                               value="claims" autocomplete="off"
                                data-name="media"
                                data-value="claims"
                                data-label="Claims"
                                data-action-text="Add fulltext of claims (XML, TXT)"
                                >
-                            <input type="checkbox">
+                        <label class="btn btn-outline-secondary btn-symbol" for="export-media-claims">
                             <i class="glyphicon glyphicon-list"></i>
                             Claims
                         </label>
 
-                        <label class="btn btn-outline-secondary btn-symbol export-content"
+                        <input type="checkbox" class="btn-check export-content"
+                               name="export-media" id="export-media-register"
+                               value="register" autocomplete="off"
                                data-name="media"
                                data-value="register"
                                data-label="Legal"
                                data-action-text="Add register data (XML)"
                                >
-                            <input type="checkbox">
+                        <label class="btn btn-outline-secondary btn-symbol" for="export-media-register">
                             §
                             Legal
                         </label>
 
-                        <label class="btn btn-outline-secondary btn-symbol export-content"
+                        <input type="checkbox" class="btn-check export-content"
+                               name="export-media" id="export-media-family"
+                               value="family" autocomplete="off"
                                data-name="media"
                                data-value="family"
                                data-label="Family"
                                data-action-text="Add family data (XML)"
                                >
-                            <input type="checkbox">
+                        <label class="btn btn-outline-secondary btn-symbol" for="export-media-family">
                             <i class="glyphicon glyphicon-user"></i>
                             Family
                         </label>
 
-                        <button role="button"
+                        <button role="button" type="button"
                                 class="btn btn-outline-secondary btn-symbol"
-                                data-select-all
-                                data-select-target=".export-content">
+                                data-select-all>
                             <i class="glyphicon glyphicon-folder-open"></i>
                             All
                         </button>
