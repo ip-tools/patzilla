@@ -145,7 +145,7 @@ dependencies = [
   "requests<3",
   "simplejson<5",
   "tqdm<5",
-  "transitions<0.3",
+  "transitions<0.10",
   "uvicorn[standard]<1",
   "validate-email<2",
   "where<2",
