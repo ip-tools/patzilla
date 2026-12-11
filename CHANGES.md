@@ -2,6 +2,7 @@
 
 ## Development
 
+- [ui] Use regular body text size for error panel descriptions.
 - [ui] Fix document details spinner rotating around the pane center instead of
   its own center.
 - [ui] Use native Bootstrap 5 button groups for query modifiers and export
