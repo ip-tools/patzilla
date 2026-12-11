@@ -12,15 +12,23 @@
     </tr>
     </thead>
     <tbody>
+    <%
+    var citations_all = data.get_patent_citation_list(false, 'epodoc');
+    var citations_non_us = data.get_patent_citation_list(false, 'epodoc', {members_no_us: true});
+    %>
+    <% if (citations_all.length > 0) { %>
     <tr>
         <td><%= data.get_citations_environment_button() %></td>
         <td></td>
-        <td>Citation references from all family members (#<%= data.get_patent_citation_list(false, 'epodoc').length %>)</td>
+        <td>Citation references from all family members (#<%= citations_all.length %>)</td>
     </tr>
+    <% } %>
+    <% if (citations_non_us.length > 0) { %>
     <tr>
         <td><%= data.get_citations_environment_button({members_no_us: true}) %></td>
         <td></td>
         <td>Citation references from non-US family members</td>
     </tr>
+    <% } %>
     </tbody>
 </table>

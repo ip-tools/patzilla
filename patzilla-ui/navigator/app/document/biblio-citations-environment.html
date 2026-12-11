@@ -3,6 +3,22 @@
 // (c) 2013-2017 Andreas Motl, Elmyra UG
 %>
 
+<%
+var citations_list = [];
+if (data.has_citations(options)) {
+    citations_list = data.get_patent_citation_list(false, 'epodoc', options) || [];
+}
+citations_list = citations_list.filter(function(item) { return Boolean(item); });
+var citations_comma = citations_list.join(',');
+
+var citing_query = null;
+var publication_number = null;
+try {
+    citing_query = data.get_citing_query();
+    publication_number = data.get_publication_number('epodoc');
+} catch(err) {}
+%>
+<% if (citations_list.length > 0 || citing_query) { %>
 <div class="btn-group btn-popover do-not-print"
      data-bs-toggle="popover" data-bs-trigger="hover" data-bs-placement="top"
      data-bs-content="Explore citation environment"
@@ -11,11 +27,7 @@
         <i class="glyphicon glyphicon-search"></i>
     </button>
     <ul class="dropdown-menu">
-        <% if (data.has_citations()) { %>
-        <%
-        var citations_list  = data.get_patent_citation_list(false, 'epodoc', options);
-        var citations_comma = citations_list.join(',');
-        %>
+        <% if (citations_list.length > 0) { %>
         <li>
             <a href="?numberlist=<%= encodeURIComponent(citations_comma) %>"
                class="dropdown-item query-link"
@@ -23,15 +35,6 @@
               Documents cited: pn in (56)
             </a>
         </li>
-        <!--
-        <li>
-            <a href="?numberlist=<%= encodeURIComponent('ct=' + citations_comma) %>"
-               class="dropdown-item query-link"
-               target="_blank">
-              Documents citing same citations: ct in (56)
-            </a>
-        </li>
-        -->
         <li>
             <a href="?query=<%= encodeURIComponent(data.get_same_citations_query(options)) %>"
                class="dropdown-item query-link same-citations-link"
@@ -42,15 +45,15 @@
         </li>
         <% } %>
 
-        <% try { %>
+        <% if (citing_query) { %>
         <li>
-            <a href="?query=<%= encodeURIComponent(data.get_citing_query()) %>"
+            <a href="?query=<%= encodeURIComponent(citing_query) %>"
                class="dropdown-item query-link"
                target="_blank">
-              Documents citing <%= data.get_publication_number('epodoc') %>
+              Documents citing <%= publication_number %>
             </a>
         </li>
-        <% } catch(err) {} %>
-
+        <% } %>
     </ul>
 </div>
+<% } %>
