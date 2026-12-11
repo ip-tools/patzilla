@@ -112,7 +112,7 @@
     "uglify-js": "^3.17.4",
     "underscore-template-loader": "^1",
     "webpack": "^5",
-    "webpack-cli": "^5",
+    "webpack-cli": "^5 || ^7.0.0",
     "webpack-dev-server": "^5",
     "webpack-notifier": "^1"
   },
