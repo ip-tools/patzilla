@@ -90,7 +90,7 @@
     "@playwright/test": "^1",
     "@popperjs/core": "^2",
     "@types/jquery": "^3.5",
-    "@types/node": "^24",
+    "@types/node": "^24 || ^26.0.0",
     "@types/react": "^17",
     "babel-loader": "^10",
     "compression-webpack-plugin": "^12",
