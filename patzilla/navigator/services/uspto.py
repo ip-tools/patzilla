@@ -9,7 +9,7 @@ from fastapi import APIRouter, HTTPException, Response
 
 from patzilla.access.generic.exceptions import NoResultsException, ServiceError
 from patzilla.access.uspto.expression import USPTOSearchParser
-from patzilla.access.uspto.opendata import DEFAULT_PAGE_SIZE, uspto_opendata_crawl, uspto_opendata_search
+from patzilla.access.uspto.client import DEFAULT_PAGE_SIZE, uspto_opendata_crawl, uspto_opendata_search
 from patzilla.navigator.services import handle_generic_exception
 from patzilla.navigator.services.util import request_to_options
 from patzilla.util.data.container import SmartMunch

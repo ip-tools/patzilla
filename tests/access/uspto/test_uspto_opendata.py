@@ -7,20 +7,22 @@ from unittest.mock import Mock
 import pytest
 
 from patzilla.access.generic.exceptions import NoResultsException, SearchException
-from patzilla.access.uspto import opendata
-from patzilla.access.uspto.expression import USPTOExpression, USPTOSearchParser, expand_field_aliases
-from patzilla.access.uspto.opendata import (
+from patzilla.access.uspto import client as uspto_client
+from patzilla.access.uspto.client import (
     UsptoOpendataClient,
-    UsptoOpendataClientPool,
-    UsptoOpendataCredentialsGetter,
     UsptoOpendataNotConfigured,
     UsptoOpendataSearchResponse,
-    create_pool,
     document_to_publication_number,
     uspto_opendata_crawl,
     uspto_opendata_search,
     wrapper_to_document,
 )
+from patzilla.access.uspto.clientpool import (
+    UsptoOpendataClientPool,
+    UsptoOpendataCredentialsGetter,
+    create_pool,
+)
+from patzilla.access.uspto.expression import USPTOExpression, USPTOSearchParser, expand_field_aliases
 from patzilla.util.data.container import SmartMunch
 
 
@@ -646,7 +648,7 @@ def test_import_pyuspto_reports_missing_package(monkeypatch):
     """Test a missing pyUSPTO installation is reported clearly."""
     monkeypatch.setitem(sys.modules, "pyUSPTO", None)
     with pytest.raises(UsptoOpendataNotConfigured, match="pip install pyUSPTO"):
-        opendata._import_pyuspto()
+        uspto_client._import_pyuspto()
 
 
 def test_pool_creates_and_caches_clients():
@@ -687,7 +689,7 @@ def test_client_builds_pyuspto_client_with_base_url(monkeypatch):
         def __init__(self, config):
             self.config = config
 
-    monkeypatch.setattr(opendata, "_import_pyuspto", lambda: (FakePatentDataClient, FakeConfig))
+    monkeypatch.setattr(uspto_client, "_import_pyuspto", lambda: (FakePatentDataClient, FakeConfig))
     client = UsptoOpendataClient(api_key="test-key", base_url="https://api.example")
 
     assert isinstance(client.client, FakePatentDataClient)
@@ -752,9 +754,9 @@ def test_client_lookup_returns_none_when_metadata_is_missing():
 
 def test_client_lookup_rejects_undecodable_number(monkeypatch):
     """Test numbers that cannot be decoded are rejected."""
-    monkeypatch.setattr(opendata, "normalize_patent", lambda *args, **kwargs: None)
+    monkeypatch.setattr(uspto_client, "normalize_patent", lambda *args, **kwargs: None)
     monkeypatch.setattr(
-        opendata, "split_patent_number", lambda *args, **kwargs: {"country": "US", "number": ""})
+        uspto_client, "split_patent_number", lambda *args, **kwargs: {"country": "US", "number": ""})
     client = UsptoOpendataClient(client=FakePatentDataClient())
 
     with pytest.raises(ValueError, match="Unable to decode"):

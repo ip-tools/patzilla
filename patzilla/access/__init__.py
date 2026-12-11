@@ -16,7 +16,7 @@ def create_pools(global_settings, metrics_manager=None):
     from patzilla.access.dpma import depatisconnect
     from patzilla.access.epo.ops import client as ops
     from patzilla.access.ificlaims import clientpool as ificlaims
-    from patzilla.access.uspto import opendata as uspto
+    from patzilla.access.uspto import clientpool as uspto
 
     datasource_settings = global_settings.datasource_settings
     datasources = read_list(global_settings.application_settings.get('ip_navigator', {}).get('datasources'))
@@ -44,7 +44,7 @@ def credentials_getter(datasource):
     from patzilla.access.epo.ops.client import OpsCredentialsGetter
     from patzilla.access.ificlaims.clientpool import IfiClaimsCredentialsGetter
     from patzilla.access.sip.clientpool import SipCredentialsGetter
-    from patzilla.access.uspto.opendata import UsptoOpendataCredentialsGetter
+    from patzilla.access.uspto.clientpool import UsptoOpendataCredentialsGetter
     return {
         'ops': OpsCredentialsGetter,
         'ificlaims': IfiClaimsCredentialsGetter,

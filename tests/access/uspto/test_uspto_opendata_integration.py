@@ -10,7 +10,7 @@ import os
 
 import pytest
 
-from patzilla.access.uspto.opendata import UsptoOpendataClient
+from patzilla.access.uspto.client import UsptoOpendataClient
 from patzilla.util.data.container import SmartMunch
 
 pytestmark = pytest.mark.skipif(
