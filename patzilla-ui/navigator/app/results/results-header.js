@@ -3,6 +3,7 @@
 'use strict';
 
 import {View} from 'marionette';
+const {dispose_bootstrap_components} = require("patzilla.lib.util");
 
 export const MetadataView = View.extend({
     tagName: "div",
@@ -13,6 +14,10 @@ export const MetadataView = View.extend({
     },
 
     templateContext: {},
+
+    onBeforeRender: function() {
+        dispose_bootstrap_components(this.el);
+    },
 
     initialize: function() {
         log('MetadataView::initialize');
@@ -32,7 +37,7 @@ export const MetadataView = View.extend({
         log('MetadataView::setup_ui');
 
         // Display results either from OPS or from upstream
-        $('.content-chooser > button[data-toggle="tab"]').on('show.bs.tab', function (e) {
+        $('.content-chooser > button[data-bs-toggle="tab"]').on('show.bs.tab', function (e) {
             // e.target // activated tab
             // e.relatedTarget // previous tab
 

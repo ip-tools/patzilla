@@ -33,6 +33,8 @@
 % endif
 
 
+<div class="modal-backdrop fade show"></div>
+
 <div class="login-modal container d-flex align-center-middle">
 
 <div class="login-box col-lg-4 col-sm-10">
@@ -56,7 +58,7 @@
         </div>
         <div class="row" style="margin-top: 1em">
             <div class="col-12">
-                <button class="btn btn-primary btn-lg btn-block" type="submit">
+                <button class="btn btn-primary btn-lg w-100" type="submit">
                     <i class="glyphicon glyphicon-log-in"></i>&nbsp;Continue to ${theme['ui.productname'] | h}
                 </button>
             </div>
@@ -69,7 +71,7 @@
                 <h4>Sign-in link could not be verified</h4>
                 <p>${error_message | h}</p>
             </div>
-            <a class="btn btn-primary btn-lg btn-block" href="${ public_base_url }/login" role="button">
+            <a class="btn btn-primary btn-lg w-100" href="${ public_base_url }/login" role="button">
                 Request a new sign-in link
             </a>
         </div>
@@ -80,7 +82,7 @@
     <div class="row" style="padding-top: 1em; padding-bottom: 1em">
         <div class="col-12">
             <hr class="clear-margin"/>
-            <div class="page-footer pull-left">
+            <div class="page-footer float-start">
                 ${theme['ui.vendor.copyright'] | n}
             </div>
         </div>

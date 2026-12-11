@@ -13,8 +13,8 @@
         save on reviewing about <strong><%= Humanize.intComma(data.count_saved_estimated) %></strong> documents.
     </div>
     <div class="col-5">
-        <div class="pull-right">
-            <button class="btn btn-secondary btn-lg" role="button" data-toggle="collapse" data-target="#family-members-removed">
+        <div class="float-end">
+            <button class="btn btn-secondary btn-lg" role="button" data-bs-toggle="collapse" data-bs-target="#family-members-removed">
                 Display <%= Humanize.intComma(data.count_removed) %> removed family
                 <br/>
                 members between <%= data.start %>-<%= data.end %>

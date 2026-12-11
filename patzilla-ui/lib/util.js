@@ -426,5 +426,69 @@ exports.now_iso_human = now_iso_human;
 exports.timestamp = timestamp;
 exports.isodate_compact_to_verbose = isodate_compact_to_verbose;
 
+// Dispose Bootstrap components owned by a DOM subtree before removing or
+// rerendering it. Bootstrap keeps component instances in a global registry,
+// so detached elements would otherwise be retained.
+function dispose_bootstrap_components(root) {
+    var components = window.bootstrap;
+    var $root = $(root);
+    if (!components || !$root.length) {
+        return;
+    }
+
+    var selectors = [
+        [components.Popover, '.btn-popover, [data-bs-toggle="popover"]'],
+        [components.Tooltip, '.inid-tooltip, [data-bs-toggle="tooltip"]'],
+        [components.Carousel, '.carousel'],
+        [components.Tab, '[data-bs-toggle="tab"], [data-bs-toggle="pill"], [data-bs-toggle="list"]'],
+        [components.Dropdown, '[data-bs-toggle="dropdown"]'],
+    ];
+
+    _.each(selectors, function(entry) {
+        var Component = entry[0];
+        var selector = entry[1];
+        $root.find(selector).addBack(selector).each(function() {
+            var instance = Component && Component.getInstance(this);
+            if (!instance) {
+                return;
+            }
+
+            // Disposing a carousel while it is sliding leaves its queued
+            // transition callback pointing at cleared instance fields.
+            if (Component === components.Carousel && instance._isSliding) {
+                if (!$(this).data('patzilla-carousel-dispose-pending')) {
+                    $(this).data('patzilla-carousel-dispose-pending', true);
+                    $(this).one('slid.bs.carousel', function() {
+                        $(this).removeData('patzilla-carousel-dispose-pending');
+                        instance.dispose();
+                    });
+                }
+                return;
+            }
+
+            // Tooltips and popovers have the same problem while hiding. Defer
+            // their disposal until Bootstrap has finished the transition.
+            var is_tooltip = Component === components.Tooltip;
+            var is_popover = Component === components.Popover;
+            if ((is_tooltip || is_popover) && instance.tip &&
+                !instance.tip.classList.contains('show') && instance._popper) {
+                var pending_key = is_tooltip ? 'patzilla-tooltip-dispose-pending' : 'patzilla-popover-dispose-pending';
+                var hidden_event = is_tooltip ? 'hidden.bs.tooltip' : 'hidden.bs.popover';
+                if (!$(this).data(pending_key)) {
+                    $(this).data(pending_key, true);
+                    $(this).one(hidden_event, function() {
+                        $(this).removeData(pending_key);
+                        instance.dispose();
+                    });
+                }
+                return;
+            }
+
+            instance.dispose();
+        });
+    });
+}
+
 exports.xhr_decode_error = xhr_decode_error;
 exports.sanitize_non_ascii = sanitize_non_ascii;
+exports.dispose_bootstrap_components = dispose_bootstrap_components;

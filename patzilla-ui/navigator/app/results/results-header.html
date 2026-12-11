@@ -7,7 +7,7 @@
 <div class="row" id="pagination-info">
     <div class="col-12 pagination-centered">
         &nbsp;&nbsp;
-        current = <span class="badge badge-info"><%= data.result_range %></span>
+        current = <span class="badge text-bg-info"><%= data.result_range %></span>
     </div>
 </div>
 -->
@@ -25,7 +25,9 @@ if (!isNaN(parseFloat(data.result_count))) {
 
     <div class="row">
 
-        <div class="row col-8">
+        <div class="col-8">
+
+            <div class="row">
 
             <!-- total result count -->
             <div class="col col-3">
@@ -105,6 +107,8 @@ if (!isNaN(parseFloat(data.result_count))) {
 
             </div>
 
+            </div>
+
         </div>
 
         <div class="col-4 do-not-print non-liveview">
@@ -112,14 +116,14 @@ if (!isNaN(parseFloat(data.result_count))) {
             <% if (data.searchmode == 'subsearch' && !data.reviewmode && data.datasource_info && data.datasource_info.has_resultview) { %>
             <div class="col-6">
 
-                <div class="nav d-inline-flex flex-nowrap btn-group btn-popover tabs content-chooser"
-                     data-toggle="popover" data-trigger="hover" data-placement="top"
-                     data-content="Toggle result view"
+                <div class="nav d-inline-flex flex-nowrap btn-group btn-popover tabs content-chooser" role="tablist"
+                     data-bs-toggle="popover" data-bs-trigger="hover" data-bs-placement="top"
+                     data-bs-content="Toggle result view"
                         >
-                    <button class="btn active" data-toggle="tab" data-list-type="ops">
+                    <button class="btn active" data-bs-toggle="tab" data-list-type="ops">
                         View
                     </button>
-                    <button class="btn" data-toggle="tab" data-list-type="upstream">
+                    <button class="btn" data-bs-toggle="tab" data-list-type="upstream">
                         Results
                     </button>
                 </div>
@@ -130,11 +134,11 @@ if (!isNaN(parseFloat(data.result_count))) {
             <% if (false) { %>
 
             <% if (data.config.get('mode') != 'liveview') { %>
-            <div class="col-6 pull-right">
+            <div class="col-6 float-end">
 
                 <% if (navigatorApp.component_enabled('basket')) { %>
                 <a id="basket-add-all-documents" role="button" class="btn btn-popover"
-                   data-toggle="popover" data-trigger="hover" data-placement="top" data-content="Add all documents of current result page to collection"
+                   data-bs-toggle="popover" data-bs-trigger="hover" data-bs-placement="top" data-bs-content="Add all documents of current result page to collection"
                         >
                     <i class="glyphicon glyphicon-white glyphicon-plus"></i> Add visible
                 </a>
@@ -146,15 +150,15 @@ if (!isNaN(parseFloat(data.result_count))) {
             <!-- result list actions -->
             <!-- PDF export and print view -->
             <!--
-            <div class="btn-group btn-popover result-actions col-5 pull-right"
-                 data-toggle="popover" data-trigger="hover" data-placement="top"
-                 data-content="Export results"
+            <div class="btn-group btn-popover result-actions col-5 float-end"
+                 data-bs-toggle="popover" data-bs-trigger="hover" data-bs-placement="top"
+                 data-bs-content="Export results"
                     >
-                <button class="btn dropdown-toggle" data-toggle="dropdown">
+                <button class="btn dropdown-toggle" data-bs-toggle="dropdown">
                     <i class="glyphicon glyphicon-save glyphicon-large"></i> &nbsp; Export
                 </button>
-                <button class="btn dropdown-toggle" data-toggle="dropdown">
-                    <span class="caret"></span>
+                <button class="btn dropdown-toggle" data-bs-toggle="dropdown">
+                    <span class="visually-hidden">Toggle dropdown</span>
                 </button>
                 <ul class="dropdown-menu">
                     <li>
@@ -177,10 +181,10 @@ if (!isNaN(parseFloat(data.result_count))) {
                 <span id="region-stack-opener"></span>
 
                 <span class="btn-group do-not-print">
-                    <button class="btn btn-link btn-menu dropdown-toggle" data-toggle="dropdown" aria-expanded="false">
+                    <button class="btn btn-link btn-menu dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
                         <i class="glyphicon glyphicon-tasks gi-2x"></i>
                     </button>
-                    <ul class="dropdown-menu dropdown-menu-right">
+                    <ul class="dropdown-menu dropdown-menu-end">
 
                         <!--
                         <div class="dropdown-section-header">Actions</div>

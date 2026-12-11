@@ -600,6 +600,21 @@ export const BasketView = View.extend({
         this.templateContext.config = navigatorApp.options.config;
     },
 
+    dispose_popovers: function() {
+        $(this.el).find('.btn-popover').each(function() {
+            var instance = bootstrap.Popover.getInstance(this);
+            instance && instance.dispose();
+        });
+    },
+
+    onBeforeRender: function() {
+        this.dispose_popovers();
+    },
+
+    onBeforeDestroy: function() {
+        this.dispose_popovers();
+    },
+
     // For GUI setup, it was suggested to use `onDomRefresh` instead of the `render` event.
     onDomRefresh: function() {
         this.setup_ui();
@@ -709,7 +724,9 @@ export const BasketView = View.extend({
 
         });
 
-        $(this.el).find('.btn-popover').popover();
+        $(this.el).find('.btn-popover').each(function() {
+            bootstrap.Popover.getOrCreateInstance(this, {animation: false});
+        });
 
 
         /*

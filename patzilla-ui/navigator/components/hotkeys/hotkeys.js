@@ -52,7 +52,7 @@ export const HotkeysPlugin = MarionetteController.extend({
         // zoom input field
         $('input').on('keydown', null, 'shift+return', function(event) {
             event.preventDefault();
-            $(this).parent().find('.input-group-addon.add-on-zoom').trigger('click');
+            $(this).parent().find('.add-on-zoom').trigger('click');
         });
 
         _([document, '#query', '#numberlist', 'input']).each(function (selector) {
@@ -138,7 +138,7 @@ export const HotkeysPlugin = MarionetteController.extend({
             if (!next.length) {
                 next = active_button.siblings('button').first();
             }
-            next.tab('show');
+            next[0] && bootstrap.Tab.getOrCreateInstance(next[0]).show();
         });
         $(document).on('keydown', null, 'left', function(event) {
             event.preventDefault();
@@ -148,7 +148,7 @@ export const HotkeysPlugin = MarionetteController.extend({
             if (!next.length) {
                 next = active_button.siblings('button').last();
             }
-            next.tab('show');
+            next[0] && bootstrap.Tab.getOrCreateInstance(next[0]).show();
         });
 
 
@@ -156,25 +156,25 @@ export const HotkeysPlugin = MarionetteController.extend({
         $(document).on('keydown', null, 'shift+right', function(event) {
             event.preventDefault();
             var drawings_carousel = _this.app.viewport.get_document().find('.drawings-carousel').first();
-            var carousel_button_more = drawings_carousel.find('.carousel-control.right');
+            var carousel_button_more = drawings_carousel.find('.carousel-control-next');
             carousel_button_more.trigger('click');
         });
         $(document).on('keydown', null, 'shift+left', function(event) {
             event.preventDefault();
             var drawings_carousel = _this.app.viewport.get_document().find('.drawings-carousel').first();
-            var carousel_button_more = drawings_carousel.find('.carousel-control.left');
+            var carousel_button_more = drawings_carousel.find('.carousel-control-prev');
             carousel_button_more.trigger('click');
         });
         $(document).on('keydown', null, 'shift+down', function(event) {
             event.preventDefault();
             var drawings_carousel = _this.app.viewport.get_document().find('.drawings-carousel').first();
-            var carousel_button_more = drawings_carousel.find('.carousel-control.rotate');
+            var carousel_button_more = drawings_carousel.find('.carousel-control-rotate');
             carousel_button_more.trigger('click');
         });
         $(document).on('keydown', null, 'shift+up', function(event) {
             event.preventDefault();
             var drawings_carousel = _this.app.viewport.get_document().find('.drawings-carousel').first();
-            var carousel_button_more = drawings_carousel.find('.carousel-control.rotate');
+            var carousel_button_more = drawings_carousel.find('.carousel-control-rotate');
             carousel_button_more.trigger('click', 'counter');
         });
 
@@ -231,13 +231,13 @@ export const HotkeysPlugin = MarionetteController.extend({
 
         // User interface flavor chooser
         $(selector).on('keydown', null, 'ctrl+shift+c', function(event) {
-            $('#querybuilder-flavor-chooser button[data-value="comfort"]').tab('show');
+            bootstrap.Tab.getOrCreateInstance($('#querybuilder-flavor-chooser button[data-value="comfort"]')[0]).show();
         });
         $(selector).on('keydown', null, 'ctrl+shift+x', function(event) {
-            $('#querybuilder-flavor-chooser button[data-value="cql"]').tab('show');
+            bootstrap.Tab.getOrCreateInstance($('#querybuilder-flavor-chooser button[data-value="cql"]')[0]).show();
         });
         $(selector).on('keydown', null, 'ctrl+shift+n', function(event) {
-            $('#querybuilder-flavor-chooser button[data-value="numberlist"]').tab('show');
+            bootstrap.Tab.getOrCreateInstance($('#querybuilder-flavor-chooser button[data-value="numberlist"]')[0]).show();
         });
 
         // Generic data source selector
@@ -253,7 +253,11 @@ export const HotkeysPlugin = MarionetteController.extend({
             }
 
             $(selector).on('keydown', null, hotkey, function(event) {
-                $('#datasource button[data-value="' + datasource + '"]').button('toggle');
+                var button = _this.app.queryBuilderView.get_datasource_button(datasource);
+                if (button.length) {
+                    button.show();
+                    $('#' + button.attr('for')).prop('disabled', false);
+                }
                 _this.app.set_datasource(datasource);
             });
         });
@@ -261,9 +265,11 @@ export const HotkeysPlugin = MarionetteController.extend({
         // TODO: Remove or integrate into generic data source selector
         if (navigatorApp.options.config.get('google_enabled')) {
             $(selector).on('keydown', null, 'ctrl+shift+g', function(event) {
-                var google_button = $('#datasource button[data-value="google"]');
-                google_button.show();
-                google_button.button('toggle');
+                var google_button = _this.app.queryBuilderView.get_datasource_button('google');
+                if (google_button.length) {
+                    google_button.show();
+                    $('#' + google_button.attr('for')).prop('disabled', false);
+                }
                 _this.app.set_datasource('google');
             });
         }

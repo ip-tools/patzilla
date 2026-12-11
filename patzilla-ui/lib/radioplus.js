@@ -20,7 +20,7 @@ export const RadioPlus = Backbone.Model.extend({
         var parent_data_toggle = $el.parent().data('toggle');
 
         // Prevent releasing the selection completely, if desired
-        if ($el.parent().data('toggle-release') == false) {
+        if ($el.parent().data('selection-release') == false) {
             if (already_active) {
                 event.stopPropagation();
                 event.preventDefault();
@@ -32,7 +32,7 @@ export const RadioPlus = Backbone.Model.extend({
             event.stopPropagation();
         }
 
-        // Don't toggle if data-toggle="button"
+        // Don't toggle if data-bs-toggle="button"
         if ($el.data('toggle') != 'button') {
             this.toggle_element($el);
         }
@@ -58,7 +58,7 @@ export const RadioPlus = Backbone.Model.extend({
     button_behaviour_bs3: function(element, is_already_active, event) {
 
         // Prevent releasing the selection completely, if desired
-        if ($(element).parent().data('toggle-release') == false) {
+        if ($(element).parent().data('selection-release') == false) {
             if (is_already_active) {
                 event.stopPropagation();
                 event.preventDefault();
@@ -68,16 +68,27 @@ export const RadioPlus = Backbone.Model.extend({
 
         // Toggle radio button groups.
         if ($(element).parent().hasClass('btn-group') && $(element).find('input[type=radio]').length > 0) {
-            $(element).parent().find('label').attr('aria-pressed', false).removeClass('btn-info').addClass('btn-outline-secondary');
+
+            // Cancel native label activation. It would dispatch a second click
+            // through the nested radio and undo the selection we apply here.
+            // Input-origin clicks from keyboard navigation must keep their
+            // native activation behavior.
+            var from_radio_input = event.target && event.target.type === 'radio';
+            if (!from_radio_input) {
+                event.preventDefault();
+                event.stopPropagation();
+            }
+
+            $(element).parent().find('label').attr('aria-pressed', false).removeClass('active btn-info').addClass('btn-outline-secondary');
+            $(element).parent().find('input[type=radio]').prop('checked', false);
 
             // The event will not see the new class on the clicked item, but the previous one.
             if (is_already_active) {
-                $(element).removeClass('active');
-                $(element).find('input').prop('checked', false);
-                event.preventDefault();
-                event.stopPropagation();
+                $(element).removeClass('active btn-info').addClass('btn-outline-secondary');
+                $(element).find('input[type=radio]').prop('checked', false);
             } else {
-                $(element).attr('aria-pressed', true).removeClass('btn-outline-secondary').addClass('btn-info');
+                $(element).attr('aria-pressed', true).removeClass('btn-outline-secondary').addClass('active btn-info');
+                $(element).find('input[type=radio]').prop('checked', true);
             }
             this.trigger('toggle');
 

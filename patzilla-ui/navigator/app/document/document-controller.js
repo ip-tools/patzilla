@@ -12,7 +12,7 @@ const {EspacenetFulltext} = require("patzilla.access.epo.espacenet");
 const {IFIClaimsFulltext} = require("patzilla.access.ificlaims");
 const {OpsBaseViewMixin, citations_environment_button} = require("./util");
 const {OpsFamilyCompactCollectionView, OpsFamilyVerboseCollectionView, OpsFamilyCitationsCollectionView} = require("./biblio-family");
-const {xhr_decode_error} = require("patzilla.lib.util");
+const {xhr_decode_error, dispose_bootstrap_components} = require("patzilla.lib.util");
 
 require('jquery.shorten.1.0');
 
@@ -63,11 +63,15 @@ const DocumentBaseController = MarionetteController.extend({
 
         // popovers
         // TODO: rename to just "popover" or similar, since not just buttons may have popovers
-        $('.btn-popover').popover();
+        $('.btn-popover').each(function() {
+            bootstrap.Popover.getOrCreateInstance(this);
+        });
 
         // tooltips
         // TODO: rename to just "tooltip" or similar, since tooltipping is universal
-        $('.inid-tooltip').tooltip();
+        $('.inid-tooltip').each(function() {
+            bootstrap.Tooltip.getOrCreateInstance(this);
+        });
 
 
         // lazy german abstract acquisition
@@ -123,8 +127,10 @@ const DocumentBaseController = MarionetteController.extend({
         $('.family-citations-shortcut-button').on('click', function(event) {
             if (module_available) {
                 var container = $(this).closest('.ops-collection-entry');
-                container.find('.document-details-chooser > button[data-toggle="tab"][data-details-type="family"]').tab('show');
-                container.find('.family-chooser > button[data-toggle="tab"][data-view-type="citations"]').tab('show');
+                var family_tab = container.find('.document-details-chooser > button[data-bs-toggle="tab"][data-details-type="family"]')[0];
+                var citations_tab = container.find('.family-chooser > button[data-bs-toggle="tab"][data-view-type="citations"]')[0];
+                family_tab && bootstrap.Tab.getOrCreateInstance(family_tab).show();
+                citations_tab && bootstrap.Tab.getOrCreateInstance(citations_tab).show();
             } else {
                 navigatorApp.ui.notify_module_locked(module_name);
             }
@@ -182,7 +188,7 @@ const DocumentDetailsController = MarionetteController.extend({
         //   toggle detail view (description, claims)
         // --------------------------------------------
         // TODO: refactor to ops.js
-        $('.document-details-chooser > button[data-toggle="tab"]').on('show.bs.tab', function (e) {
+        $('.document-details-chooser > button[data-bs-toggle="tab"]').on('show.bs.tab', function (e) {
 
             //log('ONSHOW ONSHOW: .document-details-chooser');
 
@@ -209,7 +215,7 @@ const DocumentDetailsController = MarionetteController.extend({
 
                     // Setup more button event handlers.
                     var family_chooser = $(container).find('.family-chooser');
-                    family_chooser.find('button[data-toggle="tab"]').off('show.bs.tab.familyChooser').on('show.bs.tab.familyChooser', function (e) {
+                    family_chooser.find('button[data-bs-toggle="tab"]').off('show.bs.tab.familyChooser').on('show.bs.tab.familyChooser', function (e) {
                         var view_type = $(this).data('view-type');
                         if (view_type == 'citations') {
                             var module_name = 'family-citations';
@@ -226,7 +232,7 @@ const DocumentDetailsController = MarionetteController.extend({
                     });
 
                     // Initial configuration.
-                    var active_tab = family_chooser.find('button[data-toggle="tab"][class*="active"]');
+                    var active_tab = family_chooser.find('button[data-bs-toggle="tab"][class*="active"]');
                     var view_type = $(active_tab).data('view-type');
                     _this.display_family(document, container, view_type);
 
@@ -234,7 +240,9 @@ const DocumentDetailsController = MarionetteController.extend({
             }
 
             // fix missing popover after switching inline detail view
-            $('.btn-popover').popover();
+            $('.btn-popover').each(function() {
+                bootstrap.Popover.getOrCreateInstance(this);
+            });
         });
 
     },
@@ -312,6 +320,13 @@ const DocumentDetailsController = MarionetteController.extend({
         var template_single = require('./fulltext.html');
 
         if (content_element) {
+
+            // Dispose components owned by the old fulltext markup before replacing it.
+            var replace_content = function(html) {
+                dispose_bootstrap_components(content_element);
+                content_element.html(html);
+            };
+
             this.indicate_activity(container, true);
             details.then(function(data, datasource_label) {
                 _this.indicate_activity(container, false);
@@ -326,7 +341,7 @@ const DocumentDetailsController = MarionetteController.extend({
                             content: data.html,
                             datasource: datasource_label,
                         });
-                        content_element.html(content);
+                        replace_content(content);
 
                     // New format: Object keyed by language.
                     } else {
@@ -362,7 +377,7 @@ const DocumentDetailsController = MarionetteController.extend({
                         // Render HTML content for single or multiple languages.
                         var template_multi = require('./fulltext-multi.html');
                         var html_content = template_multi({identifier: identifier, items: parts});
-                        content_element.html(html_content);
+                        replace_content(html_content);
 
                     }
 
@@ -378,7 +393,7 @@ const DocumentDetailsController = MarionetteController.extend({
                 log('Fetching fulltext for document failed:', data);
                 _this.indicate_activity(container, false);
                 if (data && data.html) {
-                    content_element.html(template_single({
+                    replace_content(template_single({
                         title: title,
                         content: data.html,
                         language: undefined,
@@ -507,8 +522,8 @@ const DocumentCarouselController = MarionetteController.extend({
         // ------------------------------------------
 
         // turn slideshow off
-        $('.drawings-carousel').carousel({
-            interval: false
+        $('.drawings-carousel').each(function() {
+            bootstrap.Carousel.getOrCreateInstance(this, {interval: false});
         });
 
         // update page numbers after sliding
@@ -519,7 +534,7 @@ const DocumentCarouselController = MarionetteController.extend({
         // Load drawing when pressing respective navigation button
         function drawing_navigate(context, offset) {
             var carousel = $(context).closest('.ops-collection-entry').find('.drawings-carousel');
-            _this.carousel_load_drawing(carousel, offset);
+            return _this.carousel_load_drawing(carousel, offset);
         }
 
         // Navigate to previous drawing
@@ -531,16 +546,21 @@ const DocumentCarouselController = MarionetteController.extend({
             if (item_count <= 1) {
                 event.preventDefault();
                 event.stopPropagation();
-            }3
+            }
 
             // TODO: Use same navigation utility function like the "next" button on the right hand side
             //drawing_navigate(this, -1);
 
         });
 
-        // Navigate to next drawing
+        // Navigate to next drawing. Bootstrap's data API would run before the
+        // next drawing is loaded, so advance the carousel after it is ready.
         $('.drawings-carousel .carousel-control-next').off('click').on('click', function(event) {
-            drawing_navigate(this, +1);
+            event.preventDefault();
+            var carousel = $(this).closest('.ops-collection-entry').find('.drawings-carousel')[0];
+            drawing_navigate(this, +1).done(function() {
+                carousel && bootstrap.Carousel.getOrCreateInstance(carousel).next();
+            });
         });
 
         // Rotate drawings clockwise in steps of 90 degrees
@@ -655,17 +675,24 @@ const DocumentCarouselController = MarionetteController.extend({
 
         // Use regular page flip mechanics when not on the last page,
         // i.e. don't manifest a new carousel item
-        if (item_index_current != item_count) return;
+        if (item_index_current != item_count) {
+            return $.Deferred().resolve().promise();
+        }
 
         // "number of drawings" is required to limit the upper page bound
         var totalcount = carousel.data('totalcount');
 
         // skip if totalcount is invalid
-        if (!totalcount) return;
+        if (!totalcount) {
+            return $.Deferred().resolve().promise();
+        }
 
         // skip if all drawings are already established
-        if (item_count >= totalcount) return;
+        if (item_count >= totalcount) {
+            return $.Deferred().resolve().promise();
+        }
 
+        var deferred = $.Deferred();
 
         // build a new carousel item from the last one
         var blueprint = $(carousel_items).children(':first').clone();
@@ -677,6 +704,8 @@ const DocumentCarouselController = MarionetteController.extend({
         img.css('transform', 'inherit');
         var src = img.attr('src').replace(/\?page=.*/, '');
         src += '?page=' + (item_index_new);
+        img.one('load', function() { deferred.resolve(); });
+        img.one('error', function() { deferred.resolve(); });
         img.attr('src', src);
         //console.log(src);
 
@@ -684,8 +713,13 @@ const DocumentCarouselController = MarionetteController.extend({
         $(blueprint).attr('min-height', height);
         //$(blueprint).height(height);
 
-        // add carousel item
+        // add carousel item, but only advance after its image is ready
         $(carousel_items).append(blueprint);
+        if (img[0].complete) {
+            deferred.resolve();
+        }
+
+        return deferred.promise();
 
     },
 

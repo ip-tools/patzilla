@@ -16,7 +16,7 @@ var linkmaker = model.linkmaker;
 <div class="ops-collection-entry-inner container-fluid">
     <div class="row">
         <div class="col-12">
-            <div class="jumbotron">
+            <div class="p-5 mb-4 bg-light rounded-3">
 
                 <% if (!has_alternatives) { %>
                 <h4>Document "<%= document_number %>" not available</h4>
@@ -31,8 +31,8 @@ var linkmaker = model.linkmaker;
                     <!-- pdf document -->
                     <a href="<%= linkmaker.universal_pdf_url() %>" target="patzilla-pdf"
                        class="btn btn-sm btn-popover anchor-pdf" role="button"
-                       data-toggle="popover" data-trigger="hover" data-placement="top"
-                       data-content="PDF: <%= document_number %>"
+                       data-bs-toggle="popover" data-bs-trigger="hover" data-bs-placement="top"
+                       data-bs-content="PDF: <%= document_number %>"
                             >
                         <%= navigatorApp.ui.pdf_icon() %>
                     </a>
@@ -76,7 +76,7 @@ var linkmaker = model.linkmaker;
                 <div id="<%= accordion_id %>">
 
                 <p>
-                    <button class="btn btn-secondary" data-toggle="collapse" data-target="#<%= learn_more_id %>" data-parent="#<%= accordion_id %>">
+                    <button class="btn btn-secondary" data-bs-toggle="collapse" data-bs-target="#<%= learn_more_id %>" data-bs-parent="#<%= accordion_id %>">
                         Learn more
                     </button>
                     <button

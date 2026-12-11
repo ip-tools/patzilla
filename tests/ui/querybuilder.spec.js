@@ -185,6 +185,60 @@ test('switches query modes and clears Standard form values', async ({ page }) =>
   await expect(page.locator('#btn-query-history')).toBeVisible();
 });
 
+test('selects, switches and clears radio-button modifiers', async ({ page }) => {
+  const first = page.locator('.btn-mode-order[data-name="first-pub"]');
+  const recent = page.locator('.btn-mode-order[data-name="recent-pub"]');
+
+  await first.click();
+  await expect(first).toHaveClass(/\bactive\b/);
+  await expect(first).toHaveAttribute('aria-pressed', 'true');
+
+  await recent.click();
+  await expect(recent).toHaveClass(/\bactive\b/);
+  await expect(first).not.toHaveClass(/\bactive\b/);
+  await expect(first).toHaveAttribute('aria-pressed', 'false');
+
+  // Clicking the selected option again intentionally clears the selection.
+  await recent.click();
+  await expect(recent).not.toHaveClass(/\bactive\b/);
+  await expect(recent).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('switches datasource from the radio input', async ({ page }) => {
+  const ops = page.locator('#datasource label[data-value="ops"]');
+  const dpma = page.locator('#datasource label[data-value="depatisnet"]');
+
+  // Start from OPS so the keyboard action actually changes the selection.
+  await ops.click();
+  await expect(ops).toHaveClass(/\bactive\b/);
+  await expect(page.locator('#datasource-depatisnet')).not.toBeChecked();
+
+  await page.locator('#datasource-depatisnet').focus();
+  await page.keyboard.press('Space');
+
+  await expect(dpma).toHaveClass(/\bactive\b/);
+  await expect(ops).not.toHaveClass(/\bactive\b/);
+  await expect(page.locator('#datasource-depatisnet')).toBeChecked();
+  expect(await page.evaluate(() => window.navigatorApp.get_datasource())).toBe(
+    'depatisnet'
+  );
+});
+
+test('initializes the permalink popover after it is shown', async ({ page }) => {
+  await page.locator('#querybuilder-flavor-chooser [data-value="cql"]').click();
+  await page.locator('#query').fill('pa=Siemens');
+  await page.evaluate(() => window.navigatorApp.metadata.dirty(false));
+
+  await page.locator('.search-more-dropdown').click();
+  await page.locator('#btn-query-permalink').click();
+
+  const popover = page.locator('.popover.show');
+  await expect(popover).toBeVisible();
+  await expect(popover.locator('#permalink-copy')).toBeVisible();
+  await expect(popover.locator('#permalink-open')).toBeVisible();
+  await expect(popover.locator('#permalink-expiration')).toBeVisible();
+});
+
 test('replaces and clears a sort field and cycles the direction', async ({
   page,
 }) => {

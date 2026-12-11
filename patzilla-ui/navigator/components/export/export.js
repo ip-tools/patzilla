@@ -35,7 +35,7 @@ export const ExportPlugin = Backbone.Model.extend({
             // Initialize expiration time slider.
             _this.ttl_element = _this.dialog.find('#expiration-time-slider');
             _this.ttl_slider = new Slider('#expiration-time-slider', {
-                ticks: _.range(expiration_steps.length),
+                ticks: _.range(1, expiration_steps.length + 1),
                 ticks_labels: expiration_steps,
                 min: 1,
                 max: expiration_steps.length,
@@ -61,7 +61,9 @@ export const ExportPlugin = Backbone.Model.extend({
         var dialog = this.dialog;
 
         // Setup tooltips
-        dialog.find('.has-tooltip').tooltip();
+        dialog.find('.has-tooltip').each(function() {
+            bootstrap.Tooltip.getOrCreateInstance(this);
+        });
 
         // Gather form elements
         var form_elements = this.radios.get('elements');
@@ -113,7 +115,7 @@ export const ExportPlugin = Backbone.Model.extend({
         // ------------------------------------------
 
         // Behaviour for "All" buttons
-        dialog.find('[data-toggle="select-all"]').off('click').on('click', function(event) {
+        dialog.find('[data-select-all]').off('click').on('click', function(event) {
 
             // Manually toggle state.
             event.stopPropagation();
@@ -122,7 +124,7 @@ export const ExportPlugin = Backbone.Model.extend({
 
             // Toggle linked elements
             var active = $(this).hasClass('active');
-            var target_selector = $(this).data('target');
+            var target_selector = $(this).data('select-target');
             _this.radios.toggle_element($(this).parent().find(target_selector), active, {with_active: true});
 
             // Update selection text
@@ -248,7 +250,7 @@ export const ExportPlugin = Backbone.Model.extend({
         // ------------------------------------------
         // Show dialog
         // ------------------------------------------
-        dialog.modal('show');
+        bootstrap.Modal.getOrCreateInstance(dialog[0]).show();
 
         // Prevent displaying the modal under backdrop
         // https://weblog.west-wind.com/posts/2016/Sep/14/Bootstrap-Modal-Dialog-showing-under-Modal-Background

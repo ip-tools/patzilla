@@ -49,15 +49,15 @@ var abstract_list = data.get_abstract_list();
             </div>
 
             <!-- Document details: Claims, Description, Family -->
-            <div class="nav d-inline-flex flex-nowrap btn-group btn-group-toggle btn-popover tabs document-details-chooser do-not-print"
-                 role="group"
-                 data-toggle="popover"
-                 data-trigger="hover"
-                 data-placement="top"
-                 data-content="Toggle detail view"
+            <div class="nav d-inline-flex flex-nowrap btn-group btn-popover tabs document-details-chooser do-not-print"
+                 role="tablist"
+                 data-bs-toggle="popover"
+                 data-bs-trigger="hover"
+                 data-bs-placement="top"
+                 data-bs-content="Toggle detail view"
                     >
                 <button class="btn btn-secondary active"
-                        data-toggle="tab"
+                        data-bs-toggle="tab"
                         href="#document-details-biblio-container-<%= patent_number %>"
                         data-details-type="biblio"
                         >
@@ -65,7 +65,7 @@ var abstract_list = data.get_abstract_list();
                 </button>
                 <% if (data.has_fulltext()) { %>
                 <button class="btn btn-secondary"
-                        data-toggle="tab"
+                        data-bs-toggle="tab"
                         href="#document-details-claims-container-<%= patent_number %>"
                         data-details-title="Claims"
                         data-details-type="claims"
@@ -73,7 +73,7 @@ var abstract_list = data.get_abstract_list();
                     Claims
                 </button>
                 <button class="btn btn-secondary"
-                        data-toggle="tab"
+                        data-bs-toggle="tab"
                         href="#document-details-description-container-<%= patent_number %>"
                         data-details-title="Description"
                         data-details-type="description"
@@ -82,7 +82,7 @@ var abstract_list = data.get_abstract_list();
                 </button>
                 <% } %>
                 <button class="btn btn-secondary"
-                        data-toggle="tab"
+                        data-bs-toggle="tab"
                         id="document-details-family-button-<%= patent_number %>"
                         href="#document-details-family-container-<%= patent_number %>"
                         data-details-type="family"
@@ -100,8 +100,8 @@ var abstract_list = data.get_abstract_list();
                         <a id="remove-patent-number-<%= patent_number %>" role="button"
                            class="btn-popover incognito remove-patent-number pointer"
                            data-patent-number="<%= patent_number %>"
-                           data-toggle="popover" data-trigger="hover" data-placement="top"
-                           data-content="Remove document number from collection">
+                           data-bs-toggle="popover" data-bs-trigger="hover" data-bs-placement="top"
+                           data-bs-content="Remove document number from collection">
                             <i class="glyphicon glyphicon-trash glyphicon-large"></i>
                         </a>
                         &nbsp;
@@ -117,7 +117,7 @@ var abstract_list = data.get_abstract_list();
                     <input type="checkbox" id="chk-patent-number-<%= patent_number %>" class="chk-patent-number" value="<%= patent_number %>"/>
                     <a id="add-patent-number-<%= patent_number %>" role="button" class="btn btn-secondary btn-popover add-patent-number"
                        data-patent-number="<%= patent_number %>"
-                       data-toggle="popover" data-trigger="hover" data-placement="top" data-content="Add document number to collection"
+                       data-bs-toggle="popover" data-bs-trigger="hover" data-bs-placement="top" data-bs-content="Add document number to collection"
                        >
                         <i class="glyphicon glyphicon-white glyphicon-plus"></i>
                     </a>
@@ -134,12 +134,12 @@ var abstract_list = data.get_abstract_list();
 
         <!-- Document header: Menu on right side -->
         <span class="btn-group do-not-print">
-            <button class="btn btn-link btn-menu dropdown-toggle" data-toggle="dropdown" aria-expanded="false">
+            <button class="btn btn-link btn-menu dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
                 <i class="glyphicon glyphicon-menu-hamburger gi-2x"></i>
             </button>
 
             <!-- Actions: Comment, PDF, Worldlinks -->
-            <ul class="dropdown-menu dropdown-menu-right document-header-more-menu" role="menu">
+            <ul class="dropdown-menu dropdown-menu-end document-header-more-menu" role="menu">
 
                 <!--
                 <div class="dropdown-section-header">Actions</div>
@@ -161,7 +161,7 @@ var abstract_list = data.get_abstract_list();
                 <li class="dropdown-submenu">
 
                     <a tabindex="-1" href="#"
-                       data-toggle="dropdown" role="button"
+                       role="button"
                        class="dropdown-item dropdown-toggle">
                         <i class="glyphicon glyphicon-globe glyphicon-large"></i>
                         &nbsp;
@@ -231,7 +231,7 @@ var abstract_list = data.get_abstract_list();
                             </a>
                         </li>
                         <% } %>
-                        <hr class="divider">
+                        <hr class="dropdown-divider">
 
 
                         <!-- legal status -->
@@ -265,7 +265,7 @@ var abstract_list = data.get_abstract_list();
                             </a>
                         </li>
                         <% } %>
-                        <hr class="divider">
+                        <hr class="dropdown-divider">
 
 
                         <!-- patent family -->
@@ -310,7 +310,7 @@ var abstract_list = data.get_abstract_list();
                             </a>
                         </li>
                         -->
-                        <hr class="divider">
+                        <hr class="dropdown-divider">
 
 
                         <!-- PDF -->
@@ -356,7 +356,7 @@ var abstract_list = data.get_abstract_list();
 
                 </li>
                 <!--
-                <hr class="divider"/>
+                <hr class="dropdown-divider"/>
                 -->
 
             </ul>
@@ -380,7 +380,7 @@ var abstract_list = data.get_abstract_list();
                 <!-- second header -->
                 <!-- TODO: for letting the drawing follow the text -->
                 <!--
-                <div class="ops-collection-entry-heading-second well col-4 hide">second heading</div>
+                <div class="ops-collection-entry-heading-second well col-4 d-none">second heading</div>
                 -->
 
                 <!-- first drawing only -->
@@ -392,9 +392,9 @@ var abstract_list = data.get_abstract_list();
                 <div id="drawings-carousel-<%= patent_number %>" class="carousel slide drawings-carousel">
                     <!--
                     <ol class="carousel-indicators">
-                        <li data-target="#drawings-carousel" data-slide-to="0" class="active"></li>
-                        <li data-target="#drawings-carousel" data-slide-to="1"></li>
-                        <li data-target="#drawings-carousel" data-slide-to="2"></li>
+                        <li data-bs-target="#drawings-carousel" data-bs-slide-to="0" class="active"></li>
+                        <li data-bs-target="#drawings-carousel" data-bs-slide-to="1"></li>
+                        <li data-bs-target="#drawings-carousel" data-bs-slide-to="2"></li>
                     </ol>
                     -->
                     <!-- carousel items -->
@@ -409,10 +409,10 @@ var abstract_list = data.get_abstract_list();
                     </div>
                     <div>
                     <!-- Carousel navigation: Left, right, rotate. -->
-                    <a class="carousel-control-prev carousel-control do-not-print" href="#drawings-carousel-<%= patent_number %>" role="button" data-slide="prev">
+                    <a class="carousel-control-prev carousel-control do-not-print" href="#drawings-carousel-<%= patent_number %>" role="button" data-bs-slide="prev">
                       <span class="glyphicon glyphicon-chevron-left gi-2x"></span>
                     </a>
-                    <a class="carousel-control-next carousel-control do-not-print" href="#drawings-carousel-<%= patent_number %>" role="button" data-slide="next">
+                    <a class="carousel-control-next carousel-control do-not-print" href="#drawings-carousel-<%= patent_number %>" role="button">
                       <span class="glyphicon glyphicon-chevron-right gi-2x"></span>
                     </a>
                     <a class="carousel-control-rotate carousel-control do-not-print" href="#drawings-carousel-<%= patent_number %>" role="button" data-rotate="right">
@@ -431,10 +431,10 @@ var abstract_list = data.get_abstract_list();
 
                 <div id="document-details-biblio-container-<%= patent_number %>"
                      data-identifier="<%= patent_number %>"
-                     class="tab-pane in active">
+                     class="tab-pane active">
                     <dl class="dl-horizontal dl-horizontal-biblio">
 
-                        <dt class="inid-tooltip" data-toggle="tooltip" title="Applicants">
+                        <dt class="inid-tooltip" data-bs-toggle="tooltip" title="Applicants">
                             (71)
                         </dt>
                         <dd class="keyword">
@@ -445,7 +445,7 @@ var abstract_list = data.get_abstract_list();
                             %>
                         </dd>
 
-                        <dt class="inid-tooltip" data-toggle="tooltip" title="Inventors">
+                        <dt class="inid-tooltip" data-bs-toggle="tooltip" title="Inventors">
                             (72)
                         </dt>
                         <dd class="keyword">
@@ -457,21 +457,21 @@ var abstract_list = data.get_abstract_list();
                         </dd>
                         <br/>
 
-                        <dt class="inid-tooltip" data-toggle="tooltip" title="Priority application">
+                        <dt class="inid-tooltip" data-bs-toggle="tooltip" title="Priority application">
                             (30)
                         </dt>
                         <dd class="keyword">
                             <% var priority_claims_rendered = data.get_priority_claims(true).map(function(item) { return '<tr>' + item + '</tr>'; }).join(''); %>
-                            <table class="table table-striped2 table-condensed">
+                            <table class="table table-striped2 table-sm">
                                 <%= priority_claims_rendered %>
                             </table>
                         </dd>
 
-                        <dt class="inid-tooltip" data-toggle="tooltip" title="Application / Domestic filing">
+                        <dt class="inid-tooltip" data-bs-toggle="tooltip" title="Application / Domestic filing">
                             (20)
                         </dt>
                         <dd class="keyword">
-                            <table class="table table-striped2 table-condensed">
+                            <table class="table table-striped2 table-sm">
                                 <tr>
                                     <%= data.get_application_references() %>
                                 </tr>
@@ -480,7 +480,7 @@ var abstract_list = data.get_abstract_list();
 
                         <br/>
 
-                        <dt class="inid-tooltip" data-toggle="tooltip" title="Classifications">
+                        <dt class="inid-tooltip" data-bs-toggle="tooltip" title="Classifications">
                             (51)
                         </dt>
                         <dd class="dl-horizontal-inline-container">
@@ -518,7 +518,7 @@ var abstract_list = data.get_abstract_list();
                             </dl>
                         </dd>
 
-                        <dt class="inid-tooltip" data-toggle="tooltip" title="References cited">
+                        <dt class="inid-tooltip" data-bs-toggle="tooltip" title="References cited">
                             (56)
                         </dt>
                         <dd class="keyword">
@@ -535,7 +535,7 @@ var abstract_list = data.get_abstract_list();
                         </dd>
                         <br/>
 
-                        <dt class="inid-tooltip" data-toggle="tooltip" title="Abstract">
+                        <dt class="inid-tooltip" data-bs-toggle="tooltip" title="Abstract">
                             (57)
                         </dt>
                         <dd class="keyword">
@@ -546,7 +546,7 @@ var abstract_list = data.get_abstract_list();
                         <br/>
 
                         <% if (data.has_full_cycle()) { %>
-                        <dt class="inid-tooltip" data-toggle="tooltip" title="Full publication cycle">
+                        <dt class="inid-tooltip" data-bs-toggle="tooltip" title="Full publication cycle">
                             (F)
                         </dt>
                         <dd class="keyword container-fluid">
@@ -558,7 +558,7 @@ var abstract_list = data.get_abstract_list();
                             <!-- Document number and publication date -->
                             <%= entry.get_patent_number() %>,
                             <%= entry.get_publication_date() %>
-                            <span class="inid-tooltip strong" data-toggle="tooltip" title="Publication date">(45)</span>
+                            <span class="inid-tooltip strong" data-bs-toggle="tooltip" title="Publication date">(45)</span>
                             </div>
 
                             <div class="col-1">
@@ -580,11 +580,11 @@ var abstract_list = data.get_abstract_list();
 
                         <% var npl_citations_rendered = data.get_npl_citation_list().map(function(item) { return '<tr><td>' + item + '</td></tr>'; }).join('') %>
                         <% if (npl_citations_rendered) { %>
-                        <dt class="inid-tooltip" data-toggle="tooltip" title="References to non-patent-literature">
+                        <dt class="inid-tooltip" data-bs-toggle="tooltip" title="References to non-patent-literature">
                             (N)
                         </dt>
                         <dd class="keyword">
-                            <table class="table table-striped table-condensed">
+                            <table class="table table-striped table-sm">
                                 <%= npl_citations_rendered %>
                             </table>
                         </dd>
@@ -597,7 +597,7 @@ var abstract_list = data.get_abstract_list();
                     var datasource_label = data.get_datasource_label();
                     if (datasource_label) {
                     %>
-                    <div class="text-align-right text-small text-muted">
+                    <div class="text-align-right text-small text-muted mt-auto">
                         Bibliographic data source: <%= datasource_label %>
                     </div>
                     <% } %>
@@ -617,15 +617,15 @@ var abstract_list = data.get_abstract_list();
                 <div id="document-details-family-container-<%= patent_number %>" data-identifier="<%= patent_number %>" class="tab-pane fade" style="margin-top: 1em">
                     <strong>Patent family</strong>
                     &nbsp;&nbsp;&nbsp;
-                    <div class="nav d-inline-flex flex-nowrap btn-group tabs family-chooser">
-                        <button class="btn btn-secondary btn-sm active" data-toggle="tab" data-view-type="compact">
+                    <div class="nav d-inline-flex flex-nowrap btn-group tabs family-chooser" role="tablist">
+                        <button class="btn btn-secondary btn-sm active" data-bs-toggle="tab" data-view-type="compact">
                             Compact
                         </button>
-                        <button class="btn btn-secondary btn-sm" data-toggle="tab" data-view-type="verbose">
+                        <button class="btn btn-secondary btn-sm" data-bs-toggle="tab" data-view-type="verbose">
                             Full
                         </button>
                         <% if (navigatorApp.user_has_module('family-citations')) { %>
-                        <button class="btn btn-secondary btn-sm" data-toggle="tab" data-view-type="citations">
+                        <button class="btn btn-secondary btn-sm" data-bs-toggle="tab" data-view-type="citations">
                             Citations
                         </button>
                         <% } %>

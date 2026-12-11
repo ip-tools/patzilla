@@ -67,6 +67,9 @@ const KeywordEditorView = CollectionView.extend({
     id: "keyword-editor",
     // Close synchronously so Bootstrap cleans up before Marionette removes the view.
     className: "modal",
+    attributes: {
+        tabindex: "-1",
+    },
     template: require('./keyword-editor.html'),
     childView: KeywordEditorEntryView,
     childViewContainer: 'tbody',
@@ -112,6 +115,8 @@ const KeywordEditorView = CollectionView.extend({
 
         this.setup_ui();
 
+        var modal = bootstrap.Modal.getOrCreateInstance(this.el);
+
         $('#keyword-editor-save-button').one('click', function() {
             $.when(view.save_models()).then(function() {
                 if (!alive) {
@@ -120,10 +125,10 @@ const KeywordEditorView = CollectionView.extend({
 
                 // Bootstrap ignores hide calls during the opening transition.
                 if (shown) {
-                    $(view.el).modal('hide');
+                    modal.hide();
                 } else {
                     $(view.el).one('shown.bs.modal', function() {
-                        $(view.el).modal('hide');
+                        modal.hide();
                     });
                 }
 
@@ -132,7 +137,7 @@ const KeywordEditorView = CollectionView.extend({
             });
         });
 
-        $(this.el).modal('show');
+        modal.show();
     },
 
     onBeforeDestroy: function() {

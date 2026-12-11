@@ -37,6 +37,8 @@
 % endif
 
 
+<div class="modal-backdrop fade show"></div>
+
 <div class="login-modal container d-flex align-center-middle">
 
 ## login form
@@ -52,10 +54,10 @@
     % if magic_link_enabled:
     <ul class="nav nav-tabs" id="login-method-tabs" role="tablist" style="margin-bottom: 1em">
         <li class="nav-item">
-            <a class="nav-link ${'active' if not error else ''}" id="tab-magic-link" data-toggle="tab" href="#pane-magic-link" role="tab" aria-controls="pane-magic-link" aria-selected="${'true' if not error else 'false'}">Email link</a>
+            <a class="nav-link ${'active' if not error else ''}" id="tab-magic-link" data-bs-toggle="tab" href="#pane-magic-link" role="tab" aria-controls="pane-magic-link" aria-selected="${'true' if not error else 'false'}">Email link</a>
         </li>
         <li class="nav-item">
-            <a class="nav-link ${'active' if error else ''}" id="tab-password" data-toggle="tab" href="#pane-password" role="tab" aria-controls="pane-password" aria-selected="${'true' if error else 'false'}">Password</a>
+            <a class="nav-link ${'active' if error else ''}" id="tab-password" data-bs-toggle="tab" href="#pane-password" role="tab" aria-controls="pane-password" aria-selected="${'true' if error else 'false'}">Password</a>
         </li>
     </ul>
     % endif
@@ -73,7 +75,7 @@
             </div>
             <div class="row" style="margin-top: 0.75em">
                 <div class="col-12">
-                    <button id="magic-link-submit" class="btn btn-primary btn-lg btn-block" type="submit">
+                    <button id="magic-link-submit" class="btn btn-primary btn-lg w-100" type="submit">
                         <i class="glyphicon glyphicon-envelope"></i>&nbsp;Send sign-in link
                     </button>
                 </div>
@@ -110,7 +112,7 @@
                 <button class="btn btn-primary btn-lg" type="submit"><i class="glyphicon glyphicon-log-in"></i>&nbsp;Sign in</button>
             </div>
             <div class="col-6">
-                <a class="btn btn-primary btn-lg pull-right" id="mail-register" href="mailto:${theme['ui.email.purchase'] | n}" role="button">Register</a>
+                <a class="btn btn-primary btn-lg float-end" id="mail-register" href="mailto:${theme['ui.email.purchase'] | n}" role="button">Register</a>
             </div>
         </div>
 
@@ -137,9 +139,7 @@
                     <br/>
                     ${message}
                     <a id="mail-login-failed" href="mailto:${theme['ui.email.support'] | n}">contact us for support</a>.
-                    <button type="button" class="close" data-dismiss="alert" aria-label="Close">
-                      <span aria-hidden="true">&times;</span>
-                    </button>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
                 </div>
                 % endif
             </div>
@@ -160,9 +160,7 @@
                 Use authentication credentials to log in.
                 % endif
                 Otherwise, feel free to explore a <a id="visit-demo" href="/" target="_blank">demo query</a>.
-                <button type="button" class="close" data-dismiss="alert" aria-label="Close">
-                  <span aria-hidden="true">&times;</span>
-                </button>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
             </div>
         </div>
     </div>
@@ -171,7 +169,7 @@
     <div class="row" style="padding-top: 1em; padding-bottom: 1em">
         <div class="col-12">
             <hr class="clear-margin"/>
-            <div class="page-footer pull-left">
+            <div class="page-footer float-start">
                 ${theme['ui.vendor.copyright'] | n}
             </div>
         </div>

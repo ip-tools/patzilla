@@ -143,6 +143,22 @@ test.describe('menu actions', () => {
     }
   });
 
+  test('closes the keyword editor with Escape', async ({ page }) => {
+    await openNavigator(page);
+
+    await page.evaluate(() => {
+      window.navigatorApp.keywords.module_available = true;
+    });
+
+    await openMenu(page);
+    await page.locator('#menu-region .action-keyword-editor').click();
+
+    const editor = page.locator('#keyword-editor');
+    await expect(editor).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(editor).toHaveCount(0);
+  });
+
   test('opens and closes the keyword editor', async ({ page }) => {
     await openNavigator(page);
 

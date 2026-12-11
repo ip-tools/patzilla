@@ -149,8 +149,13 @@ const PermalinkPlugin = MarionetteController.extend({
         if (popover.data('amended')) return;
 
         popover.data('amended', true);
-        var title = options.title || popover.data('content');
-        $(element).popover({
+        var title = options.title || popover.attr('data-bs-content') || popover.data('content');
+
+        // Replace a generic hover popover, if present, with the manual one.
+        var existing = bootstrap.Popover.getInstance(popover[0]);
+        existing && existing.dispose();
+
+        new bootstrap.Popover(popover[0], {
             title: title,
             content: content,
             html: true,
@@ -165,62 +170,72 @@ const PermalinkPlugin = MarionetteController.extend({
 
         options = options || {};
 
-        // toggle tip
-        $(element).popover('toggle');
+        var popover_instance = bootstrap.Popover.getInstance(element[0]);
+        if (!popover_instance) return;
 
-        // get popover tip, that is the visible overlay
-        var tip = $(element).popover().data('bs.popover').tip;
+        // Bootstrap displays popovers asynchronously. Register the setup
+        // handler before toggling, and run it once the tip has been inserted.
+        var _this = this;
+        $(element).off('shown.bs.popover.permalink').one('shown.bs.popover.permalink', function() {
+            var tip_id = element.attr('aria-describedby');
+            var tip = tip_id && document.getElementById(tip_id);
+            if (tip) {
+                _this.popover_initialize(element, $(tip), uri, options);
+            }
+        });
 
-        // check if popover tip is active
-        var popover_active = $(tip).hasClass('show');
-        if (popover_active) {
-            if (uri) {
+        popover_instance.toggle();
+    },
 
-                // TODO: refactor to separate function
+    popover_initialize: function(element, tip, uri, options) {
 
-                // set the intro text
-                if (options.intro) {
-                    var intro_html = options.intro;
-                    $(tip).find('#permalink-popover-intro').html(intro_html);
-                }
+        options = options || {};
 
-                // Adjust popover-container
+        if (uri) {
 
-                // Increase width
-                //$(tip).css('width', '20rem');
-
-                // Set the uri
-                $(tip).find('#permalink-uri-textinput').val(uri);
-
-                // Open permalink on click
-                $(tip).find('#permalink-open').off('click');
-                $(tip).find('#permalink-open').on('click', function(e) {
-                    e.preventDefault();
-                    window.open(uri);
-                    $(element).popover('toggle');
-                });
-
-                // Copy permalink to clipboard
-                var copy_button = $(tip).find('#permalink-copy');
-                navigatorApp.ui.copy_to_clipboard_bind_button('text/plain', uri, {
-                    element: copy_button[0],
-                    wrapper: this.el,
-                    callback: function() { $(element).popover('toggle'); },
-                });
-
-                // Apply more generic augmentations
-                navigatorApp.ui.setup_text_tools();
-
+            // set the intro text
+            if (options.intro) {
+                tip.find('#permalink-popover-intro').html(options.intro);
             }
 
-            // Focus permalink text input element and select text
-            $(tip).find('#permalink-uri-textinput').trigger('select');
+            // Set the uri
+            tip.find('#permalink-uri-textinput').val(uri);
 
-            // Show expiration/ttl message if desired
-            if (options.ttl && !_.isBoolean(options.ttl)) {
-                var ttl_label = options.ttl.humanize(true);
-                $(tip).find('#permalink-expiration').show().find('#permalink-expiration-time').html(ttl_label);
-            }
+            // Open permalink on click
+            tip.find('#permalink-open').off('click');
+            tip.find('#permalink-open').on('click', function(e) {
+                e.preventDefault();
+                window.open(uri);
+                var instance = bootstrap.Popover.getInstance(element[0]);
+                instance && instance.toggle();
+            });
+
+            // Copy permalink to clipboard
+            var copy_button = tip.find('#permalink-copy');
+            navigatorApp.ui.copy_to_clipboard_bind_button('text/plain', uri, {
+                element: copy_button[0],
+                wrapper: this.el,
+                callback: function() {
+                    var instance = bootstrap.Popover.getInstance(element[0]);
+                    instance && instance.toggle();
+                },
+            });
+
+            // Apply more generic augmentations
+            navigatorApp.ui.setup_text_tools();
+
+        }
+
+        // Focus permalink text input element and select text
+        tip.find('#permalink-uri-textinput').trigger('select');
+
+        // Show expiration/ttl message if desired
+        var expiration = tip.find('#permalink-expiration');
+        if (options.ttl && !_.isBoolean(options.ttl)) {
+            var ttl_label = options.ttl.humanize(true);
+            expiration.removeClass('d-none').find('#permalink-expiration-time').html(ttl_label);
+        } else {
+            expiration.addClass('d-none');
         }
     },
 

@@ -40,16 +40,36 @@ setDataApi(BackboneApi);
 // see also: http://lostechies.com/derickbailey/2012/04/17/managing-a-modal-dialog-with-backbone-and-marionette/
 export const ModalRegion = Region.extend({
 
-    onBeforeShow: function() {
-        $(this.el).toggleClass('fade', true);
+    onBeforeShow: function(region, view) {
+        if (view && view.el) {
+            $(view.el).toggleClass('fade', true);
+        }
     },
 
     onShow: function(region, view) {
-        $(this.el).modal('show');
+        if (view && view.el) {
+            this.modalView = view;
+            var modal = bootstrap.Modal.getOrCreateInstance(view.el);
+
+            // These regions are local to their callers and are not destroyed
+            // on close. Release the modal instance and view after dismissal.
+            $(view.el).off('hidden.bs.modal.modalRegion').one('hidden.bs.modal.modalRegion', function() {
+                modal.dispose();
+                if (!view.isDestroyed()) {
+                    view.destroy();
+                }
+            });
+
+            modal.show();
+        }
     },
 
     onDestroy: function() {
-        $(this.el).modal('hide');
+        var element = this.modalView && this.modalView.el;
+        if (element && document.body.contains(element)) {
+            bootstrap.Modal.getOrCreateInstance(element).hide();
+        }
+        delete this.modalView;
     },
 
 });
