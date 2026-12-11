@@ -558,19 +558,8 @@ const DocumentCarouselController = MarionetteController.extend({
         $('.drawings-carousel .carousel-control-next').off('click').on('click', function(event) {
             event.preventDefault();
             var carousel = $(this).closest('.ops-collection-entry').find('.drawings-carousel')[0];
-            if (!carousel || $(carousel).data('drawing-navigation-pending')) {
-                return;
-            }
-            $(carousel).data('drawing-navigation-pending', true);
             drawing_navigate(this, +1).done(function() {
-                $(carousel).removeData('drawing-navigation-pending');
-
-                // Skip completion if the document was removed while loading.
-                if (!document.documentElement.contains(carousel)) {
-                    return;
-                }
-                var instance = bootstrap.Carousel.getInstance(carousel);
-                instance && instance.next();
+                carousel && bootstrap.Carousel.getOrCreateInstance(carousel).next();
             });
         });
 
@@ -715,24 +704,8 @@ const DocumentCarouselController = MarionetteController.extend({
         img.css('transform', 'inherit');
         var src = img.attr('src').replace(/\?page=.*/, '');
         src += '?page=' + (item_index_new);
-
-        // Wait for the image to be loaded and decoded, and give the browser one
-        // animation frame to paint it, before starting the slide transition.
-        var image_ready = false;
-        var finish = function() {
-            if (image_ready) {
-                return;
-            }
-            image_ready = true;
-            var decode = img[0].decode ? img[0].decode() : Promise.resolve();
-            decode.catch(function() {}).then(function() {
-                window.requestAnimationFrame(function() {
-                    deferred.resolve();
-                });
-            });
-        };
-        img.one('load', finish);
-        img.one('error', finish);
+        img.one('load', function() { deferred.resolve(); });
+        img.one('error', function() { deferred.resolve(); });
         img.attr('src', src);
         //console.log(src);
 
@@ -743,7 +716,7 @@ const DocumentCarouselController = MarionetteController.extend({
         // add carousel item, but only advance after its image is ready
         $(carousel_items).append(blueprint);
         if (img[0].complete) {
-            finish();
+            deferred.resolve();
         }
 
         return deferred.promise();
