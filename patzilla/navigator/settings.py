@@ -25,6 +25,16 @@ log = logging.getLogger(__name__)
 SOFTWARE_RELEASE_URL = 'https://github.com/ip-tools/patzilla/releases/tag/{version}'
 SOFTWARE_CHANGES_URL = 'https://github.com/ip-tools/patzilla/blob/main/CHANGES.md'
 
+# Datasource settings used by the navigator frontend, see `patzilla-ui`.
+# Everything else, in particular credentials and upstream API URIs, stays on
+# the server side.
+PUBLIC_DATASOURCE_FIELDS = (
+    'fulltext_enabled',
+    'fulltext_countries',
+    'details_enabled',
+    'details_countries',
+)
+
 
 def get_software_release_url(version: str) -> str:
     """
@@ -95,7 +105,6 @@ class GlobalSettings:
 
         # Read datasource settings from configuration.
         datasource_settings.datasources = read_list(self.application_settings.get('ip_navigator', {}).get('datasources'))
-        datasource_settings.protected_fields = read_list(self.application_settings.get('ip_navigator', {}).get('datasources_protected_fields'))
 
         for datasource in datasource_settings.datasources:
             datasource_info = SmartMunch()
@@ -325,19 +334,28 @@ class RuntimeSettings:
 
     def datasource_settings(self):
         """
-        Return datasource settings while accounting for sensible settings like API URI and credentials.
+        Return the datasource settings which are safe to expose to the browser.
+
+        Publish only the fields consumed by the navigator frontend. Credentials
+        and upstream API URIs must never leak into the JavaScript environment.
         """
-        datasource_settings = SmartMunch.munchify(self.settings.datasource_settings)
-        protected_fields = list(datasource_settings.get('protected_fields', []))
-        # Never expose USPTO ODP API keys to the JavaScript environment.
-        if 'api_key' not in protected_fields:
-            protected_fields.append('api_key')
-        for fieldname in protected_fields:
-            for name, settings in datasource_settings.datasource.items():
-                if fieldname in settings:
-                    del settings[fieldname]
-        if 'protected_fields' in datasource_settings:
-            del datasource_settings['protected_fields']
+        source = self.settings.datasource_settings
+
+        datasource_settings = SmartMunch({
+            'datasources': source.datasources,
+            'datasource': SmartMunch(),
+            'total': SmartMunch.munchify({
+                'fulltext_countries': source.total.fulltext_countries,
+                'details_countries': source.total.details_countries,
+            }),
+        })
+
+        for name in source.datasources:
+            datasource_settings.datasource[name] = SmartMunch.munchify({
+                field: source.datasource[name][field]
+                for field in PUBLIC_DATASOURCE_FIELDS
+            })
+
         return datasource_settings
 
     def config_parameters(self):

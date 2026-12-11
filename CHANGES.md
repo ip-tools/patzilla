@@ -2,6 +2,10 @@
 
 ## Development
 
+- [mw] Datasource settings exposed to the browser are now built from an
+  allowlist in the application, so credentials and upstream API URIs can no
+  longer leak through configuration omissions. The `datasources_protected_fields`
+  setting has been removed.
 - [ui] Hide empty citation environment links and summary rows in
   "Family » Citations" when there are no patent citations to explore,
   instead of rendering links with empty `numberlist` and `query` parameters.
