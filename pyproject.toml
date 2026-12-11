@@ -134,7 +134,7 @@ dependencies = [
   "pydantic>=2,<3",
   "pymongo>=4,<5",
   "pyparsing<4",
-  "pyUSPTO>=0.5.4,<0.7",
+  "pyUSPTO>=0.5.4,<0.8",
   "python-dateutil<5",
   "python-epo-ops-client>=4.2.3,<5",
   "python-magic<1",
