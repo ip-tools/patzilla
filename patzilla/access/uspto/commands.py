@@ -73,7 +73,10 @@ def document(ctx, document_number):
     if client is None:
         raise click.ClickException("USPTO ODP: Data source not configured. Set USPTO_API_KEY.")
 
-    result = client.get_document(document_number)
+    try:
+        result = client.get_document(document_number)
+    except ValueError as ex:
+        raise click.ClickException(str(ex))
     if result is None:
         raise click.ClickException("USPTO ODP: Document not found: {}".format(document_number))
     print(jd(result))

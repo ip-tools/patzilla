@@ -89,6 +89,18 @@ def test_cli_document_reports_missing_document(cli_environment):
     assert "Document not found: US0" in result.output
 
 
+def test_cli_document_reports_invalid_document(cli_environment):
+    """Test the document command reports invalid document numbers."""
+    client = Mock()
+    client.get_document.side_effect = ValueError("USPTO ODP only supports US documents: EP1234567")
+    cli_environment(client)
+
+    result = CliRunner().invoke(commands.uspto_cli, ["document", "EP1234567"])
+
+    assert result.exit_code == 1
+    assert "only supports US documents" in result.output
+
+
 def test_cli_document_requires_configuration(cli_environment):
     """Test the document command reports a missing configuration."""
     cli_environment(None)

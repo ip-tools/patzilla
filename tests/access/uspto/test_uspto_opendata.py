@@ -79,7 +79,8 @@ def make_wrapper(**overrides):
 
 def make_response(wrappers=None, count=None):
     """Build an ODP search response for tests."""
-    wrappers = wrappers or [make_wrapper()]
+    if wrappers is None:
+        wrappers = [make_wrapper()]
     return SimpleNamespace(
         count=count if count is not None else len(wrappers),
         patent_file_wrapper_data_bag=wrappers,
@@ -225,11 +226,12 @@ def test_client_search_passes_expression_and_paging():
 
 
 def test_client_search_clamps_page_size():
-    """Test client search clamps page size."""
+    """Test client search clamps the page size and reports the effective limit."""
     fake = FakePatentDataClient()
     client = UsptoOpendataClient(client=fake)
-    client.search_real(SmartMunch({"expression": "test"}), SmartMunch({"limit": 9999}))
+    result = client.search_real(SmartMunch({"expression": "test"}), SmartMunch({"limit": 9999}))
     assert fake.search_calls[0]["limit"] == client.pagesize
+    assert result.meta.navigator.limit == client.pagesize
 
 
 def test_client_search_returns_empty_result_on_not_found():
@@ -288,6 +290,17 @@ def test_client_lookup_publication():
     client = UsptoOpendataClient(client=fake)
 
     document = client.get_document("US20210138233")
+
+    assert document["application_number"] == "18045436"
+    assert fake.metadata_calls == [{"publication_number": "20210138233"}]
+
+
+def test_client_lookup_numeric_publication():
+    """Test bare publication numbers are normalized before selecting the lookup."""
+    fake = FakePatentDataClient(metadata=make_wrapper())
+    client = UsptoOpendataClient(client=fake)
+
+    document = client.get_document("2021138233")
 
     assert document["application_number"] == "18045436"
     assert fake.metadata_calls == [{"publication_number": "20210138233"}]
@@ -366,6 +379,16 @@ def test_search_helper_signals_no_results():
     client = UsptoOpendataClient(client=fake)
     with pytest.raises(NoResultsException):
         uspto_opendata_search(client, SmartMunch({"expression": "test"}), SmartMunch())
+
+
+def test_search_response_handles_empty_page():
+    """Test an explicit empty result page does not invent a document."""
+    response = UsptoOpendataSearchResponse(make_response([], count=3), {"offset": 100, "limit": 25})
+    result = response.render()
+
+    assert result.meta.navigator.count_total == 3
+    assert result.meta.navigator.count_page == 0
+    assert result.details == []
 
 
 def test_publication_search_filters_upstream_before_paging():
@@ -615,12 +638,24 @@ def test_import_pyuspto_reports_missing_package(monkeypatch):
 
 
 def test_pool_creates_and_caches_clients():
-    """Test the pool creates one client per credentials context and reuses it."""
+    """Test the pool reuses a client only for identical credentials."""
     pool = UsptoOpendataClientPool(base_url="https://api.example")
     client = pool.get("jane", {"api_key": "user-key"})
     assert client.api_key == "user-key"
     assert client.base_url == "https://api.example"
-    assert pool.get("jane", {"api_key": "other-key"}) is client
+    assert pool.get("jane", {"api_key": "user-key"}) is client
+    assert pool.get("jane", {"api_key": "other-key"}) is not client
+
+
+def test_pool_isolates_vendors_by_credentials():
+    """Test vendor clients with different API keys do not share a cache entry."""
+    pool = UsptoOpendataClientPool()
+    vendor_a = pool.get("vendor", {"api_key": "key-a"})
+    vendor_b = pool.get("vendor", {"api_key": "key-b"})
+
+    assert vendor_a is not vendor_b
+    assert vendor_a.api_key == "key-a"
+    assert vendor_b.api_key == "key-b"
 
 
 def test_client_builds_pyuspto_client_with_base_url(monkeypatch):
@@ -779,6 +814,13 @@ def test_expression_patent_number_short():
     assert USPTOExpression.pair_to_lucene("patentnumber", "US2548918")["query"] == (
         "(applicationMetaData.patentNumber:2548918)"
     )
+
+
+def test_expression_patent_number_rejects_foreign():
+    """Foreign numbers are rejected instead of being queried as US documents."""
+    expression = USPTOExpression.pair_to_lucene("patentnumber", "EP11646472")
+    assert expression["error"] is True
+    assert "only supports US patent numbers" in expression["message"]
 
 
 def test_expression_country_empty():

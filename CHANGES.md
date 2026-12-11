@@ -54,6 +54,8 @@
 - [mw] Migrated USPTO PDF and drawing acquisition from the retired PPUBS
   `/dirsearch-public` endpoints to the token-based API at
   `https://ppubs.uspto.gov/api`.
+- [mw] Fixed USPTO ODP lookups for bare publication numbers, rejected foreign
+  identifiers, and reported invalid document numbers as CLI errors.
 - [ui] Started displaying invalid patent numbers removed by normalization
 
 ## 2026-10-20 0.170.0

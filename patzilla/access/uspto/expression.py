@@ -103,6 +103,8 @@ class USPTOExpression:
             if not normalized:
                 raise ValueError("Invalid patent number: {}".format(term))
             document = split_patent_number(normalized)
+            if not document or document.get("country") != "US":
+                raise ValueError("USPTO ODP only supports US patent numbers: {}".format(term))
             number = document["number"]
 
             if len(number) == 11 and number.startswith("20") and number.isdigit():

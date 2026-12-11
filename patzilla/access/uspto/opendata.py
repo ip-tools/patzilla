@@ -25,6 +25,7 @@ using the ``[datasource:uspto]`` section, or the ``USPTO_API_KEY`` environment
 variable.
 """
 import datetime
+import hashlib
 import logging
 import os
 import typing as t
@@ -226,15 +227,23 @@ class UsptoOpendataClientPool:
 
     def get(self, identifier, credentials=None):
         """Return a client for a credentials context, creating it on first use."""
-        if identifier not in self.clients:
+        cache_key = self._cache_key(identifier, credentials)
+        if cache_key not in self.clients:
             if credentials is None:
                 raise HTTPException(401, "Unable to discover credentials for USPTO ODP. identifier={}".format(identifier))
             logger.info("Creating upstream client for USPTO ODP. identifier={}".format(identifier))
-            self.clients[identifier] = UsptoOpendataClient(
+            self.clients[cache_key] = UsptoOpendataClient(
                 api_key=credentials["api_key"],
                 base_url=self.base_url,
             )
-        return self.clients.get(identifier)
+        return self.clients.get(cache_key)
+
+    @staticmethod
+    def _cache_key(identifier, credentials):
+        """Build a client cache key that isolates different credentials."""
+        api_key = (credentials or {}).get("api_key") or ""
+        fingerprint = hashlib.sha256(api_key.encode("utf-8")).hexdigest()
+        return identifier, fingerprint
 
 
 class UsptoOpendataClient(GenericSearchClient):
@@ -296,6 +305,7 @@ class UsptoOpendataClient(GenericSearchClient):
 
         offset = int(options.offset or 0)
         limit = min(int(options.limit or self.pagesize), self.pagesize)
+        options.limit = limit
         expression = expand_field_aliases(query.get("expression") or None)
         sort = options.get("sort") or None
 
@@ -360,11 +370,12 @@ class UsptoOpendataClient(GenericSearchClient):
         found.
         """
         raw_number = (document_number or "").strip()
-        if raw_number.isdigit():
-            document = {"country": "US", "number": raw_number, "kind": ""}
-        else:
-            normalized = normalize_patent(raw_number, for_ops=False)
-            document = split_patent_number(normalized or raw_number)
+        normalized = normalize_patent(raw_number, for_ops=False)
+        if not normalized and raw_number.isdigit():
+            # Bare numbers carry no country prefix. Restore it before
+            # normalization, so publication numbers regain their leading zero.
+            normalized = normalize_patent("US" + raw_number, for_ops=False)
+        document = split_patent_number(normalized or raw_number)
 
         if not document or document.get("country") not in (None, "", "US"):
             raise ValueError("USPTO ODP only supports US documents: {}".format(document_number))
