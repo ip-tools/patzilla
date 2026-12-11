@@ -10,6 +10,37 @@ const SORTS = {
 
 const SEARCH_PATH = '/api/depatisnet/published-data/search';
 
+async function mockNumberlistNormalization(page, result) {
+  const requests = [];
+
+  await page.route(
+    (url) =>
+      url.pathname === '/api/util/numberlist' &&
+      url.searchParams.get('normalize') === 'true',
+    async (route) => {
+      requests.push(route.request().postData());
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ 'numbers-normalized': result }),
+      });
+    }
+  );
+
+  return requests;
+}
+
+async function normalizeNumberlist(page, numberlist) {
+  await page
+    .locator('#querybuilder-flavor-chooser [data-value="numberlist"]')
+    .click();
+  await expect(page.locator('#numberlist')).toBeVisible();
+  await page.locator('#numberlist').fill(numberlist);
+
+  await page.locator('#querybuilder-numberlist-actions').click();
+  await page.locator('#btn-numberlist-normalize').click();
+}
+
 async function openQueryBuilder(page) {
   const response = await page.goto('/navigator/');
   expect(response && response.ok()).toBeTruthy();
@@ -273,6 +304,88 @@ const historyCases = [
   { name: 'reclassified IPC descending', sort: SORTS.reclassifiedIpc, order: 'desc' },
   { name: 'no sorting', sort: null, order: null },
 ];
+
+test.describe('numberlist normalization', () => {
+  test('keeps invalid numbers visible in a warning', async ({ page }) => {
+    const invalid = [
+      '<img src=x onerror="window.__xss = true">',
+      'not-a-number',
+    ];
+    const requests = await mockNumberlistNormalization(page, {
+      valid: ['EP1000000A1', 'US7654321B2'],
+      invalid,
+    });
+
+    const numberlist = [
+      'EP1000000A1',
+      'broken',
+      'US7654321B2',
+      'not-a-number',
+    ].join('\n');
+    await normalizeNumberlist(page, numberlist);
+
+    await expect(page.locator('#numberlist')).toHaveValue(
+      'EP1000000A1\nUS7654321B2'
+    );
+
+    const warning = page.locator(
+      '#info-area .numberlist-normalization-warning'
+    );
+    await expect(warning).toBeVisible();
+    await expect(warning).toContainText('2 invalid values');
+
+    // Invalid values are rendered as text instead of markup.
+    const values = warning.locator('pre');
+    await expect(values).toContainText(invalid[0]);
+    await expect(values).toContainText(invalid[1]);
+    await expect(values.locator('img')).toHaveCount(0);
+    expect(await values.innerHTML()).toContain('&lt;img');
+
+    expect(requests).toEqual([numberlist]);
+  });
+
+  test('shows all invalid numbers when no number is valid', async ({ page }) => {
+    await mockNumberlistNormalization(page, {
+      valid: [],
+      invalid: ['foo', 'bar'],
+    });
+
+    await normalizeNumberlist(page, 'foo\nbar');
+
+    await expect(page.locator('#numberlist')).toHaveValue('');
+
+    const warning = page.locator(
+      '#info-area .numberlist-normalization-warning'
+    );
+    await expect(warning).toBeVisible();
+    await expect(warning).toContainText('2 invalid values');
+    await expect(warning.locator('pre')).toContainText('foo');
+    await expect(warning.locator('pre')).toContainText('bar');
+  });
+
+  test('keeps success behavior when all numbers are valid', async ({ page }) => {
+    await mockNumberlistNormalization(page, {
+      valid: ['EP1000000A1'],
+      invalid: [],
+    });
+
+    await normalizeNumberlist(page, ' EP1000000A1 ');
+
+    await expect(page.locator('#numberlist')).toHaveValue('EP1000000A1');
+    await expect(
+      page.locator('#info-area .numberlist-normalization-warning')
+    ).toHaveCount(0);
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () =>
+            document.querySelector('.snackbar-widget md-gb-snackbar')
+              ?.labelText
+        )
+      )
+      .toBe('Successfully normalized patent numbers.');
+  });
+});
 
 for (const flavor of ['comfort', 'cql']) {
   for (const { name, sort, order } of historyCases) {

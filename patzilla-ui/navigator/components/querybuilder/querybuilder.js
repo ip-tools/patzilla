@@ -581,24 +581,24 @@ const QueryBuilderView = View.extend({
             if (_this.check_numberlist_empty({'icon': 'glyphicon-exchange'})) { return; }
 
             normalize_numberlist($('#numberlist').val()).then(function(response) {
-                var numbers_valid = response['numbers-normalized'] && response['numbers-normalized']['valid'];
-                var numbers_invalid = response['numbers-normalized'] && response['numbers-normalized']['invalid'];
+                var normalized = response['numbers-normalized'] || {};
+                var numbers_valid = normalized['valid'] || [];
+                var numbers_invalid = normalized['invalid'] || [];
 
                 // replace numberlist in ui by normalized one
                 $('#numberlist').val(numbers_valid.join('\n'));
 
-                // display invalid patent numbers
-                var message = 'Successfully normalized patent numbers.';
-                if (!_.isEmpty(numbers_invalid)) {
-                    message += ` ${numbers_invalid.length} invalid values were removed.`;
-                }
-                navigatorApp.ui.notify(
-                    message,
-                    {type: 'success', icon: 'glyphicon-exchange', right: true});
+                // discard warning from previous normalization run
+                $('#info-area .numberlist-normalization-warning').closest('.user-alert').remove();
 
-                // TODO: Show which patent numbers normalization removed.
-                //var message = 'Number normalization failed for:<br/><br/><pre>' + numbers_invalid.join('\n') + '</pre>';
-                //navigatorApp.ui.user_alert(message, 'warning');
+                // display invalid patent numbers
+                if (_.isEmpty(numbers_invalid)) {
+                    navigatorApp.ui.notify(
+                        'Successfully normalized patent numbers.',
+                        {type: 'success', icon: 'glyphicon-exchange', right: true});
+                } else {
+                    _this.show_numberlist_normalization_warning(numbers_invalid);
+                }
             });
         });
 
@@ -626,6 +626,19 @@ const QueryBuilderView = View.extend({
             navigatorApp.ui.work_in_progress();
         });
 
+    },
+
+    show_numberlist_normalization_warning: function(numbers_invalid) {
+        // Escape invalid values before rendering them, so they are displayed as text.
+        var values = _.escape(numbers_invalid.join('\n'));
+        var count = numbers_invalid.length;
+        var message =
+            '<div class="numberlist-normalization-warning">' +
+            'Number normalization removed ' + count + ' invalid ' +
+            (count == 1 ? 'value' : 'values') + ':<br/><br/>' +
+            '<pre>' + values + '</pre>' +
+            '</div>';
+        navigatorApp.ui.user_alert(message, 'warning');
     },
 
     clear_comfort_form: function() {
