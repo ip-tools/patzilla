@@ -216,29 +216,45 @@ test('switches query modes and clears Standard form values', async ({ page }) =>
   await expect(page.locator('#btn-query-history')).toBeVisible();
 });
 
-test('selects and switches radio-button modifiers', async ({ page }) => {
+test('selects and clears order modifiers', async ({ page }) => {
   const first = page.locator('#mode-order-first-pub');
   const recent = page.locator('#mode-order-recent-pub');
-  const defaultOrder = page.locator('#mode-order-default');
+  const firstLabel = page.locator('label[for="mode-order-first-pub"]');
+  const recentLabel = page.locator('label[for="mode-order-recent-pub"]');
+
+  await firstLabel.click();
+  await expect(first).toBeChecked();
+  await expect(recent).not.toBeChecked();
+
+  await recentLabel.click();
+  await expect(recent).toBeChecked();
+  await expect(first).not.toBeChecked();
+
+  // Clicking the active option clears the group.
+  await recentLabel.click();
+  await expect(recent).not.toBeChecked();
+  await expect(first).not.toBeChecked();
+});
+
+test('clears order modifiers when resetting the form', async ({ page }) => {
+  const first = page.locator('#mode-order-first-pub');
+  const recent = page.locator('#mode-order-recent-pub');
 
   await page.locator('label[for="mode-order-first-pub"]').click();
   await expect(first).toBeChecked();
+
+  await page.evaluate(() => {
+    window.navigatorApp.queryBuilderView.clear_common_form_data();
+  });
+  await expect(first).not.toBeChecked();
   await expect(recent).not.toBeChecked();
-  await expect(defaultOrder).not.toBeChecked();
 
   await page.locator('label[for="mode-order-recent-pub"]').click();
-  await expect(recent).toBeChecked();
+  await page.evaluate(() => {
+    window.navigatorApp.queryBuilderView.set_common_form_data({ modifiers: {} });
+  });
   await expect(first).not.toBeChecked();
-  await expect(defaultOrder).not.toBeChecked();
-
-  // A radio group stays selected until the explicit default is chosen.
-  await page.locator('label[for="mode-order-recent-pub"]').click();
-  await expect(recent).toBeChecked();
-
-  await page.locator('label[for="mode-order-default"]').click();
-  await expect(defaultOrder).toBeChecked();
   await expect(recent).not.toBeChecked();
-  await expect(first).not.toBeChecked();
 });
 
 test('clears an active family modifier on re-click', async ({ page }) => {

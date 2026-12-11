@@ -239,18 +239,19 @@ const QueryBuilderView = View.extend({
         //   mode: full-cycle, display all document kinds
         //   mode: remove patent family members
 
-        // Allow clearing the family modifier group by clicking its active
-        // option again. Bootstrap radio groups cannot be emptied natively.
-        var family_buttons = $('#family-remove-buttons');
-        family_buttons.off('click.release keydown.release');
-        family_buttons.on('click.release', 'label', function(event) {
+        // Allow clearing the order and family modifier groups by clicking
+        // their active option again. Bootstrap radio groups cannot be
+        // emptied natively.
+        var release_buttons = $('#mode-order-buttons, #family-remove-buttons');
+        release_buttons.off('click.release keydown.release');
+        release_buttons.on('click.release', 'label', function(event) {
             var input = this.control;
             if (!input || !input.checked) return;
             event.preventDefault();
             input.checked = false;
             $(input).trigger('change');
         });
-        family_buttons.on('keydown.release', 'input[type="radio"]', function(event) {
+        release_buttons.on('keydown.release', 'input[type="radio"]', function(event) {
             if (!this.checked) return;
             if (event.key !== ' ' && event.key !== 'Enter') return;
             event.preventDefault();
