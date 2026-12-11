@@ -802,6 +802,13 @@ img.pdf-svg[src*=svg] { height/*\**/: 18px; width/*\**/: 18px; }
     overflow: visible;
 }
 
+/* Let the active tab fill the column so metadata can anchor to its bottom. */
+.document-details > .tab-pane.active {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+}
+
 .dl-horizontal-biblio {
     margin-top: 2rem;
     margin-bottom: 0;

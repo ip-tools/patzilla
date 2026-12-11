@@ -67,6 +67,39 @@ test('does not decorate carousel or pagination controls as links', async ({
   });
 });
 
+test('anchors the bibliographic source label to the details bottom', async ({
+  page,
+}) => {
+  await page.goto('/navigator/');
+
+  const offset = await page.evaluate(() => {
+    const host = document.createElement('div');
+    host.className = 'row';
+    host.innerHTML = [
+      '<div class="col-lg-5" style="min-height: 600px"></div>',
+      '<div class="col-lg-7 tab-content document-details',
+      '            d-flex flex-column justify-content-between">',
+      '  <div class="tab-pane active">',
+      '    <dl class="dl-horizontal-biblio"><dt>(71)</dt><dd>ACME</dd></dl>',
+      '    <div class="text-align-right text-small text-muted mt-auto">',
+      '      Bibliographic data source: OPS',
+      '    </div>',
+      '  </div>',
+      '</div>',
+    ].join('');
+    document.body.append(host);
+
+    const details = host.querySelector('.document-details')
+      .getBoundingClientRect();
+    const label = host.querySelector('.text-muted').getBoundingClientRect();
+    const result = details.bottom - label.bottom;
+    host.remove();
+    return result;
+  });
+
+  expect(offset).toBeCloseTo(0, 1);
+});
+
 test('patent view boots the embedded navigator', async ({ page }) => {
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
