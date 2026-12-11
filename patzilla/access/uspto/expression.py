@@ -58,7 +58,8 @@ class USPTOExpression:
     """Translate discrete comfort form field values to ODP Lucene query syntax."""
 
     # Map canonical PatZilla field names to ODP Lucene fields.
-    datasource_indexnames = {        "patentnumber": "applicationMetaData.patentNumber",
+    datasource_indexnames = {
+        "patentnumber": "applicationMetaData.patentNumber",
         "applicant": "applicationMetaData.firstApplicantName",
         "inventor": "applicationMetaData.inventorBag.inventorNameText",
         "class": "applicationMetaData.cpcClassificationBag",
@@ -66,20 +67,6 @@ class USPTOExpression:
         "pubdate": "applicationMetaData.earliestPublicationDate",
         "grantdate": "applicationMetaData.grantDate",
     }
-
-    fieldnames = [
-        "applicationMetaData.patentNumber",
-        "applicationMetaData.earliestPublicationNumber",
-        "applicationNumberText",
-        "applicationMetaData.inventionTitle",
-        "applicationMetaData.firstApplicantName",
-        "applicationMetaData.inventorBag.inventorNameText",
-        "applicationMetaData.cpcClassificationBag",
-        "applicationMetaData.filingDate",
-        "applicationMetaData.grantDate",
-        "applicationMetaData.earliestPublicationDate",
-        "applicationMetaData.applicationStatusDate",
-    ]
 
     @classmethod
     def pair_to_lucene(cls, key, value, modifiers=None):
