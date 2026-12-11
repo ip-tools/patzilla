@@ -100,6 +100,38 @@ test('anchors the bibliographic source label to the details bottom', async ({
   expect(offset).toBeCloseTo(0, 1);
 });
 
+test('keeps family view buttons compact', async ({ page }) => {
+  await page.goto('/navigator/');
+
+  const layout = await page.evaluate(() => {
+    const host = document.createElement('div');
+    host.className = 'row';
+    host.innerHTML = [
+      '<div class="col-lg-5" style="min-height: 400px"></div>',
+      '<div class="col-lg-7 tab-content document-details',
+      '            d-flex flex-column justify-content-between">',
+      '  <div class="tab-pane active">',
+      '    <strong>Patent family</strong>',
+      '    <div class="nav d-inline-flex flex-nowrap btn-group tabs family-chooser">',
+      '      <button class="btn btn-secondary btn-sm active">Compact</button>',
+      '      <button class="btn btn-secondary btn-sm">Full</button>',
+      '      <button class="btn btn-secondary btn-sm">Citations</button>',
+      '    </div>',
+      '  </div>',
+      '</div>',
+    ].join('');
+    document.body.append(host);
+
+    const pane = host.querySelector('.tab-pane').getBoundingClientRect();
+    const chooser = host.querySelector('.family-chooser').getBoundingClientRect();
+    const result = { paneWidth: pane.width, chooserWidth: chooser.width };
+    host.remove();
+    return result;
+  });
+
+  expect(layout.chooserWidth).toBeLessThan(layout.paneWidth / 2);
+});
+
 test('patent view boots the embedded navigator', async ({ page }) => {
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));

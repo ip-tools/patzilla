@@ -809,6 +809,11 @@ img.pdf-svg[src*=svg] { height/*\**/: 18px; width/*\**/: 18px; }
     flex-direction: column;
 }
 
+/* Keep the family view chooser at its natural size inside the flex column. */
+.document-details > .tab-pane.active > .family-chooser {
+    align-self: flex-start;
+}
+
 .dl-horizontal-biblio {
     margin-top: 2rem;
     margin-bottom: 0;
