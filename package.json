@@ -65,7 +65,7 @@
     "localforage-backbone": "^0.6",
     "lz-string": "^1",
     "marionette": "^5",
-    "material-design-icons-iconfont": "^5",
+    "material-design-icons-iconfont": "^5 || ^6.0.0",
     "modernizr": "^3",
     "moment": "^2",
     "promise": "^8",
