@@ -158,11 +158,41 @@ def test_uspto_document_access_inquire_images(monkeypatch):
 
 
 def test_uspto_document_access_inquire_images_requires_case_id(monkeypatch):
-    """Test a session without case identifier is rejected."""
-    monkeypatch.setattr(pdf.ppubs_session, "get_session", lambda refresh=False: ("token", None))
+    """Test a session without case identifier is rejected after one refresh."""
+    calls = []
+
+    def get_session(refresh=False):
+        """Record session refreshes and yield a token-only session."""
+        calls.append(refresh)
+        return ("token", None)
+
+    monkeypatch.setattr(pdf.ppubs_session, "get_session", get_session)
 
     with pytest.raises(PpubsSessionError, match="case identifier"):
         UsptoDocumentAccess("US2548918").inquire_images()
+    assert calls == [False, True]
+
+
+def test_uspto_document_access_inquire_images_refreshes_without_case_id(monkeypatch):
+    """Test a token-only session is refreshed before searching."""
+    calls = []
+
+    def get_session(refresh=False):
+        """Record session refreshes and provide a case identifier on renewal."""
+        calls.append(refresh)
+        return ("token-1", None) if not refresh else ("token-2", 1234)
+
+    post = Mock()
+    response = Mock()
+    response.status_code = 200
+    response.json.return_value = {"patents": [patent_data()]}
+    post.return_value = response
+
+    monkeypatch.setattr(pdf.ppubs_session, "get_session", get_session)
+    monkeypatch.setattr(pdf.ppubs_session, "post", post)
+
+    assert UsptoDocumentAccess("US2548918").inquire_images() == {"patents": [patent_data()]}
+    assert calls == [False, True]
 
 
 def test_uspto_document_access_inquire_images_invalid_document(monkeypatch):

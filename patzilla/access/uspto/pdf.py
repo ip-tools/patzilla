@@ -277,7 +277,10 @@ class UsptoDocumentAccess:
         query = '("{}").pn.'.format(self.document.number)
 
         # The PPUBS API requires the identifier of a case bound to the session.
+        # Some session responses only carry a token, so retry once to obtain it.
         _token, case_id = ppubs_session.get_session()
+        if case_id is None:
+            _token, case_id = ppubs_session.get_session(refresh=True)
         if case_id is None:
             raise PpubsSessionError("PPUBS did not return a case identifier")
 
