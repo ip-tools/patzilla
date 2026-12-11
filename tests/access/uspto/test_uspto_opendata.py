@@ -107,12 +107,28 @@ class FakePatentDataClient:
             raise self.error
         return self.response
 
-    def get_IFW_metadata(self, **kwargs):
+    def _metadata(self, **kwargs):
         """Record and return canned file wrapper metadata."""
         self.metadata_calls.append(kwargs)
         if callable(self.metadata):
             return self.metadata(**kwargs)
         return self.metadata
+
+    def get_patent(self, patent_number):
+        """Resolve a patent number."""
+        return self._metadata(patent_number=patent_number)
+
+    def get_publication(self, publication_number):
+        """Resolve a publication number."""
+        return self._metadata(publication_number=publication_number)
+
+    def get_application_by_number(self, application_number):
+        """Resolve an application number."""
+        return self._metadata(application_number=application_number)
+
+    def get_IFW_metadata(self, **kwargs):
+        """Fail when a lookup fetches the full file wrapper and document bag."""
+        raise AssertionError("get_document should use lightweight metadata lookups")
 
 
 def test_wrapper_to_document_projects_bibliographic_data():
@@ -306,7 +322,7 @@ def test_client_lookup_publication():
     document = client.get_document("US20210138233")
 
     assert document["application_number"] == "18045436"
-    assert fake.metadata_calls == [{"publication_number": "20210138233"}]
+    assert fake.metadata_calls == [{"publication_number": "*20210138233*"}]
 
 
 def test_client_lookup_numeric_publication():
@@ -317,7 +333,29 @@ def test_client_lookup_numeric_publication():
     document = client.get_document("2021138233")
 
     assert document["application_number"] == "18045436"
-    assert fake.metadata_calls == [{"publication_number": "20210138233"}]
+    assert fake.metadata_calls == [{"publication_number": "*20210138233*"}]
+
+
+def test_client_lookup_application_series_code():
+    """Test series-code application numbers use a direct application lookup."""
+    fake = FakePatentDataClient(metadata=make_wrapper())
+    client = UsptoOpendataClient(client=fake)
+
+    document = client.get_document("18/511,739")
+
+    assert document["application_number"] == "18045436"
+    assert fake.metadata_calls == [{"application_number": "18511739"}]
+
+
+def test_client_lookup_pct_application():
+    """Test PCT application numbers use a direct application lookup."""
+    fake = FakePatentDataClient(metadata=make_wrapper())
+    client = UsptoOpendataClient(client=fake)
+
+    document = client.get_document("PCT/US2023/067020")
+
+    assert document["application_number"] == "18045436"
+    assert fake.metadata_calls == [{"application_number": "PCTUS2023067020"}]
 
 
 def test_client_lookup_patent():
@@ -734,6 +772,13 @@ def test_user_info_for_exception(exception_name, message):
     assert message in UsptoOpendataClient._user_info_for_exception(exception)
 
 
+def test_user_info_for_value_error():
+    """Test values pyUSPTO cannot read map to a query hint."""
+    assert "could not read" in UsptoOpendataClient._user_info_for_exception(
+        ValueError("bad number")
+    )
+
+
 def test_client_lookup_short_patent_number():
     """Test seven-digit patent numbers are looked up as granted patents."""
     fake = FakePatentDataClient(metadata=make_wrapper())
@@ -794,12 +839,92 @@ def test_expression_structured_fields():
         'applicationMetaData.inventorBag.inventorNameText:("Jane Doe")'
     )
     assert USPTOExpression.pair_to_lucene("class", "G06F or H04L")["query"] == (
-        "applicationMetaData.cpcClassificationBag:(G06F OR H04L)"
+        "applicationMetaData.cpcClassificationBag:(G06F* OR H04L*)"
     )
     assert USPTOExpression.pair_to_lucene("applicant", '"Research and Development" oR "East or West"')["query"] == (
         'applicationMetaData.firstApplicantName:("Research and Development" OR "East or West")'
     )
     assert "error" in USPTOExpression.pair_to_lucene("applicant", "   ")
+
+
+def test_expression_classification_forms():
+    """CPC values are normalized to the fixed-width form ODP stores."""
+    assert USPTOExpression.pair_to_lucene("class", "H01L21/02")["query"] == (
+        'applicationMetaData.cpcClassificationBag:("H01L  21/02")'
+    )
+    assert USPTOExpression.pair_to_lucene("class", "H01L 21/02")["query"] == (
+        'applicationMetaData.cpcClassificationBag:("H01L  21/02")'
+    )
+    assert USPTOExpression.pair_to_lucene("class", "H01L21")["query"] == (
+        "applicationMetaData.cpcClassificationBag:(H01L\\ \\ 21\\/*)"
+    )
+    assert USPTOExpression.pair_to_lucene("class", "H01L21*")["query"] == (
+        "applicationMetaData.cpcClassificationBag:(H01L\\ \\ 21\\/*)"
+    )
+    assert USPTOExpression.pair_to_lucene("class", "H01L")["query"] == (
+        "applicationMetaData.cpcClassificationBag:(H01L*)"
+    )
+    assert USPTOExpression.pair_to_lucene("class", "H01*")["query"] == (
+        "applicationMetaData.cpcClassificationBag:(H01*)"
+    )
+    assert USPTOExpression.pair_to_lucene("class", "G06F 1/00 or H04L 12/00")["query"] == (
+        'applicationMetaData.cpcClassificationBag:("G06F   1/00" OR "H04L  12/00")'
+    )
+    assert "error" in USPTOExpression.pair_to_lucene("class", "electrodes")
+
+
+def test_expression_patent_numbers_with_separators():
+    """Patent numbers accept US prefixes, separators, and kind codes."""
+    expression = USPTOExpression.pair_to_lucene("patentnumber", "US 10,000,000 B2")
+    assert "applicationMetaData.patentNumber:10000000" in expression["query"]
+    assert "applicationNumberText:10000000" in expression["query"]
+
+    expression = USPTOExpression.pair_to_lucene("patentnumber", "US 2021/0138233 A1")
+    assert expression["query"] == (
+        "(applicationMetaData.earliestPublicationNumber:*20210138233*)"
+    )
+
+    assert USPTOExpression.pair_to_lucene("patentnumber", "D1154285")["query"] == (
+        "(applicationMetaData.patentNumber:D1154285)"
+    )
+    assert USPTOExpression.pair_to_lucene("patentnumber", "RE51038")["query"] == (
+        "(applicationMetaData.patentNumber:RE51038)"
+    )
+
+
+def test_expression_patent_number_strips_leading_zeros():
+    """ODP stores utility patent numbers without leading zeros."""
+    expected = (
+        "(applicationMetaData.patentNumber:2548918 OR "
+        "applicationNumberText:02548918)"
+    )
+    assert USPTOExpression.pair_to_lucene("patentnumber", "US02548918")["query"] == expected
+    assert USPTOExpression.pair_to_lucene("patentnumber", "02548918")["query"] == expected
+
+
+def test_expression_application_numbers():
+    """Application numbers accept series-code and PCT forms."""
+    assert USPTOExpression.pair_to_lucene("patentnumber", "18/511,739")["query"] == (
+        "(applicationNumberText:18511739)"
+    )
+    assert USPTOExpression.pair_to_lucene("patentnumber", "PCT/US2023/067020")["query"] == (
+        "(applicationNumberText:PCTUS2023067020)"
+    )
+    assert USPTOExpression.pair_to_lucene("patentnumber", "PCT/US23/067020")["query"] == (
+        "(applicationNumberText:PCTUS2023067020)"
+    )
+
+
+def test_expression_number_lists_keep_thousands_separators():
+    """Number lists split between items, not inside formatted numbers."""
+    expression = USPTOExpression.pair_to_lucene(
+        "patentnumber", "18/511,739, US 10,000,000 B2"
+    )
+    assert expression["query"] == (
+        "(applicationNumberText:18511739 OR "
+        "applicationMetaData.patentNumber:10000000 OR "
+        "applicationNumberText:10000000)"
+    )
 
 
 def test_expression_patent_numbers_group_with_other_criteria():

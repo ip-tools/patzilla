@@ -33,6 +33,7 @@ from munch import Munch
 
 from patzilla.access.generic.exceptions import GenericAdapterException, NoResultsException
 from patzilla.access.generic.search import GenericSearchClient, GenericSearchResponse
+from patzilla.access.uspto import identifiers
 from patzilla.access.uspto.expression import expand_field_aliases
 from patzilla.util.data.container import SmartMunch
 from patzilla.util.numbers.common import split_patent_number
@@ -75,6 +76,18 @@ def _import_pyuspto():
             "Install it using `pip install pyUSPTO` to enable the USPTO Open Data Portal adapter."
         ) from ex
     return PatentDataClient, USPTOConfig
+
+
+def _is_not_found(ex):
+    """Return True for pyUSPTO's not-found error or a compatible stand-in."""
+    try:
+        from pyUSPTO.exceptions import USPTOApiNotFoundError
+    except ImportError:
+        pass
+    else:
+        if isinstance(ex, USPTOApiNotFoundError):
+            return True
+    return "NotFound" in ex.__class__.__name__
 
 
 def _get(item, name, default=None):
@@ -279,7 +292,7 @@ class UsptoOpendataClient(GenericSearchClient):
         except UsptoOpendataNotConfigured:
             raise
         except Exception as ex:
-            if "NotFound" in ex.__class__.__name__:
+            if _is_not_found(ex):
                 response = SmartMunch({"count": 0, "patent_file_wrapper_data_bag": []})
             else:
                 raise self.search_failed(
@@ -296,35 +309,62 @@ class UsptoOpendataClient(GenericSearchClient):
     def _user_info_for_exception(ex):
         """Map a ``pyUSPTO`` exception to a user-facing hint."""
         name = ex.__class__.__name__
-        if "Auth" in name:
+        status_code = getattr(ex, "status_code", None)
+        if isinstance(ex, ValueError):
+            return "USPTO ODP could not read the supplied number or query."
+        if status_code in (401, 403) or "Auth" in name:
             return "USPTO ODP rejected the API key. Please check the configured credentials."
-        if "RateLimit" in name:
+        if status_code == 429 or "RateLimit" in name:
             return "The USPTO ODP rate limit was exceeded. Please try again later."
-        if "Connection" in name or "Timeout" in name:
+        if (
+            isinstance(ex, (ConnectionError, TimeoutError))
+            or "Connection" in name
+            or "Timeout" in name
+        ):
             return "Error or timeout while connecting to USPTO ODP. The service might be offline."
         return "Error while querying the USPTO Open Data Portal."
 
     def get_application(self, application_number):
         """Look up a patent application by application number."""
-        return self.client.get_IFW_metadata(application_number=application_number)
+        application_number = (
+            identifiers.sanitize_application_number(application_number)
+            or application_number
+        )
+        return self.client.get_application_by_number(application_number)
 
     def get_publication(self, publication_number):
         """Look up an application by pre-grant publication number."""
-        return self.client.get_IFW_metadata(publication_number=publication_number)
+        # The wildcard also works with pyUSPTO versions that do not normalize
+        # publication numbers themselves.
+        number = str(publication_number).strip("*")
+        return self.client.get_publication("*{}*".format(number))
 
     def get_patent(self, patent_number):
         """Look up an application by granted patent number."""
-        return self.client.get_IFW_metadata(patent_number=patent_number)
+        return self.client.get_patent(patent_number)
 
     def get_document(self, document_number):
         """
         Look up an application by any USPTO document number and return a projection.
 
         The method accepts granted patent numbers, pre-grant publication numbers,
-        and application numbers. It returns ``None`` when the document cannot be
-        found.
+        and application numbers, including series-code and PCT forms. It returns
+        ``None`` when the document cannot be found.
         """
         raw_number = (document_number or "").strip()
+
+        if identifiers.looks_like_application_number(raw_number):
+            application_number = identifiers.sanitize_application_number(raw_number)
+            if not application_number:
+                raise ValueError("Unable to decode USPTO application number: {}".format(document_number))
+            try:
+                wrapper = self.get_application(application_number)
+            except Exception as ex:
+                if _is_not_found(ex):
+                    return None
+                raise
+            return wrapper_to_document(wrapper) if wrapper else None
+
         normalized = normalize_patent(raw_number, for_ops=False)
         if not normalized and raw_number.isdigit():
             # Bare numbers carry no country prefix. Restore it before
@@ -349,12 +389,12 @@ class UsptoOpendataClient(GenericSearchClient):
                 try:
                     wrapper = self.get_patent(number)
                 except Exception as ex:
-                    if "NotFound" not in ex.__class__.__name__:
+                    if not _is_not_found(ex):
                         raise
                 if wrapper is None:
                     wrapper = self.get_application(number)
         except Exception as ex:
-            if "NotFound" in ex.__class__.__name__:
+            if _is_not_found(ex):
                 return None
             raise
 

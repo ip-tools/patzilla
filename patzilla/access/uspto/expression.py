@@ -14,11 +14,28 @@ import re
 import logging
 import typing as t
 
+from patzilla.access.uspto.identifiers import (
+    looks_like_application_number,
+    sanitize_application_number,
+)
 from patzilla.util.date import parse_date_universal, parse_date_within, year_range_to_within
 from patzilla.util.numbers.common import split_patent_number
 from patzilla.util.numbers.normalize import normalize_patent
 
 logger = logging.getLogger(__name__)
+
+# CPC symbols are stored in a fixed-width form such as ``H01L  21/02``.
+_CPC_SYMBOL_PATTERN = re.compile(
+    r"^([A-HY]\d{2}[A-Z])\s*(\d{1,4})\s*/\s*(\d{1,6})$"
+)
+_CPC_GROUP_PATTERN = re.compile(r"^([A-HY]\d{2}[A-Z])\s*(\d{1,4})\*?$")
+_CPC_SUBCLASS_PATTERN = re.compile(r"^[A-HY]\d{2}[A-Z]$")
+_CPC_WILDCARD_PATTERN = re.compile(r"^[A-Z0-9*?]+$")
+
+# Single US patent or publication numbers may contain separators that are
+# confused with the commas separating several numbers.
+_US_PATENT_PATTERN = re.compile(r"^(?:US)?(?:D|RE|PP|H|T)?\d{1,8}(?:[A-Z]\d?)?$")
+_US_PUBLICATION_PATTERN = re.compile(r"^(?:US)?\d{11}(?:[A-Z]\d?)?$")
 
 
 class USPTOSearchParser:
@@ -80,7 +97,9 @@ class USPTOExpression:
                 return cls._country(value)
             if key in ("appdate", "pubdate", "grantdate"):
                 return {"query": cls._date_range(key, value)}
-            if key in ("applicant", "inventor", "class"):
+            if key == "class":
+                return {"query": cls._classification(value)}
+            if key in ("applicant", "inventor"):
                 fieldname = cls.datasource_indexnames[key]
                 return {"query": cls._field_expression(fieldname, value)}
         except ValueError as ex:
@@ -93,13 +112,21 @@ class USPTOExpression:
     def _patent_number(cls, value):
         """Search all USPTO document number fields for one or more numbers."""
         expressions = []
-        for term in re.split(r"\s+or\s+|,", value, flags=re.IGNORECASE):
-            term = term.strip()
-            if not term:
+        for term in cls._number_terms(value):
+            application_number = sanitize_application_number(term)
+            if application_number:
+                expressions.append("applicationNumberText:{}".format(application_number))
                 continue
-            if term.isdigit():
-                term = "US" + term
-            normalized = normalize_patent(term, for_ops=False)
+
+            # Remove separators. A ``US`` prefix may be missing, so restore it
+            # before normalization. This reads patents, publications, and
+            # numbers with kind codes such as ``US 10,000,000 B2``.
+            candidate = re.sub(r"[\s,/\-]", "", term).upper()
+            if not candidate:
+                continue
+            if candidate[0].isdigit() or re.match(r"^(?:D|RE|PP|H|T)\d", candidate):
+                candidate = "US" + candidate
+            normalized = normalize_patent(candidate, for_ops=False)
             if not normalized:
                 raise ValueError("Invalid patent number: {}".format(term))
             document = split_patent_number(normalized)
@@ -111,7 +138,14 @@ class USPTOExpression:
                 # ODP stores publication numbers with a US prefix and kind code.
                 parts = [f"applicationMetaData.earliestPublicationNumber:*{number}*"]
             else:
-                parts = [f"applicationMetaData.patentNumber:{number}"]
+                if "number-type" in document:
+                    # Subtype patent numbers are stored without zero padding.
+                    patent_number = document["number-type"] + (
+                        document.get("number-real") or ""
+                    ).lstrip("0")
+                else:
+                    patent_number = number.lstrip("0") or number
+                parts = [f"applicationMetaData.patentNumber:{patent_number}"]
                 if len(number) == 8 and number.isdigit():
                     parts.append(f"applicationNumberText:{number}")
 
@@ -120,6 +154,73 @@ class USPTOExpression:
         if not expressions:
             raise ValueError("Invalid patent number expression: {}".format(value))
         return "({})".format(" OR ".join(expressions))
+
+    @staticmethod
+    def _number_terms(value):
+        """Split a number list without breaking thousands separators."""
+        value = value.strip()
+        if not value:
+            return []
+        if _is_single_number(value):
+            return [value]
+
+        terms = re.split(r"\s+or\s+", value, flags=re.IGNORECASE)
+        if len(terms) == 1:
+            if re.search(r",\s+", value):
+                # A comma followed by whitespace separates list items, while
+                # one inside a number is a thousands separator.
+                terms = re.split(r",\s+", value)
+            else:
+                terms = value.split(",")
+        return [term.strip(" ,") for term in terms if term.strip(" ,")]
+
+    @classmethod
+    def _classification(cls, value):
+        """Normalize CPC symbols to the fixed-width form ODP stores."""
+        terms = [
+            term.strip()
+            for term in re.split(r"\s+or\s+|,", value, flags=re.IGNORECASE)
+            if term.strip()
+        ]
+        if not terms:
+            raise ValueError("Empty query value")
+
+        expressions = []
+        for term in terms:
+            normalized = term.upper()
+
+            match = _CPC_SYMBOL_PATTERN.match(normalized)
+            if match:
+                subclass, main_group, subgroup = match.groups()
+                expressions.append(
+                    '"{}{:>4}/{}"'.format(subclass, int(main_group), subgroup)
+                )
+                continue
+
+            # A main-group prefix is sent unquoted, so its padding spaces and
+            # the slash are backslash-escaped.
+            match = _CPC_GROUP_PATTERN.match(normalized)
+            if match:
+                subclass, main_group = match.groups()
+                main_group = str(int(main_group))
+                padding = "\\ " * (4 - len(main_group))
+                expressions.append(f"{subclass}{padding}{main_group}\\/*")
+                continue
+
+            if _CPC_SUBCLASS_PATTERN.match(normalized):
+                expressions.append(f"{normalized}*")
+                continue
+
+            if _CPC_WILDCARD_PATTERN.match(normalized) and (
+                "*" in normalized or "?" in normalized
+            ):
+                expressions.append(normalized)
+                continue
+
+            raise ValueError("Invalid CPC classification: {}".format(term))
+
+        fieldname = cls.datasource_indexnames["class"]
+        return "{}:({})".format(fieldname, " OR ".join(expressions))
 
     @classmethod
     def _fulltext(cls, value):
@@ -201,6 +302,17 @@ class USPTOExpression:
         if value and not value.startswith('"') and " " in value:
             return '"{}"'.format(value)
         return value
+
+
+def _is_single_number(value):
+    """Return True when a value is one number with formatting separators."""
+    if looks_like_application_number(value):
+        return True
+    compact = re.sub(r"[\s,/\-]", "", value).upper()
+    return bool(
+        _US_PATENT_PATTERN.match(compact)
+        or _US_PUBLICATION_PATTERN.match(compact)
+    )
 
 
 # Short field aliases used by the query builder. ODP requires fully qualified
