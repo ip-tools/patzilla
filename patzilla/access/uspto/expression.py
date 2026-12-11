@@ -70,7 +70,7 @@ class USPTOExpression:
     fieldnames = [
         "applicationMetaData.patentNumber",
         "applicationMetaData.earliestPublicationNumber",
-        "applicationMetaData.applicationNumberText",
+        "applicationNumberText",
         "applicationMetaData.inventionTitle",
         "applicationMetaData.firstApplicantName",
         "applicationMetaData.inventorBag.inventorNameText",
@@ -118,26 +118,19 @@ class USPTOExpression:
             document = split_patent_number(normalized)
             number = document["number"]
 
-            if len(number) >= 11 and number.startswith("20"):
-                fields = ["applicationMetaData.earliestPublicationNumber"]
-            elif len(number) == 8:
-                fields = [
-                    "applicationMetaData.patentNumber",
-                    "applicationMetaData.earliestPublicationNumber",
-                    "applicationMetaData.applicationNumberText",
-                ]
+            if len(number) == 11 and number.startswith("20") and number.isdigit():
+                # ODP stores publication numbers with a US prefix and kind code.
+                parts = [f"applicationMetaData.earliestPublicationNumber:*{number}*"]
             else:
-                fields = [
-                    "applicationMetaData.patentNumber",
-                    "applicationMetaData.earliestPublicationNumber",
-                ]
+                parts = [f"applicationMetaData.patentNumber:{number}"]
+                if len(number) == 8 and number.isdigit():
+                    parts.append(f"applicationNumberText:{number}")
 
-            parts = ["{}:{}".format(field, number) for field in fields]
-            expressions.append("({})".format(" OR ".join(parts)))
+            expressions.extend(parts)
 
         if not expressions:
             raise ValueError("Invalid patent number expression: {}".format(value))
-        return " OR ".join(expressions)
+        return "({})".format(" OR ".join(expressions))
 
     @classmethod
     def _fulltext(cls, value):
@@ -158,10 +151,10 @@ class USPTOExpression:
         entries = [entry for entry in entries if entry]
         if entries and all(entry == "US" for entry in entries):
             # The ODP only contains US applications, so no constraint is needed.
-            return {"query": "applicationMetaData.applicationNumberText:*"}
+            return {"query": "applicationNumberText:*"}
         if entries:
             raise ValueError("USPTO ODP only contains US documents, unable to filter by: {}".format(value))
-        return {"query": "applicationMetaData.applicationNumberText:*"}
+        return {"query": "applicationNumberText:*"}
 
     @classmethod
     def _date_range(cls, key, value):
@@ -204,9 +197,13 @@ class USPTOExpression:
         value = value.strip()
         if not value:
             raise ValueError("Empty query value")
-        if cls._has_booleans(value) or value.startswith('"'):
-            return "{}:({})".format(fieldname, value)
-        return "{}:({})".format(fieldname, cls._quote(value))
+        parts = _QUOTED_SEGMENT_PATTERN.split(value)
+        has_booleans = False
+        for index in range(0, len(parts), 2):
+            parts[index], count = _BOOLEAN_OPERATOR_PATTERN.subn(lambda match: match[0].upper(), parts[index])
+            has_booleans |= bool(count)
+        value = "".join(parts) if has_booleans else cls._quote(value)
+        return "{}:({})".format(fieldname, value)
 
     @staticmethod
     def _quote(value):
@@ -216,18 +213,12 @@ class USPTOExpression:
             return '"{}"'.format(value)
         return value
 
-    @staticmethod
-    def _has_booleans(value):
-        """Return whether a value contains boolean or range operators."""
-        return bool(re.search(r"\b(or|and|not|to)\b", value, flags=re.IGNORECASE))
-
 
 # Short field aliases used by the query builder. ODP requires fully qualified
 # field paths, so they are expanded before submitting a query.
 USPTO_FIELD_ALIASES = {
     "patentNumber": "applicationMetaData.patentNumber",
     "earliestPublicationNumber": "applicationMetaData.earliestPublicationNumber",
-    "applicationNumberText": "applicationMetaData.applicationNumberText",
     "inventionTitle": "applicationMetaData.inventionTitle",
     "firstApplicantName": "applicationMetaData.firstApplicantName",
     "inventorBag.inventorNameText": "applicationMetaData.inventorBag.inventorNameText",
@@ -254,6 +245,7 @@ _USPTO_FIELD_ALIAS_PATTERN = re.compile(
     )
 )
 
+_BOOLEAN_OPERATOR_PATTERN = re.compile(r"(?<![^\s(\[{])(or|and|not|to)(?![^\s)\]}])", re.IGNORECASE)
 _QUOTED_SEGMENT_PATTERN = re.compile(r'("(?:\\.|[^"\\])*")')
 
 

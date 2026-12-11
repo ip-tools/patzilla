@@ -118,7 +118,7 @@ def test_status_handler_returns_ok():
     """Test the upstream status handler reports a healthy service."""
     client = FakeClient(data=make_result())
     assert service.status_upstream_uspto_handler(client) == "OK"
-    assert client.calls[0][0].expression == "applicationMetaData.applicationNumberText:18045436"
+    assert client.calls[0][0].expression == "applicationNumberText:18045436"
     assert client.calls[0][1].limit == 1
 
 
@@ -126,6 +126,17 @@ def test_status_handler_rejects_empty_upstream_response():
     """Test the upstream status handler fails on empty responses."""
     with pytest.raises(AssertionError, match="Empty response"):
         service.status_upstream_uspto_handler(FakeClient(data=make_result(count=0)))
+
+
+@pytest.mark.parametrize(("rank", "offset"), [(1, 0), (21, 0), (91, 0), (101, 100), (121, 100)])
+def test_search_handler_fetches_the_bucket_for_the_local_page(rank, offset):
+    """The local page must start at the requested upstream rank."""
+    client = FakeClient(data=make_result())
+    service.uspto_published_data_search_handler(
+        Response(), client, {"range_begin": str(rank), "limit": "25"},
+    )
+    assert client.calls[0][1].offset == offset
+    assert client.calls[0][1].limit == 100
 
 
 def test_search_handler_rejects_invalid_paging():

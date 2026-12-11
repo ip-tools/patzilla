@@ -30,7 +30,7 @@ Use the `uspto` data source in the query builder, or query the HTTP API
 directly:
 
 ```shell
-curl 'http://localhost:6543/api/uspto/published-data/search?expression=applicationMetaData.applicationNumberText:18045436'
+curl 'http://localhost:6543/api/uspto/published-data/search?expression=applicationNumberText:18045436'
 ```
 
 Look up a document by patent, publication, or application number:
@@ -64,6 +64,9 @@ document from page images.
 ## Limitations
 
 - The ODP Patent Data API covers US applications only.
+- Navigator searches and exports include applications with a publication or
+  grant number. You can look up an application without either number using the
+  document API with its application number.
 - Search results are bibliographic. Full-text descriptions and claims remain
   available through other data sources, for example EPO OPS or Espacenet.
 

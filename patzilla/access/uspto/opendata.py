@@ -15,7 +15,7 @@ Synopsis
 ::
 
     # Search for an application by number.
-    python -m patzilla.access.uspto.opendata search "applicationMetaData.applicationNumberText:18045436"
+    python -m patzilla.access.uspto.opendata search "applicationNumberText:18045436"
 
     # Look up a document by number.
     python -m patzilla.access.uspto.opendata document US11646472
@@ -45,6 +45,7 @@ logger = logging.getLogger(__name__)
 
 DEFAULT_PAGE_SIZE = 100
 DEFAULT_MAX_HITS = 10000
+_PUBLICATION_FILTER = "(applicationMetaData.earliestPublicationNumber:* OR applicationMetaData.patentNumber:*)"
 
 
 class UsptoOpendataException(GenericAdapterException):
@@ -151,15 +152,13 @@ def document_to_publication_number(document):
     """
     Compute a publication number from an ODP document record.
 
-    ODP provides patent numbers and pre-grant publication numbers without kind
-    codes. Prefer the pre-grant publication, because it is available earlier and
-    can be resolved by downstream data sources. Otherwise, use the granted
-    patent number.
+    Prefer the pre-grant publication when present. ODP can already include
+    the country prefix and kind code on publication numbers.
     """
     number = _get(document, "earliest_publication_number") or _get(document, "patent_number")
     if not number:
         return None
-    return "US{}".format(number)
+    return "US{}".format(number.removeprefix("US"))
 
 
 class UsptoOpendataSearchResponse(GenericSearchResponse):
@@ -381,7 +380,13 @@ class UsptoOpendataClient(GenericSearchClient):
             elif len(number) <= 7:
                 wrapper = self.get_patent(number)
             else:
-                wrapper = self.get_patent(number) or self.get_application(number)
+                try:
+                    wrapper = self.get_patent(number)
+                except Exception as ex:
+                    if "NotFound" not in ex.__class__.__name__:
+                        raise
+                if wrapper is None:
+                    wrapper = self.get_application(number)
         except Exception as ex:
             if "NotFound" in ex.__class__.__name__:
                 return None
@@ -412,9 +417,13 @@ def create_pool(datasource_settings):
 
 
 def uspto_opendata_search(client, query, options=None):
-    """Search ODP and signal empty results using ``NoResultsException``."""
-    options = options or SmartMunch()
-    data = client.search_real(query, options=options)
+    """Search for published documents and signal empty results."""
+    query = SmartMunch(expression=query) if isinstance(query, str) else SmartMunch(query or {})
+    expression = query.get("expression")
+    # Filter before upstream pagination so both the total and the ranks agree
+    # with the documents that can be displayed or exported by publication number.
+    query.expression = f"({expression}) AND {_PUBLICATION_FILTER}" if expression else _PUBLICATION_FILTER
+    data = client.search_real(query, options=options or SmartMunch())
     if data.meta.navigator.count_total == 0:
         raise NoResultsException("No results", data=data)
     return data
@@ -422,7 +431,9 @@ def uspto_opendata_search(client, query, options=None):
 
 def uspto_opendata_crawl(client, constituents, query, chunksize):
     """Crawl ODP search results."""
-    return client.crawl(constituents, query, chunksize)
+    if chunksize < 1:
+        raise ValueError("chunksize must be positive")
+    return client.crawl(constituents, query, min(chunksize, DEFAULT_PAGE_SIZE))
 
 
 def main():  # pragma: no cover

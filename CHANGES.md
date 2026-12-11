@@ -49,7 +49,6 @@
 - [mw] Added a USPTO Open Data Portal data source adapter based on `pyUSPTO`.
   Configure it using `[datasource:uspto]` or the `USPTO_API_KEY` environment
   variable. The adapter is enabled conditionally when an API key is available.
-- [ui] Used the USPTO wordmark as data source icon in the query builder.
 - [mw] Acquire full patent PDFs directly from USPTO PPUBS using its session
   token and `downloadPdf` endpoint, with page-image assembly as fallback.
 - [ui] Started displaying invalid patent numbers removed by normalization

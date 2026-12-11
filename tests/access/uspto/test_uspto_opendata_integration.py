@@ -33,7 +33,7 @@ def client():
 def test_search_application_by_number(client):
     """Test search application by number."""
     result = client.search_real(
-        SmartMunch({"expression": "applicationMetaData.applicationNumberText:18045436"}),
+        SmartMunch({"expression": "applicationNumberText:18045436"}),
         SmartMunch({"limit": 5}),
     )
     assert result.meta.navigator.count_total >= 1
@@ -48,13 +48,13 @@ def test_search_patent_by_number(client):
         SmartMunch({"limit": 5}),
     )
     assert result.meta.navigator.count_total >= 1
-    assert "US11646472" in result.numbers
+    assert any(document["patent_number"] == "11646472" for document in result.details)
 
 
 def test_search_without_results(client):
     """Test search without results."""
     result = client.search_real(
-        SmartMunch({"expression": "applicationMetaData.applicationNumberText:00000000"}),
+        SmartMunch({"expression": "applicationNumberText:00000000"}),
         SmartMunch({"limit": 5}),
     )
     assert result.meta.navigator.count_total == 0

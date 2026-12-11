@@ -137,6 +137,7 @@ def test_wrapper_to_document_handles_missing_metadata():
 def test_document_to_publication_number_prefers_publication():
     """Test document to publication number prefers publication."""
     assert document_to_publication_number({"earliest_publication_number": "20210138233"}) == "US20210138233"
+    assert document_to_publication_number({"earliest_publication_number": "US20210138233A1"}) == "US20210138233A1"
     assert document_to_publication_number({"patent_number": "11646472"}) == "US11646472"
     assert document_to_publication_number({}) is None
 
@@ -174,7 +175,7 @@ def test_search_response_maps_pyuspto_model():
             "applicationMetaData": {
                 "inventionTitle": "Test",
                 "patentNumber": "11646472",
-                "earliestPublicationNumber": "20210138233",
+                "earliestPublicationNumber": "US20210138233A1",
                 "filingDate": "2019-01-01",
                 "grantDate": "2023-01-01",
                 "earliestPublicationDate": "2021-01-01",
@@ -188,7 +189,7 @@ def test_search_response_maps_pyuspto_model():
     response = PatentDataResponse.from_dict(payload)
     result = UsptoOpendataSearchResponse(response, {"offset": 0, "limit": 25}).render()
 
-    assert result.numbers == ["US2021138233"]
+    assert result.numbers == ["US2021138233A1"]
     assert result.details[0]["inventors"] == ["Jane Doe"]
     assert result.details[0]["applicants"] == ["ACME"]
 
@@ -210,12 +211,12 @@ def test_client_search_passes_expression_and_paging():
     client = UsptoOpendataClient(client=fake)
 
     result = client.search_real(
-        SmartMunch({"expression": "applicationMetaData.applicationNumberText:18045436"}),
+        SmartMunch({"expression": "applicationNumberText:18045436"}),
         SmartMunch({"offset": 10, "limit": 50}),
     )
 
     assert fake.search_calls == [{
-        "query": "applicationMetaData.applicationNumberText:18045436",
+        "query": "applicationNumberText:18045436",
         "sort": None,
         "offset": 10,
         "limit": 50,
@@ -300,11 +301,16 @@ def test_client_lookup_patent():
     assert fake.metadata_calls == [{"patent_number": "11646472"}]
 
 
-def test_client_lookup_application_falls_back():
-    """Test client lookup application falls back."""
+@pytest.mark.parametrize("patent_not_found", [False, True])
+def test_client_lookup_application_falls_back(patent_not_found):
+    """Test client lookup falls back after either kind of patent miss."""
+    from pyUSPTO.exceptions import USPTOApiNotFoundError
+
     def resolve(**kwargs):
         """Resolve a canned metadata response."""
         if "patent_number" in kwargs:
+            if patent_not_found:
+                raise USPTOApiNotFoundError("not found")
             return None
         return make_wrapper()
 
@@ -334,6 +340,19 @@ def test_client_lookup_returns_none_for_unknown_document():
     assert client.get_document("18045436") is None
 
 
+@pytest.mark.parametrize("error", [PermissionError("access denied"), ConnectionError("offline")])
+def test_client_lookup_does_not_fall_back_after_other_errors(error):
+    """An upstream failure should not trigger an application lookup."""
+    def resolve(**kwargs):
+        raise error
+
+    fake = FakePatentDataClient(metadata=resolve)
+    client = UsptoOpendataClient(client=fake)
+    with pytest.raises(type(error)):
+        client.get_document("18045436")
+    assert fake.metadata_calls == [{"patent_number": "18045436"}]
+
+
 def test_client_lookup_rejects_foreign_document():
     """Test client lookup rejects foreign document."""
     client = UsptoOpendataClient(client=FakePatentDataClient())
@@ -347,6 +366,32 @@ def test_search_helper_signals_no_results():
     client = UsptoOpendataClient(client=fake)
     with pytest.raises(NoResultsException):
         uspto_opendata_search(client, SmartMunch({"expression": "test"}), SmartMunch())
+
+
+def test_publication_search_filters_upstream_before_paging():
+    """Keep application-only hits out of publication search counts and pages."""
+    upstream_filter = "(applicationMetaData.earliestPublicationNumber:* OR applicationMetaData.patentNumber:*)"
+
+    class MixedResultsClient(FakePatentDataClient):
+        def search_applications(self, **kwargs):
+            query, offset, limit = (kwargs[key] for key in ("query", "offset", "limit"))
+            wrappers = [
+                make_wrapper(application_meta_data=make_meta(patent_number=None, earliest_publication_number=None)),
+                make_wrapper(),
+            ]
+            if query == (
+                "(applicationNumberText:18045436 OR applicationMetaData.inventionTitle:widget)"
+                f" AND {upstream_filter}"
+            ):
+                wrappers = wrappers[1:]
+            return make_response(wrappers[offset:offset + limit], count=len(wrappers))
+
+    client = UsptoOpendataClient(client=MixedResultsClient())
+    query = "applicationNumberText:18045436 OR inventionTitle:widget"
+    result = uspto_opendata_search(client, query, {"limit": 1})
+
+    assert result.meta.navigator.count_total == result.meta.navigator.count_page == 1
+    assert result.numbers == ["US2021138233"]
 
 
 def test_credentials_from_settings():
@@ -421,14 +466,14 @@ def test_resolve_client_uses_user_credentials(monkeypatch):
 def test_expression_patent_number_publication():
     """Test expression patent number publication."""
     expression = USPTOExpression.pair_to_lucene("patentnumber", "US20210138233")
-    assert "applicationMetaData.earliestPublicationNumber:20210138233" in expression["query"]
+    assert expression["query"] == "(applicationMetaData.earliestPublicationNumber:*20210138233*)"
 
 
 def test_expression_patent_number_ambiguous():
     """Test expression patent number ambiguous."""
     expression = USPTOExpression.pair_to_lucene("patentnumber", "US11646472")
     assert "applicationMetaData.patentNumber:11646472" in expression["query"]
-    assert "applicationMetaData.applicationNumberText:11646472" in expression["query"]
+    assert "applicationNumberText:11646472" in expression["query"]
 
     expression = USPTOExpression.pair_to_lucene("patentnumber", "11646472")
     assert "applicationMetaData.patentNumber:11646472" in expression["query"]
@@ -454,7 +499,7 @@ def test_expression_dates():
 def test_expression_country():
     """Test expression country."""
     assert USPTOExpression.pair_to_lucene("country", "US")["query"] == (
-        "applicationMetaData.applicationNumberText:*"
+        "applicationNumberText:*"
     )
     assert "error" in USPTOExpression.pair_to_lucene("country", "EP")
 
@@ -621,8 +666,7 @@ def test_client_search_interfaces_delegate():
     assert client.search_method(expression, {}).meta.navigator.count_total == 1
     assert client.search(expression).meta.navigator.count_total == 1
     assert client.search_real(expression).meta.navigator.count_total == 1
-    assert fake.search_calls == [
-        {"query": expression, "sort": None, "offset": 0, "limit": 100},
+    assert fake.search_calls[1:] == [
         {"query": expression, "sort": None, "offset": 0, "limit": 100},
         {"query": expression, "sort": None, "offset": 0, "limit": 100},
     ]
@@ -681,14 +725,15 @@ def test_client_lookup_propagates_unexpected_errors():
         client.get_document("US2548918")
 
 
-def test_crawl_helper_delegates():
+@pytest.mark.parametrize(("requested", "effective"), [(50, 50), (250, 100)])
+def test_crawl_helper_delegates(requested, effective):
     """Test the crawl helper delegates to the generic client."""
     client = Mock()
     client.crawl.return_value = ["US11646472"]
     query = SmartMunch({"expression": "applicationMetaData.patentNumber:11646472"})
 
-    assert uspto_opendata_crawl(client, "pub-number", query, 50) == ["US11646472"]
-    client.crawl.assert_called_once_with("pub-number", query, 50)
+    assert uspto_opendata_crawl(client, "pub-number", query, requested) == ["US11646472"]
+    client.crawl.assert_called_once_with("pub-number", query, effective)
 
 
 def test_expression_structured_fields():
@@ -700,18 +745,27 @@ def test_expression_structured_fields():
         'applicationMetaData.inventorBag.inventorNameText:("Jane Doe")'
     )
     assert USPTOExpression.pair_to_lucene("class", "G06F or H04L")["query"] == (
-        "applicationMetaData.cpcClassificationBag:(G06F or H04L)"
+        "applicationMetaData.cpcClassificationBag:(G06F OR H04L)"
+    )
+    assert USPTOExpression.pair_to_lucene("applicant", '"Research and Development" oR "East or West"')["query"] == (
+        'applicationMetaData.firstApplicantName:("Research and Development" OR "East or West")'
     )
     assert "error" in USPTOExpression.pair_to_lucene("applicant", "   ")
 
 
-def test_expression_patent_number_list_skips_empty_terms():
-    """Test empty list entries do not create empty query terms."""
-    expression = USPTOExpression.pair_to_lucene(
-        "patentnumber", "US11646472, , US20210138233")["query"]
-    assert expression.startswith("(applicationMetaData.patentNumber:11646472")
-    assert expression.endswith("(applicationMetaData.earliestPublicationNumber:20210138233)")
-    assert " OR " in expression
+def test_expression_patent_numbers_group_with_other_criteria():
+    """Keep all number alternatives constrained by the applicant criterion."""
+    from patzilla.navigator.services.util import make_expression_filter
+
+    result = make_expression_filter({
+        "datasource": "uspto",
+        "criteria": {"patentnumber": "US11646472, , US20210138233", "applicant": "ACME"},
+    })
+    assert result["expression"] == (
+        "(applicationMetaData.patentNumber:11646472 OR applicationNumberText:11646472"
+        " OR applicationMetaData.earliestPublicationNumber:*20210138233*)"
+        " AND applicationMetaData.firstApplicantName:(ACME)"
+    )
 
 
 def test_expression_patent_number_invalid():
@@ -721,17 +775,16 @@ def test_expression_patent_number_invalid():
 
 
 def test_expression_patent_number_short():
-    """Test short patent numbers query patent and publication fields."""
+    """A short patent number queries the numeric patent field."""
     assert USPTOExpression.pair_to_lucene("patentnumber", "US2548918")["query"] == (
-        "(applicationMetaData.patentNumber:2548918"
-        " OR applicationMetaData.earliestPublicationNumber:2548918)"
+        "(applicationMetaData.patentNumber:2548918)"
     )
 
 
 def test_expression_country_empty():
     """Test an empty country criterion adds no constraint."""
     assert USPTOExpression.pair_to_lucene("country", "")["query"] == (
-        "applicationMetaData.applicationNumberText:*"
+        "applicationNumberText:*"
     )
 
 

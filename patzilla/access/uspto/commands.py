@@ -10,7 +10,7 @@ Synopsis
 Direct mode, without configuration file::
 
     export USPTO_API_KEY=...
-    patzilla uspto search "applicationMetaData.applicationNumberText:18045436"
+    patzilla uspto search "applicationNumberText:18045436"
     patzilla uspto document US11646472
 
 Use configuration file::

@@ -9,7 +9,7 @@ from fastapi import APIRouter, HTTPException, Response
 
 from patzilla.access.generic.exceptions import NoResultsException, ServiceError
 from patzilla.access.uspto.expression import USPTOSearchParser
-from patzilla.access.uspto.opendata import uspto_opendata_crawl, uspto_opendata_search
+from patzilla.access.uspto.opendata import DEFAULT_PAGE_SIZE, uspto_opendata_crawl, uspto_opendata_search
 from patzilla.navigator.services import handle_generic_exception
 from patzilla.navigator.services.util import request_to_options
 from patzilla.util.data.container import SmartMunch
@@ -26,7 +26,7 @@ router = APIRouter(tags=["uspto"])
 def status_upstream_uspto_handler(client: UsptoClient):
     """Check that the ODP API returns results for a known application."""
     data = client.search_real(
-        SmartMunch({"expression": "applicationMetaData.applicationNumberText:18045436"}),
+        SmartMunch({"expression": "applicationNumberText:18045436"}),
         SmartMunch({"limit": 1}),
     )
     assert data.meta.navigator.count_total, "Empty response from USPTO ODP"
@@ -44,8 +44,12 @@ def uspto_published_data_search_handler(response: Response, client: UsptoClient,
     log.info("USPTO ODP query: %s", expression)
 
     try:
-        offset = int(params.get("range_begin", 0) or 0)
-        limit = int(params.get("limit", 25) or 25)
+        range_begin = params.get("range_begin")
+        rank = int(range_begin or 1)
+        requested_limit = int(params.get("limit") or DEFAULT_PAGE_SIZE)
+        # The Navigator slices ten rows locally from a bucket of 100.
+        offset = (max(rank - 1, 0) // DEFAULT_PAGE_SIZE) * DEFAULT_PAGE_SIZE
+        limit = DEFAULT_PAGE_SIZE if range_begin else requested_limit
     except (TypeError, ValueError):
         raise ServiceError("uspto-search", "range_begin", "Invalid range or limit value")
 
