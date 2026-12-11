@@ -39,10 +39,11 @@ curl 'http://localhost:6543/api/uspto/published-data/search?expression=inventorN
 
 Expressions use [ODP's Lucene syntax][ODP search API]. The adapter also expands
 the short field aliases used by the query builder, for example `patentNumber`,
-`applicationNumberText`, `inventorNameText`, `filingDate`, and
-`cpcClassificationBag`, to the fully qualified ODP field paths. PatZilla fetches
-at most 100 documents per request. When the `range_begin` parameter is present,
-it fetches the 100-document bucket containing that rank.
+`inventorNameText`, `filingDate`, and `cpcClassificationBag`, to the fully
+qualified ODP field paths. Root fields such as `applicationNumberText` are
+passed through unchanged. PatZilla fetches at most 100 documents per request.
+When the `range_begin` parameter is present, it fetches the 100-document bucket
+containing that rank.
 
 Look up a document by patent, publication, or application number:
 

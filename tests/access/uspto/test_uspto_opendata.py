@@ -227,12 +227,12 @@ def test_client_search_passes_expression_and_paging():
     assert result.meta.navigator.count_total == 1
 
 
-def test_client_search_expands_field_aliases():
-    """Test client search expands short field aliases before querying ODP."""
+def test_client_search_expands_inventor_alias():
+    """Test client search expands the short inventor alias before querying ODP."""
     fake = FakePatentDataClient()
     client = UsptoOpendataClient(client=fake)
 
-    client.search_real(SmartMunch({"expression": "inventorNameText:Smith"}), SmartMunch())
+    client.search_real("inventorNameText:Smith", {})
 
     assert fake.search_calls[0]["query"] == (
         "applicationMetaData.inventorBag.inventorNameText:Smith"
