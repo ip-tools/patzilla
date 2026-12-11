@@ -2,6 +2,9 @@
 
 ## Development
 
+- [ui] Hide empty citation environment links in "Family » Citations" when
+  there are no patent citations to explore, instead of rendering links with
+  empty `numberlist` and `query` parameters.
 - [ui] Use regular body text size for error panel descriptions.
 - [ui] Fix document details spinner rotating around the pane center instead of
   its own center.
