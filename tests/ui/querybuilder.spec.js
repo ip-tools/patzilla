@@ -304,6 +304,23 @@ test('switches datasource from the radio input', async ({ page }) => {
   );
 });
 
+test('shows the USPTO wordmark in the datasource chooser', async ({ page }) => {
+  const logo = page.locator('#datasource label[data-value="uspto"] img');
+
+  await expect(logo).toHaveAttribute(
+    'src',
+    '/static/img/icons/uspto-logo-small.png'
+  );
+  await expect(logo).toHaveAttribute('alt', 'USPTO');
+  await expect(logo).toBeVisible();
+
+  // The wordmark keeps its 149:52 aspect ratio at 20 px height.
+  expect(await logo.evaluate((img) => img.naturalWidth)).toBe(149);
+  const box = await logo.boundingBox();
+  expect(Math.round(box.height)).toBe(20);
+  expect(box.width).toBeGreaterThan(50);
+});
+
 test('initializes the permalink popover after it is shown', async ({ page }) => {
   await page.locator('#querybuilder-flavor-chooser [data-value="cql"]').click();
   await page.locator('#query').fill('pa=Siemens');
