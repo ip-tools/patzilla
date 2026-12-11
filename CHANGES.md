@@ -2,6 +2,8 @@
 
 ## Development
 
+- [ui] Fix document details spinner rotating around the pane center instead of
+  its own center.
 - [ui] Use native Bootstrap 5 button groups for query modifiers and export
   options, replacing the custom RadioPlus selection handling. Clicking an
   active order or family modifier again clears the selection.
