@@ -46,6 +46,95 @@ async function renderCitationEnvironment(page, config) {
   }, config);
 }
 
+function familyMember(country, doc_number, citations = []) {
+  const document_id = (type) => ({
+    '@document-id-type': type,
+    ...(type === 'docdb' && { country: { $: country }, kind: { $: 'A' } }),
+    'doc-number': { $: doc_number },
+    date: { $: '19920101' },
+  });
+
+  const publication_reference = {
+    'document-id': [document_id('docdb'), document_id('epodoc')],
+  };
+
+  return {
+    '@family-id': doc_number,
+    'publication-reference': publication_reference,
+    'exchange-document': {
+      '@country': country,
+      '@doc-number': doc_number,
+      '@kind': 'A',
+      'bibliographic-data': {
+        'publication-reference': publication_reference,
+        ...(citations.length > 0 && {
+          'references-cited': {
+            citation: citations.map((citation, index) => ({
+              '@cited-phase': 'APP',
+              '@cited-by': 'EXA',
+              '@sequence': String(index + 1),
+              patcit: {
+                '@dnum-type': 'publication number',
+                '@num': String(index + 1),
+                'document-id': [
+                  {
+                    '@document-id-type': 'epodoc',
+                    'doc-number': { $: citation },
+                  },
+                ],
+              },
+            })),
+          },
+        }),
+      },
+    },
+  };
+}
+
+async function showFamilyCitations(page, members) {
+  await page.route(
+    (url) =>
+      url.pathname.startsWith('/api/ops/publication/') &&
+      url.pathname.endsWith('/family/inpadoc'),
+    async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          'ops:world-patent-data': {
+            'ops:patent-family': {
+              'ops:family-member': members,
+            },
+          },
+        }),
+      });
+    }
+  );
+
+  await page.evaluate(() => {
+    const container = document.createElement('div');
+    container.className = 'ops-collection-entry';
+    container.innerHTML = `
+      <div class="document-details">
+        <div class="document-details-content keyword"></div>
+      </div>`;
+    document.body.append(container);
+
+    window.navigatorApp.document_details.display_family(
+      {
+        get_publication_number: () => 'US1234567',
+        get: () => 'ops',
+      },
+      window.$(container),
+      'citations'
+    );
+  });
+
+  const table = page.locator('#ops-family-citations-collection');
+  await expect(table).toBeVisible();
+  return table;
+}
+
 test('hides empty citation environment links without patent citations', async ({ page }) => {
   await loadNavigator(page);
 
@@ -107,4 +196,40 @@ test('keeps the citing link when no references are cited', async ({ page }) => {
       text: 'Documents citing EP666666',
     },
   ]);
+});
+
+test('hides family citation summary rows without patent citations', async ({ page }) => {
+  await loadNavigator(page);
+
+  const table = await showFamilyCitations(page, [familyMember('US', '1234567')]);
+
+  await expect(table.locator('tbody tr')).toHaveCount(1);
+  await expect(table).not.toContainText('Citation references from all family members');
+  await expect(table).not.toContainText('Citation references from non-US family members');
+});
+
+test('hides the non-US summary row without non-US citations', async ({ page }) => {
+  await loadNavigator(page);
+
+  const table = await showFamilyCitations(page, [
+    familyMember('US', '1234567', ['US7654321']),
+    familyMember('EP', '7654321'),
+  ]);
+
+  await expect(table.locator('tbody tr')).toHaveCount(3);
+  await expect(table).toContainText('Citation references from all family members (#1)');
+  await expect(table).not.toContainText('Citation references from non-US family members');
+});
+
+test('shows family citation summary rows with citations', async ({ page }) => {
+  await loadNavigator(page);
+
+  const table = await showFamilyCitations(page, [
+    familyMember('US', '1234567', ['US7654321']),
+    familyMember('EP', '7654321', ['EP1234567']),
+  ]);
+
+  await expect(table.locator('tbody tr')).toHaveCount(4);
+  await expect(table).toContainText('Citation references from all family members (#2)');
+  await expect(table).toContainText('Citation references from non-US family members');
 });

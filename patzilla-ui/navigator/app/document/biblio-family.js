@@ -210,7 +210,7 @@ export const OpsFamilyCitationsCollectionView = CollectionView.extend({
                 });
 
                 var citations = Array.from(citations_set);
-                return citations;
+                return citations.filter(function(citation) { return !_.isEmpty(citation); });
 
             },
 
