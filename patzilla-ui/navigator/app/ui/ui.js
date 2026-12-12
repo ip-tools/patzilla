@@ -5,10 +5,10 @@
 import {View} from 'marionette';
 import urlJoin from 'url-join';
 import ClipboardJS from "clipboard";
+import screenfull from 'screenfull';
 
 require('glyphicon-spin');
 require('jquery.shorten.1.0');
-var screenfull = require('screenfull');
 
 // Material Design Snackbar
 import { SnackbarWidget } from 'patzilla.lib.mdc.snackbar';

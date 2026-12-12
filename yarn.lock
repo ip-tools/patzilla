@@ -5167,7 +5167,7 @@ __metadata:
     react-dom: "npm:^17 || ^19.0.0"
     sass: "npm:^1.107"
     sass-loader: "npm:^17"
-    screenfull: "npm:^5"
+    screenfull: "npm:^5 || ^6.0.0"
     script-loader: "npm:^0.7"
     select2: "npm:^4"
     slugify: "npm:^1"
@@ -5738,10 +5738,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"screenfull@npm:^5":
-  version: 5.2.0
-  resolution: "screenfull@npm:5.2.0"
-  checksum: 10c0/86fd49983e2edc153ee2e674a570c711cb0961a9cacca659309f79636ccc8ca8a0b830ea4dacdae7403a8bb7ba6affd5bcdce053aa97782961247a49bfd2ba68
+"screenfull@npm:^5 || ^6.0.0":
+  version: 6.0.2
+  resolution: "screenfull@npm:6.0.2"
+  checksum: 10c0/e4accdb10410aa506dc10b3aa55b05f96421da8559ca3594c44e2cb80174d3a01819ea2b0e815797e24843844599f27778daa69d53bdb007f6bbd77c94e50d0d
   languageName: node
   linkType: hard
 
