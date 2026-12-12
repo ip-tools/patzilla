@@ -1,0 +1,13 @@
+diff --git a/index.js b/index.js
+index edb146969022daff6128f2c3b292ec22cf8e6f4d..60b62e574202571fac2a825e59f7c04ef456ff5e 100644
+--- a/index.js
++++ b/index.js
+@@ -27,7 +27,7 @@ module.exports = function(content) {
+       parseDynamicRoutes = false;
+ 
+   // Parse arguments
+-  var query = this.query instanceof Object ? this.query : loaderUtils.parseQuery(this.query || '?');
++  var query = this.getOptions ? this.getOptions() : (this.query instanceof Object ? this.query : loaderUtils.parseQuery(this.query || '?'));
+ 
+   if (_.isObject(query)) {
+     root = query.root;

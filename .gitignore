@@ -4,6 +4,7 @@
 *.pyc
 .eggs
 /.yarn/*
+!/.yarn/patches
 /.venv*
 /.nodeenv*
 /.vagrant
