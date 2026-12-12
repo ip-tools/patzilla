@@ -23,11 +23,11 @@ from urllib.parse import quote, urlsplit
 from mongoengine.errors import NotUniqueError
 from mongoengine.queryset.visitor import Q
 
+from patzilla.auth.config import AuthSettings, is_valid_public_base_url
+from patzilla.auth.session import generate_token, hash_token
+from patzilla.model.identity import MagicLinkToken, User, UserHistory, ensure_utc_naive, utcnow
 from patzilla.util.config import asbool
 from patzilla.util.email.message import EmailMessage
-from patzilla.util.web.identity.config import AuthSettings, is_valid_public_base_url
-from patzilla.util.web.identity.session import generate_token, hash_token
-from patzilla.util.web.identity.store import MagicLinkToken, User, UserHistory, ensure_utc_naive, utcnow
 
 log = logging.getLogger(__name__)
 

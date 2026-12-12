@@ -11,8 +11,8 @@ import logging
 import secrets
 from typing import Any, Optional
 
-from patzilla.util.web.identity.config import AuthSettings
-from patzilla.util.web.identity.store import User, UserSession, ensure_utc_naive, utcnow
+from patzilla.auth.config import AuthSettings
+from patzilla.model.identity import User, UserSession, ensure_utc_naive, utcnow
 
 log = logging.getLogger(__name__)
 

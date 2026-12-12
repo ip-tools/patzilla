@@ -8,8 +8,8 @@ from urllib.parse import parse_qs, urlencode, urlsplit
 from fastapi import Request, Response
 from fastapi.responses import RedirectResponse
 
-from patzilla.util.web.identity.config import AuthSettings
-from patzilla.util.web.identity.magic_link import (
+from patzilla.auth.config import AuthSettings
+from patzilla.auth.magic_link import (
     MagicLinkError,
     consume_magic_link,
     get_client_ip,
@@ -19,14 +19,14 @@ from patzilla.util.web.identity.magic_link import (
     sanitize_redirect_url,
     to_local_path,
 )
-from patzilla.util.web.identity.service import authenticate_password
-from patzilla.util.web.identity.session import (
+from patzilla.auth.service import authenticate_password
+from patzilla.auth.session import (
     clear_session_cookie,
     create_session,
     revoke_session,
     set_session_cookie,
 )
-from patzilla.util.web.identity.store import UserHistory
+from patzilla.model.identity import UserHistory
 from patzilla.web.dependencies import CurrentUser, LenientBool, Params, State
 from patzilla.web.templating import PageRenderer
 

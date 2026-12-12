@@ -4,13 +4,13 @@ import pytest
 from starlette.requests import Request
 from starlette.responses import Response
 
-from patzilla.access.generic.exceptions import ServiceError
-from patzilla.util.web.identity.config import AuthSettings
-from patzilla.util.web.identity.service import (
+from patzilla.auth.config import AuthSettings
+from patzilla.auth.service import (
     authenticate_password,
     identity_auth_handler,
     identity_pwhash_handler,
 )
+from patzilla.access.generic.exceptions import ServiceError
 
 
 def _make_request(content_type="application/json", body=b'{"username": "foo", "password": "bar"}'):
@@ -34,10 +34,10 @@ def _make_request(content_type="application/json", body=b'{"username": "foo", "p
     return Request(scope, receive)
 
 
-@mock.patch("patzilla.util.web.identity.service.set_session_cookie")
-@mock.patch("patzilla.util.web.identity.service.create_session")
-@mock.patch("patzilla.util.web.identity.service.User")
-@mock.patch("patzilla.util.web.identity.service.UserHistory")
+@mock.patch("patzilla.auth.service.set_session_cookie")
+@mock.patch("patzilla.auth.service.create_session")
+@mock.patch("patzilla.auth.service.User")
+@mock.patch("patzilla.auth.service.UserHistory")
 def test_identity_auth_success(user_history_mock, user_mock, create_session_mock, set_session_cookie_mock):
     request = _make_request()
     response = Response()
@@ -67,10 +67,10 @@ def test_identity_auth_success(user_history_mock, user_mock, create_session_mock
     assert set_session_cookie_mock.call_args.args[1] == "session-token"
 
 
-@mock.patch("patzilla.util.web.identity.service.set_session_cookie")
-@mock.patch("patzilla.util.web.identity.service.create_session")
-@mock.patch("patzilla.util.web.identity.service.User")
-@mock.patch("patzilla.util.web.identity.service.UserHistory")
+@mock.patch("patzilla.auth.service.set_session_cookie")
+@mock.patch("patzilla.auth.service.create_session")
+@mock.patch("patzilla.auth.service.User")
+@mock.patch("patzilla.auth.service.UserHistory")
 def test_identity_auth_survives_audit_failure(
     user_history_mock, user_mock, create_session_mock, set_session_cookie_mock, caplog
 ):
@@ -96,9 +96,9 @@ def test_identity_auth_survives_audit_failure(
     assert "Failed to record password login in user history" in caplog.text
 
 
-@mock.patch("patzilla.util.web.identity.service.create_session")
-@mock.patch("patzilla.util.web.identity.service.User")
-@mock.patch("patzilla.util.web.identity.service.UserHistory")
+@mock.patch("patzilla.auth.service.create_session")
+@mock.patch("patzilla.auth.service.User")
+@mock.patch("patzilla.auth.service.UserHistory")
 def test_identity_auth_session_failure(user_history_mock, user_mock, create_session_mock):
     request = _make_request()
     response = Response()
@@ -123,8 +123,8 @@ def test_identity_auth_session_failure(user_history_mock, user_mock, create_sess
     assert response.headers.getlist("set-cookie") == []
 
 
-@mock.patch("patzilla.util.web.identity.service.User")
-@mock.patch("patzilla.util.web.identity.service.UserHistory")
+@mock.patch("patzilla.auth.service.User")
+@mock.patch("patzilla.auth.service.UserHistory")
 def test_identity_auth_failure(user_history_mock, user_mock):
     request = _make_request()
     response = Response()

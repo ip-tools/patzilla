@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 # (c) 2026 Andreas Motl <andreas.motl@ip-tools.org>
 """
-Mako templates, referenced by asset specification, e.g. `patzilla.navigator:templates/login.html`.
+Mako templates, referenced by asset specification, e.g. `patzilla.navigator:templates/standalone.html`.
 Like `pyramid_mako`, expressions are HTML-escaped by default; use `${value | n}` for raw markup.
 """
 import importlib.util

@@ -5,9 +5,9 @@ import logging
 import os
 import typing as t
 
+from patzilla.model.identity import UserMetricsManager
 from patzilla.access import create_pools, resolve_client
 from patzilla.navigator.settings import GlobalSettings
-from patzilla.util.web.identity.store import UserMetricsManager
 from patzilla.web.settings import WebSettings
 
 logger = logging.getLogger(__name__)
@@ -45,8 +45,8 @@ class AppState:
 
 
 def build_state(settings: WebSettings) -> AppState:
+    from patzilla.model.identity import provision_users, setup_mongoengine
     from patzilla.navigator.opaquelinks import create_signer
-    from patzilla.util.web.identity.store import provision_users, setup_mongoengine
 
     global_settings = GlobalSettings(str(settings.configfile))
 

@@ -3,8 +3,9 @@ Authentication flow
 
 ``nginx-auth`` is an access gate in front of the application. It does not
 check credentials, issue authentication cookies, or manage sessions. The
-application owns all of that, so password sign-in, HTTP Basic authentication,
-and magic links share the same revocable server-side session.
+application owns all of that in its ``patzilla.auth`` package, so password
+sign-in, HTTP Basic authentication, and magic links share the same revocable
+server-side session.
 
 
 Signing in

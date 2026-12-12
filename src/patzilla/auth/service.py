@@ -6,8 +6,8 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Request, Response
 
 from patzilla.access.generic.exceptions import ServiceError
-from patzilla.util.web.identity.config import AuthSettings
-from patzilla.util.web.identity.magic_link import (
+from patzilla.auth.config import AuthSettings
+from patzilla.auth.magic_link import (
     InvalidEmailError,
     MagicLinkDisabledError,
     MagicLinkError,
@@ -18,13 +18,13 @@ from patzilla.util.web.identity.magic_link import (
     resolve_base_url,
     to_local_path,
 )
-from patzilla.util.web.identity.session import (
+from patzilla.auth.session import (
     clear_session_cookie,
     create_session,
     revoke_session,
     set_session_cookie,
 )
-from patzilla.util.web.identity.store import User, UserHistory
+from patzilla.model.identity import User, UserHistory
 from patzilla.web.dependencies import CurrentUser, State, Vendor
 
 log = logging.getLogger(__name__)

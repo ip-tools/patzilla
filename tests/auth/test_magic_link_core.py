@@ -20,11 +20,10 @@ import pytest
 from starlette.requests import Request
 from starlette.responses import RedirectResponse, Response
 
-import patzilla.util.web.identity.views as views
-from patzilla.access.generic.exceptions import ServiceError
-from patzilla.util.web.identity.config import AuthSettings
-import patzilla.util.web.identity.magic_link as magic_link_module
-from patzilla.util.web.identity.magic_link import (
+import patzilla.auth.magic_link as magic_link_module
+import patzilla.auth.views as views
+from patzilla.auth.config import AuthSettings
+from patzilla.auth.magic_link import (
     ConsumedTokenError,
     ExpiredTokenError,
     InvalidEmailError,
@@ -48,14 +47,15 @@ from patzilla.util.web.identity.magic_link import (
     sanitize_redirect_url,
     send_magic_link_email,
 )
-from patzilla.util.web.identity.service import (
+from patzilla.auth.middleware import resolve_user
+from patzilla.auth.service import (
     get_payload,
     identity_auth_handler,
     identity_logout_handler,
     identity_magic_link_handler,
     identity_session_handler,
 )
-from patzilla.util.web.identity.session import (
+from patzilla.auth.session import (
     authenticate_session,
     create_session,
     generate_token,
@@ -65,14 +65,14 @@ from patzilla.util.web.identity.session import (
     revoke_session,
     set_session_cookie,
 )
-from patzilla.util.web.identity.store import (
+from patzilla.model.identity import (
     MagicLinkToken,
     User,
     UserHistory,
     UserSession,
     utcnow,
 )
-from patzilla.web.auth import resolve_user
+from patzilla.access.generic.exceptions import ServiceError
 
 
 def _enabled(**kwargs) -> AuthSettings:
@@ -605,7 +605,7 @@ def test_resolve_user_cookie_and_trusted_proxy_identity(mongo_db, monkeypatch):
         remote_addr="10.0.0.1",
     )
     authenticate = Mock(side_effect=AssertionError("cookie must not be validated twice"))
-    monkeypatch.setattr("patzilla.web.auth.authenticate_session", authenticate)
+    monkeypatch.setattr("patzilla.auth.middleware.authenticate_session", authenticate)
 
     user, auth_session, headers = resolve_user(req1, settings)
 
@@ -955,7 +955,7 @@ def test_expired_tokens_still_count_toward_rate_limit(mongo_db, monkeypatch):
     # Keep purge_at ahead of MongoDB's real clock while advancing the test clock.
     clock = [utcnow() + datetime.timedelta(days=2)]
     monkeypatch.setattr(
-        "patzilla.util.web.identity.magic_link.utcnow",
+        "patzilla.auth.magic_link.utcnow",
         lambda: clock[0],
     )
     settings = _enabled(

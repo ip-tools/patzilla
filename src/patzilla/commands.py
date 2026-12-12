@@ -9,6 +9,7 @@ import click
 from docopt import docopt
 from bson.json_util import LEGACY_JSON_OPTIONS
 
+from patzilla.model.identity import UserManager
 from patzilla.access.epo.ops.commands import ops_cli
 from patzilla.access.ificlaims.commands import ificlaims_cli
 from patzilla.access.uspto.commands import uspto_cli
@@ -16,7 +17,6 @@ from patzilla.boot.cache import configure_cache_backend
 from patzilla.config import get_configuration
 from patzilla.util.config import read_list, normalize_docopt_options
 from patzilla.boot.logging import boot_logging
-from patzilla.util.web.identity.store import UserManager
 from patzilla.boot.framework import setup_environment
 from patzilla.version import __version__
 

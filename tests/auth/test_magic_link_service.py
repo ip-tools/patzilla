@@ -7,23 +7,23 @@ import pytest
 from starlette.requests import Request
 from starlette.responses import Response
 
-from patzilla.access.generic.exceptions import ServiceError
-from patzilla.util.web.identity.config import AuthSettings
-from patzilla.util.web.identity.magic_link import (
+import patzilla.auth.middleware as auth_module
+import patzilla.auth.service as identity_service
+from patzilla.auth.config import AuthSettings
+from patzilla.auth.magic_link import (
     InvalidEmailError,
     MagicLinkDisabledError,
     MagicLinkError,
     RateLimitExceededError,
 )
-import patzilla.util.web.identity.service as identity_service
-from patzilla.util.web.identity.service import (
+from patzilla.auth.service import (
     get_payload,
     identity_logout_handler,
     identity_magic_link_handler,
     identity_session_handler,
 )
-from patzilla.util.web.identity.store import User
-import patzilla.web.auth as auth_module
+from patzilla.model.identity import User
+from patzilla.access.generic.exceptions import ServiceError
 
 
 def _make_request(path="/api/identity/magic-link", method="POST", headers=None, cookies=None, query=None, body=b"",

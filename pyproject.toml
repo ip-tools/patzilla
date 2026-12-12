@@ -201,6 +201,7 @@ scripts.patzilla-user = "patzilla.commands:usercmd"
 packages.find.where = [ "src" ]
 packages.find.include = [ "patzilla*" ]
 include-package-data = true
+package-data."patzilla.auth" = [ "*.rst" ]
 package-data."patzilla.navigator" = [
   "**/**/*.css",
   "**/**/*.gif",

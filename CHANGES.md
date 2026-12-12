@@ -2,6 +2,10 @@
 
 ## Development
 
+- [mw] Refactored authentication into `patzilla.auth` and moved the MongoEngine
+  identity documents to `patzilla.model.identity`. Routes, `[auth]` settings,
+  the `patzilla_session` cookie, and the MongoDB collections stay unchanged.
+  The related tests moved to `tests/auth`.
 - [ui] Removed the `@mui/icons-material` dependency, which was only used for
   the fullscreen dialog's close icon. The icon now uses MUI's `SvgIcon`
   component, cutting roughly 172 MB and 43k files from `node_modules`.

@@ -79,6 +79,10 @@ When I say "submit a patch", I mean "Please commit, push, and PR".
   templates, and static assets.
 - `src/patzilla/access` contains adapters for upstream data sources such as EPO/OPS,
   Espacenet, DPMA, and USPTO.
+- `src/patzilla/auth` contains authentication behavior: session handling,
+  password and magic-link sign-in, middleware, login views, and API routes.
+  `src/patzilla/model/identity.py` contains the MongoEngine identity documents.
+  See `docs/development/auth.md`.
 - `src/patzilla/util` contains shared utilities; `src/patzilla/boot` contains bootstrap,
   configuration, cache, and logging code.
 - `src/patzilla-ui` contains the Backbone/Marionette frontend sources, bundled
