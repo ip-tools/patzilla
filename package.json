@@ -71,7 +71,7 @@
     "promise": "^8",
     "react": "^17 || ^19.0.0",
     "react-dom": "^17 || ^19.0.0",
-    "screenfull": "^5",
+    "screenfull": "^5 || ^6.0.0",
     "select2": "^4",
     "slugify": "^1",
     "split-grid": "^1",
