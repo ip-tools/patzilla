@@ -2,6 +2,9 @@
 
 ## Development
 
+- [ui] Removed the `@mui/icons-material` dependency, which was only used for
+  the fullscreen dialog's close icon. The icon now uses MUI's `SvgIcon`
+  component, cutting roughly 172 MB and 43k files from `node_modules`.
 - [ui] Keep document views within the viewport. The "Full publication cycle"
   list no longer adds a nested container whose margin caused horizontal
   scrolling.
