@@ -176,33 +176,36 @@ const config = {
 
             {
                 test: /\.(woff|woff2|eot|ttf|otf)$/,
-                type: 'javascript/auto',
-                use: [
-                    {
-                        loader: "file-loader",
-                        options: {
-                            esModule: false,
-                        },
+                type: 'asset/resource',
+                generator: {
+                    filename: '[contenthash][ext][query]',
+                },
+                parser: {
+                    dataUrlCondition: {
+                        maxSize: 0,
                     },
-                ]
+                },
             },
             {
                 test: /\.(png|svg|jpg|gif|swf|ico)$/,
-                type: 'javascript/auto',
-                use: [
-                    {
-                        loader: "file-loader",
-                        options: {
-                            esModule: false,
-                        },
+                type: 'asset/resource',
+                generator: {
+                    filename: '[contenthash][ext][query]',
+                },
+                parser: {
+                    dataUrlCondition: {
+                        maxSize: 0,
                     },
-                ]
+                },
             },
             {
                 test: /\.html$/,
                 use: [
                     {
                         loader: "underscore-template-loader",
+                        // Pass options as an object so the loader does not
+                        // parse its legacy query string through `loader-utils`.
+                        options: {},
                     },
                 ],
             },
