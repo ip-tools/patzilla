@@ -6,6 +6,11 @@
   allowlist in the application, so credentials and upstream API URIs can no
   longer leak through configuration omissions. The `datasources_protected_fields`
   setting has been removed.
+- [mw] Updated `transitions` to 0.9.3 and activated the previously dormant
+  date range analytics state machine. "Oldest" and "newest" searches now
+  narrow their date ranges until the result count fits the page size, with
+  tests covering century rollover, empty result sets, and result counts above
+  the limit.
 - [ui] Hide empty citation environment links and summary rows in
   "Family » Citations" when there are no patent citations to explore,
   instead of rendering links with empty `numberlist` and `query` parameters.

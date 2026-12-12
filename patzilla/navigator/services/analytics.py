@@ -4,6 +4,7 @@ import logging
 import datetime
 import operator
 import html.parser
+from typing import Callable
 
 import simplejson
 from arrow.arrow import Arrow
@@ -12,6 +13,7 @@ from fastapi import APIRouter, Response
 from jsonpointer import JsonPointer
 from transitions.core import Machine
 from patzilla.access.epo.ops.api import analytics_family, ops_published_data_search, _result_list_compact
+from patzilla.access.generic.exceptions import NoResultsException
 from patzilla.access.sip.client import sip_published_data_search, sip_published_data_crawl
 from patzilla.navigator.services.dpma import dpma_published_data_search
 from patzilla.navigator.services.util import make_expression_filter
@@ -77,10 +79,16 @@ def _decode_expression_from_query(params):
     return decoded
 
 class QueryDateRangeNarrower:
+    """Narrow a publication date range until a query returns a manageable number of hits."""
 
     states = ['init', 'whole', 'left', 'right', 'finished', 'asleep']
     OLDEST = 1
     NEWEST = 2
+
+    # Attributes and trigger methods are assigned by `transitions.Machine`.
+    state: str
+    start: Callable[[], bool]
+    step: Callable[[], bool]
 
     def __init__(self, datasource, criteria, kind, client=None):
 
@@ -128,7 +136,6 @@ class QueryDateRangeNarrower:
             raise ValueError('kind must be self.OLDEST or self.NEWEST')
 
         self.delta = (self.date_to - self.date_from) / 2
-        self.state = ""
 
     def runquery(self):
         criteria = self.criteria.copy()
@@ -185,11 +192,10 @@ class QueryDateRangeNarrower:
 
     def range_next_century(self):
 
-        century = self.date_from.year / 100
-        century += self.factor
+        century = self.date_from.year // 100 + self.factor
 
-        year_begin = century * 100 + 00
-        year_end   = century * 100 + 99
+        year_begin = century * 100
+        year_end   = year_begin + 99
 
         self.date_from += relativedelta(
             years   = year_begin - self.date_from.year,
@@ -204,16 +210,9 @@ class QueryDateRangeNarrower:
         return self.date_from.year > Arrow.utcnow().year or self.date_to.year < 1800
 
     def work(self):
-        debug = False
-        while True:
-            if debug:
-                print('-' * 42)
-                print('state:', self.state)
-                print('delta:', self.delta)
-                print('querycount:', self.querycount)
-            if self.state == 'finished' or self.querycount > 15:
-                break
-            # self.step()
+        """Run the state machine until it is finished or the query budget is exhausted."""
+        while self.state != 'finished' and self.querycount <= 15:
+            self.step()
 
 
 def analytics_daterange(datasource, kind, criteria, client=None):
@@ -224,11 +223,10 @@ def analytics_daterange(datasource, kind, criteria, client=None):
         fsm_kind = QueryDateRangeNarrower.OLDEST
 
     fsm = QueryDateRangeNarrower(datasource, criteria, fsm_kind, client=client)
-    # fsm.start()
+    fsm.start()
 
-    #print 'state:', fsm.state
-    #print 'hits:', fsm.hits
-    #print 'response:', fsm.response
+    if fsm.hits == 0:
+        return []
 
     items = []
     sort_field = None
@@ -256,9 +254,11 @@ def analytics_daterange(datasource, kind, criteria, client=None):
 
 
 def query_ops(client, query, limit=50):
-    #print 'query:', query
-    response = ops_published_data_search(client, 'biblio', query, '1-{0}'.format(limit))
-    #print response
+    try:
+        response = ops_published_data_search(client, 'biblio', query, '1-{0}'.format(limit))
+    except NoResultsException:
+        log.info('query: %s, total_count: 0', query)
+        return None, 0
 
     pointer_total_count = JsonPointer('/ops:world-patent-data/ops:biblio-search/@total-result-count')
     total_count = int(pointer_total_count.resolve(response))
@@ -267,12 +267,22 @@ def query_ops(client, query, limit=50):
     return response, total_count
 
 def query_depatisnet(query, limit=50):
-    response = dpma_published_data_search(query, limit)
+    try:
+        response = dpma_published_data_search(query, limit)
+    except NoResultsException:
+        log.info('query: %s, total_count: 0', query)
+        return None, 0
+
     log.info('query: %s, total_count: %s', query, response['hits'])
     return response, response['hits']
 
 def query_sip(sip, query, limit=50):
-    response = sip_published_data_search(sip, query, {'offset': 1, 'limit': limit})
+    try:
+        response = sip_published_data_search(sip, query, {'offset': 1, 'limit': limit})
+    except NoResultsException:
+        log.info('query: %s, total_count: 0', query)
+        return None, 0
+
     total_count = int(response['meta']['MemCount'])
     log.info('query: %s, total_count: %s', query, total_count)
     return response, total_count
