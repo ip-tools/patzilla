@@ -6,7 +6,6 @@ from unittest import TestCase
 import pytest
 from unittest import mock
 from unittest.mock import PropertyMock
-from testfixtures import Replacer
 from testfixtures.popen import MockPopen
 
 from patzilla.util.render.phantomjs import render_pdf
@@ -21,9 +20,6 @@ class TestPhantomJS(TestCase):
 
     def setUp(self):
         self.Popen = MockPopen()
-        self.r = Replacer()
-        self.r.replace("testfixtures.tests.test_popen_docs.Popen", self.Popen)
-        self.addCleanup(self.r.restore)
 
     @mock.patch("patzilla.util.render.phantomjs.NamedTemporaryFile")
     def test_success(self, ntf_factory):
