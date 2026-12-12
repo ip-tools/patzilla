@@ -15,7 +15,7 @@ import AppBar from '@mui/material/AppBar';
 import Toolbar from '@mui/material/Toolbar';
 import IconButton from '@mui/material/IconButton';
 import Typography from '@mui/material/Typography';
-import CloseIcon from '@mui/icons-material/Close';
+import SvgIcon from '@mui/material/SvgIcon';
 import Slide from '@mui/material/Slide';
 import type { TransitionProps } from '@mui/material/transitions';
 
@@ -71,7 +71,9 @@ class FullScreenDialog extends React.Component<FullScreenDialogProps, FullScreen
           <AppBar sx={{position: 'relative'}}>
             <Toolbar>
               <IconButton edge="start" color="inherit" onClick={this.handleClose} aria-label="Close">
-                <CloseIcon />
+                <SvgIcon>
+                  <path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" />
+                </SvgIcon>
               </IconButton>
               <Typography variant="h6" sx={{marginLeft: 2, flex: 1}}>
                 ACME
