@@ -2,6 +2,8 @@
 
 ## Development
 
+- [ui] Fixed links from non-patent literature citations to Crossref Metadata
+  Search by using its current `/search/works?q=` endpoint.
 - [mw] Refactored authentication into `patzilla.auth` and moved the MongoEngine
   identity documents to `patzilla.model.identity`. Routes, `[auth]` settings,
   the `patzilla_session` cookie, and the MongoDB collections stay unchanged.

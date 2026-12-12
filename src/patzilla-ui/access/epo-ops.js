@@ -788,7 +788,7 @@ _.extend(OpsExchangeDocument.prototype, {
             if (printmode) {
                 return text;
             } else {
-                text += '&nbsp;&nbsp;<a href="http://search.crossref.org/?q=' + encodeURIComponent(text) + '" target="_blank" class="incognito"><i class="glyphicon glyphicon-share"></i></a>';
+                text += '&nbsp;&nbsp;<a href="https://search.crossref.org/search/works?q=' + encodeURIComponent(text) + '&from_ui=yes" target="_blank" class="incognito"><i class="glyphicon glyphicon-share"></i></a>';
                 return text;
             }
         },
