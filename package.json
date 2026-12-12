@@ -26,9 +26,10 @@
   },
   "scripts": {
     "test:browser": "playwright test",
+    "typecheck": "tsc --noEmit",
     "watch": "webpack --output-pathinfo --mode=development --config=webpack.develop.config.js --watch",
-    "build": "webpack --output-pathinfo --mode=development --config=webpack.develop.config.js --progress",
-    "release": "webpack --mode=production --config=webpack.release.config.js --progress"
+    "build": "yarn typecheck && webpack --output-pathinfo --mode=development --config=webpack.develop.config.js --progress",
+    "release": "yarn typecheck && webpack --mode=production --config=webpack.release.config.js --progress"
   },
   "dependencies": {
     "@emotion/react": "^11",
@@ -87,6 +88,8 @@
   "devDependencies": {
     "@babel/core": "^7 || ^8.0.0",
     "@babel/preset-env": "^7 || ^8.0.0",
+    "@babel/preset-react": "^7 || ^8.0.0",
+    "@babel/preset-typescript": "^7 || ^8.0.0",
     "@playwright/test": "^1",
     "@popperjs/core": "^2",
     "@types/jquery": "^3.5",
@@ -106,8 +109,7 @@
     "sass-loader": "^17",
     "script-loader": "^0.7",
     "style-loader": "^4",
-    "ts-loader": "^9",
-    "typescript": "^4",
+    "typescript": "^7.0.2",
     "uglify-js": "^3.17.4",
     "underscore-template-loader": "^1",
     "webpack": "^5",

@@ -92,12 +92,15 @@ const config = {
                     },
                 ]
             },
+            // Use Babel for TypeScript, type checking is done by `tsc` separately.
+            // https://babeljs.io/docs/babel-preset-typescript
             {
                 test: /\.(ts|tsx)$/,
                 exclude: /(node_modules|bower_components)/,
                 use: [
                     {
-                        loader: 'ts-loader',
+                        loader: 'babel-loader',
+                        options: { presets: ['@babel/preset-env', '@babel/preset-react', '@babel/preset-typescript'] },
                     },
                 ]
             },
