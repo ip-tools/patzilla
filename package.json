@@ -41,7 +41,7 @@
     "@mui/styles": "^5",
     "@neos21/bootstrap3-glyphicons": "^1",
     "@popperjs/core": "^2",
-    "autonumeric": "^2 || ^4.0.0",
+    "autonumeric": "^4",
     "backbone": "^1",
     "backbone-relational": "^0.10",
     "blobjs": "^1",

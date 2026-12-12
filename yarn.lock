@@ -2832,7 +2832,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"autonumeric@npm:^2 || ^4.0.0":
+"autonumeric@npm:^4":
   version: 4.10.10
   resolution: "autonumeric@npm:4.10.10"
   checksum: 10c0/8cc5d00850846fb71eba002441fad0f6bd4abd886f360bfb9352cd3d3e0ea38e283755cae5f654d487dbe9233909d187e2e1fd5e21446d13d6afe52d16cd6827
@@ -5439,7 +5439,7 @@ __metadata:
     "@types/jquery": "npm:^3.5"
     "@types/node": "npm:^24"
     "@types/react": "npm:^17 || ^19.0.0"
-    autonumeric: "npm:^2 || ^4.0.0"
+    autonumeric: "npm:^4"
     babel-loader: "npm:^10"
     backbone: "npm:^1"
     backbone-relational: "npm:^0.10"
