@@ -1,13 +1,13 @@
 {
   "include": [
-    "patzilla-ui"
+    "src/patzilla-ui"
   ],
   "compileOnSave": true,
   "compilerOptions": {
     "target": "es2015",
     "module": "esnext",
     "moduleResolution": "bundler",
-    "rootDir": "./patzilla-ui",
+    "rootDir": "./src/patzilla-ui",
     "lib": ["dom", "es2015", "es2016"],
     "declaration": false,
     "allowSyntheticDefaultImports": true,

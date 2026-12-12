@@ -81,8 +81,8 @@ When I say "submit a patch", I mean "Please commit, push, and PR".
   Espacenet, DPMA, and USPTO.
 - `src/patzilla/util` contains shared utilities; `src/patzilla/boot` contains bootstrap,
   configuration, cache, and logging code.
-- `patzilla-ui` contains the Backbone/Marionette frontend sources, bundled with
-  webpack. `docs` contains the Sphinx/MyST documentation.
+- `src/patzilla-ui` contains the Backbone/Marionette frontend sources, bundled
+  with webpack. `docs` contains the Sphinx/MyST documentation.
 
 ## By Example
 

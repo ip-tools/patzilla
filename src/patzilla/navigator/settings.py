@@ -25,7 +25,7 @@ log = logging.getLogger(__name__)
 SOFTWARE_RELEASE_URL = 'https://github.com/ip-tools/patzilla/releases/tag/{version}'
 SOFTWARE_CHANGES_URL = 'https://github.com/ip-tools/patzilla/blob/main/CHANGES.md'
 
-# Datasource settings used by the navigator frontend, see `patzilla-ui`.
+# Datasource settings used by the navigator frontend, see `src/patzilla-ui`.
 # Everything else, in particular credentials and upstream API URIs, stays on
 # the server side.
 PUBLIC_DATASOURCE_FIELDS = (

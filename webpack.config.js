@@ -8,7 +8,7 @@ var fs = require("fs");
 // Concepts - Using Third Party Libraries that Are not CJS/AMD/ES6 Modules
 // https://github.com/webpack/webpack.js.org/issues/63
 
-const __ui = path.resolve(__dirname, 'patzilla-ui');
+const __ui = path.resolve(__dirname, 'src', 'patzilla-ui');
 const __contextpath = path.resolve(__dirname, 'src', 'patzilla', 'navigator', 'static');
 
 const config = {
