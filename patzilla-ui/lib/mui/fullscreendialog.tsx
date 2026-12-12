@@ -4,14 +4,11 @@
 // https://charleslbryant.gitbooks.io/hello-react-and-typescript/content/TypeScriptAndReact.html
 // https://babeljs.io/blog/2015/07/07/react-on-es6-plus
 import React from 'react';
-import PropTypes from 'prop-types';
-import {SlideProps, Theme} from "@mui/material";
-import { withStyles } from '@mui/styles';
-import { CSSProperties } from '@mui/styles';
+import {SlideProps} from "@mui/material";
 import Button from '@mui/material/Button';
 import Dialog from '@mui/material/Dialog';
 import ListItemText from '@mui/material/ListItemText';
-import ListItem from '@mui/material/ListItem';
+import ListItemButton from '@mui/material/ListItemButton';
 import List from '@mui/material/List';
 import Divider from '@mui/material/Divider';
 import AppBar from '@mui/material/AppBar';
@@ -22,20 +19,6 @@ import CloseIcon from '@mui/icons-material/Close';
 import Slide from '@mui/material/Slide';
 import { TransitionProps } from '@mui/material/transitions';
 
-const log = console.log;
-
-
-// Define CSS style.
-const styles: (theme: Theme) => Record<string, CSSProperties> = (theme) => ({
-  appBar: {
-    position: 'relative',
-  },
-  title: {
-    marginLeft: theme.spacing(2),
-    flex: 1,
-  },
-});
-
 // Define animation.
 const Transition = React.forwardRef<unknown, TransitionProps>(function Transition(props, ref) {
   return <Slide direction="up" ref={ref} {...(props as SlideProps)} />;
@@ -45,7 +28,6 @@ const Transition = React.forwardRef<unknown, TransitionProps>(function Transitio
 // Component properties.
 interface FullScreenDialogProps {
   open?: boolean;
-  classes?: any;
 }
 
 // Component state.
@@ -83,18 +65,15 @@ class FullScreenDialog extends React.Component<FullScreenDialogProps, FullScreen
     // https://basarat.gitbooks.io/typescript/content/docs/destructuring.html
     const { open = false } = this.state;
 
-    // Acquire "classes" from props object.
-    const classes = this.props.classes;
-
     return (
       <div>
-        <Dialog fullScreen open={open} onClose={this.handleClose} TransitionComponent={Transition}>
-          <AppBar className={classes.appBar}>
+        <Dialog fullScreen open={open} onClose={this.handleClose} slots={{transition: Transition}}>
+          <AppBar sx={{position: 'relative'}}>
             <Toolbar>
               <IconButton edge="start" color="inherit" onClick={this.handleClose} aria-label="Close">
                 <CloseIcon />
               </IconButton>
-              <Typography variant="h6" className={classes.title}>
+              <Typography variant="h6" sx={{marginLeft: 2, flex: 1}}>
                 ACME
               </Typography>
               <Button color="inherit" onClick={this.handleClose}>
@@ -103,13 +82,13 @@ class FullScreenDialog extends React.Component<FullScreenDialogProps, FullScreen
             </Toolbar>
           </AppBar>
           <List>
-            <ListItem button>
+            <ListItemButton>
               <ListItemText primary="FooBar" secondary="Titania" />
-            </ListItem>
+            </ListItemButton>
             <Divider />
-            <ListItem button>
+            <ListItemButton>
               <ListItemText primary="BazQux" secondary="Tethys" />
-            </ListItem>
+            </ListItemButton>
           </List>
         </Dialog>
       </div>
@@ -117,4 +96,4 @@ class FullScreenDialog extends React.Component<FullScreenDialogProps, FullScreen
   }
 }
 
-export default withStyles(styles, {withTheme: true})(FullScreenDialog);
+export default FullScreenDialog;
