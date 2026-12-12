@@ -4,10 +4,6 @@
 
 import {View} from 'marionette';
 
-// jqPagination, a jQuery pagination plugin
-require('jq-pagination/js/jquery.jqpagination.js');
-require('jq-pagination/css/jqpagination.css');
-
 export const PaginationView = View.extend({
     tagName: 'div',
     //template: _.template($('#ops-pagination-template').html(), this.model),
@@ -19,6 +15,8 @@ export const PaginationView = View.extend({
         this.listenTo(this, "render", this.setup_ui);
         this.templateContext.config = navigatorApp.options.config;
         this.bottom_pager = options.bottom_pager;
+        this.page_count = 0;
+        this.current_page = 1;
     },
 
     templateContext: {
@@ -54,7 +52,6 @@ export const PaginationView = View.extend({
         var page_size = this.model.get('page_size');
         var result_count = this.model.get('result_count');
         var maximum_results = this.get_maximum_results();
-        var result_range = this.model.get('result_range');
         var current_page = this.model.get('pagination_current_page');
 
         // google workaround: let's assume 1000 results to make the paging work
@@ -74,6 +71,8 @@ export const PaginationView = View.extend({
 
 
         if (page_count < 1) {
+            this.page_count = 0;
+            this.current_page = 1;
             $(this.el).hide();
             return;
         } else {
@@ -81,53 +80,9 @@ export const PaginationView = View.extend({
         }
 
         // 1. initialize pagination widget
-
-        // workaround: create object, then destroy to detach event handlers
-        // since setup_ui will get called multiple times
-
-        $(this.el).find('.pagination').each(function(i, jqpagination) {
-
-            $(this).jqPagination();
-            $(this).jqPagination('destroy');
-
-            // actually initialize widget properly
-            $(this).jqPagination({
-                max_page: page_count,
-                current_page: current_page,
-
-                // page-change occurred
-                paged: function(page) {
-                    _this.model.set('pagination_current_page', page);
-
-                    // scroll to first result entry
-                    //var scroll_target = $('.ops-collection-entry').first();
-                    //navigatorApp.ui.scroll_smooth(scroll_target);
-
-                    // scroll to window top
-                    if (_this.bottom_pager) {
-                        $.when($(window).scrollTop(0)).then(function() {
-                        });
-                    }
-
-                    // TODO: untangle this by doing navigatorApp.perform_listsearch right here!?
-                    var search_options = _this.get_search_options();
-                    $.extend(search_options, _this.get_range(page));
-                    //log('search_options:', search_options);
-
-                    var flavor = navigatorApp.queryBuilderView.get_flavor();
-                    var reviewmode = navigatorApp.metadata.get('reviewmode');
-                    if (flavor == 'numberlist' && reviewmode != true) {
-                        navigatorApp.perform_numberlistsearch(search_options);
-                    } else {
-                        navigatorApp.perform_search(search_options);
-                    }
-
-                },
-
-                //link_string: '/?page={page_number}',
-            });
-
-        });
+        this.page_count = page_count;
+        this.current_page = parseInt(current_page, 10) || 1;
+        this.setup_pager();
 
 
         // 2.a create page size chooser
@@ -161,48 +116,130 @@ export const PaginationView = View.extend({
         }
 
 
-        /*
-        // 3. legacy pagination
+    },
 
-        // 3.a create pagination entries
-        $(this.el).find('.pagination ul').each(function(i, pagination) {
-            $(this).empty();
-            var self = this;
-            _.range(1, page_count + 1).map(function(page) {
-                var range = _this.get_range(page).range;
-                var entry = _.template('<li><a href="" range="<%= range %>"><%= range %></a></li>')({range: range});
-                $(self).append(entry);
-            });
+    setup_pager: function() {
+        var _this = this;
+        var pager = $(this.el).find('.pagination').last();
+        var input = pager.find('input');
+
+        // Detach handlers from previous renders.
+        pager.off('.pager');
+        input.off('.pager');
+
+        pager.on('click.pager', 'a', function(event) {
+            event.preventDefault();
+            if ($(this).hasClass('disabled')) {
+                return;
+            }
+            _this.set_page($(this).data('action'));
         });
 
-        // 3.b make links from pagination entries
-        $(this.el).find('.pagination a').on('click', function() {
-            //var action = $(this).attr('action');
-            var range = $(this).attr('range');
-            navigatorApp.perform_search({range: range});
-            return false;
+        input.on('focus.pager', function() {
+            $(this).val(_this.current_page).select();
         });
 
-        // 3.c mark proper pagination entry as active
-        $(this.el).find('.pagination').find('a').each(function(i, anchor) {
-            var anchor_range = $(anchor).attr('range');
-            if (anchor_range == result_range) {
-                var li = $(anchor).parent();
-                li.addClass('active');
+        input.on('blur.pager', function() {
+            _this.set_page($(this).val());
+        });
+
+        input.on('keydown.pager', function(event) {
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                _this.render_pager();
+                $(this).blur();
+            } else if (event.key === 'Enter') {
+                event.preventDefault();
+                $(this).blur();
             }
         });
-        */
 
+        this.render_pager();
+    },
+
+    render_pager: function() {
+        var pager = $(this.el).find('.pagination').last();
+        if (!pager.length) {
+            return;
+        }
+
+        var page = this.current_page;
+        var page_count = this.page_count;
+
+        pager.find('input').val('Page ' + page + ' of ' + page_count);
+
+        pager.find('a').removeClass('disabled').attr('aria-disabled', 'false');
+        if (page <= 1) {
+            pager.find('.first, .previous').addClass('disabled').attr('aria-disabled', 'true');
+        }
+        if (page >= page_count) {
+            pager.find('.next, .last').addClass('disabled').attr('aria-disabled', 'true');
+        }
     },
 
     set_page: function(page) {
-        var paginator = $(this.el).find('.pagination').last();
-        return $(paginator).jqPagination('option', 'current_page', page);
+        if (page === undefined) {
+            return this.current_page;
+        }
+
+        var target = page;
+        if (typeof target === 'string') {
+            switch (target.toLowerCase()) {
+                case 'first':
+                    target = 1;
+                    break;
+                case 'prev':
+                case 'previous':
+                    target = this.current_page - 1;
+                    break;
+                case 'next':
+                    target = this.current_page + 1;
+                    break;
+                case 'last':
+                    target = this.page_count;
+                    break;
+            }
+        }
+
+        target = parseInt(target, 10);
+        if (isNaN(target) || target < 1 || target > this.page_count) {
+            this.render_pager();
+            return false;
+        }
+
+        var previous_page = this.current_page;
+        this.current_page = target;
+        this.render_pager();
+
+        if (target !== previous_page) {
+            this.page_changed(target);
+        }
+        return target;
     },
 
-    get_max_page: function(page) {
-        var paginator = $(this.el).find('.pagination').last();
-        return $(paginator).jqPagination('option', 'max_page');
+    page_changed: function(page) {
+        this.model.set('pagination_current_page', page);
+
+        // scroll to window top
+        if (this.bottom_pager) {
+            $(window).scrollTop(0);
+        }
+
+        // TODO: untangle this by doing navigatorApp.perform_listsearch right here!?
+        var search_options = this.get_search_options();
+        $.extend(search_options, this.get_range(page));
+
+        var flavor = navigatorApp.queryBuilderView.get_flavor();
+        var reviewmode = navigatorApp.metadata.get('reviewmode');
+        if (flavor == 'numberlist' && reviewmode != true) {
+            navigatorApp.perform_numberlistsearch(search_options);
+        } else {
+            navigatorApp.perform_search(search_options);
+        }
+    },
+
+    get_max_page: function() {
+        return this.page_count;
     },
 
     onDomRefresh: function() {

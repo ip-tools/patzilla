@@ -588,19 +588,63 @@ ul.breathe li {
     flex-flow: row wrap;
 }
 
-/* Medium pagination for production purposes */
+/* Compact pager with first/previous/next/last controls and a page input. */
 .medium.pagination {
-    margin: 0px;
+    display: inline-flex;
+    align-items: stretch;
+    width: auto;
+    margin: 0;
+    padding: 0;
+    border: 1px solid #cdcdcd;
+    border-radius: 3px;
+    overflow: hidden;
 }
 .medium.pagination a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
     height: 30px;
     width: 30px;
+    border-left: 1px solid #cdcdcd;
+    border-right: 1px solid #cdcdcd;
+    color: #555555;
+    background-color: #f3f3f3;
+    background-image: linear-gradient(#f3f3f3, lightgrey);
     font-size: 25px;
+    font-weight: bold;
     line-height: 25px;
+}
+.medium.pagination a:first-child {
+    border-left: none;
+    border-radius: 2px 0 0 2px;
+}
+.medium.pagination a:last-child {
+    border-right: none;
+    border-radius: 0 2px 2px 0;
+}
+.medium.pagination a:hover,
+.medium.pagination a:focus,
+.medium.pagination a:active {
+    background-color: #cecece;
+    background-image: linear-gradient(#e4e4e4, #cecece);
+}
+.medium.pagination a.disabled,
+.medium.pagination a.disabled:hover,
+.medium.pagination a.disabled:focus,
+.medium.pagination a.disabled:active {
+    color: #a8a8a8;
+    background-color: #f3f3f3;
+    background-image: linear-gradient(#f3f3f3, lightgrey);
+    cursor: default;
 }
 .medium.pagination input {
     width: 300px;
     height: 30px;
+    margin: 0;
+    padding: 0;
+    border: none;
+    outline: none;
+    text-align: center;
     font-size: 15px;
 }
 

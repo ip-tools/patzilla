@@ -8,12 +8,12 @@
     <div class="pagination-chooser">
 
         <span class="col-auto">
-            <span class="pagination medium">
-                <a href="#" class="first" data-action="first">&laquo;</a>
-                <a href="#" class="previous" data-action="previous">&lsaquo;</a>
-                <input type="text" readonly="readonly" />
-                <a href="#" class="next" data-action="next">&rsaquo;</a>
-                <a href="#" class="last" data-action="last">&raquo;</a>
+            <span class="pagination medium" role="group" aria-label="Search result pages">
+                <a href="#" class="first" data-action="first" aria-label="First page">&laquo;</a>
+                <a href="#" class="previous" data-action="previous" aria-label="Previous page">&lsaquo;</a>
+                <input type="text" inputmode="numeric" autocomplete="off" aria-label="Page number" />
+                <a href="#" class="next" data-action="next" aria-label="Next page">&rsaquo;</a>
+                <a href="#" class="last" data-action="last" aria-label="Last page">&raquo;</a>
             </span>
         </span>
 

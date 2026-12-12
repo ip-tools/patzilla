@@ -2,6 +2,9 @@
 
 ## Development
 
+- [ui] Replaced the unmaintained GPL-licensed `jq-pagination` plugin with a
+  compact in-house pager using Bootstrap 5 styles. It keeps the
+  first/previous/next/last controls and the editable "Page X of Y" input.
 - [ui] Fixed rating a document writing to an `undefined` localforage key
   instead of the basket entry collection, which logged
   "undefined used as a key, but it is not a string." to the browser console.
