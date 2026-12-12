@@ -1,0 +1,77 @@
+/*
+ * Keyboard shortcut styles for the hotkeys help page.
+ *
+ * Adapted from KeyBoarder (c) 2011 L. Sauer, MIT license.
+ * https://github.com/lsauer/KeyBoarder
+ */
+
+.kbKey {
+  display: inline-block;
+  padding: .2em .3em;
+  margin: 2px 3px 2px 3px;
+  min-width: 1.3em;
+  min-height: 1.4em;
+  border: 0.25em solid;
+  border-top-width: 0.2em;
+  border-left-width: 0.2em;
+  border-color: #DDD #BBB #BBB #DDD;
+  border-radius: .2em;
+  -moz-border-radius: .3em;
+  -webkit-border-radius: .3em;
+  font: bold .9em "Lucida Grande", Lucida, Arial, sans-serif;
+  color: #333;
+  text-align: center;
+  text-decoration: none;
+  white-space: nowrap;
+  line-height: 1.5em;
+  text-shadow: #a0a0a0 3px 3px 6px;
+  user-select: none;
+  -moz-user-select: none;
+  -webkit-user-select: none;
+  background: #EEE;
+  cursor: default;
+}
+
+.kbKey:hover {
+  opacity: 0.7;
+  -moz-transition: opacity 0.6s;
+  -webkit-transition: opacity 0.6s;
+  -o-transition: opacity 0.6s;
+  -webkit-box-shadow: 5px 4px 10px #aaa;
+}
+
+.kbConcat {
+  font-family: "Arial Black", Gadget, sans-serif;
+  vertical-align: central;
+  display: inline-block;
+  text-align: center;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  background-color: #999;
+  color: #fff;
+  line-height: .9em;
+  width: 1.2em;
+  height: 1.2em;
+  max-height: 30px;
+  font-family: verdana;
+  font-size: 1em;
+  font-weight: bold;
+}
+
+kbd > b.kbConcat {
+  font-family: "Arial Black", Gadget, sans-serif;
+  vertical-align: central;
+  display: inline-block;
+  text-align: center;
+  border: 1px solid #eee;
+  border-radius: 4px;
+  background-color: #fff;
+  color: #000;
+  line-height: .9em;
+  width: 1.2em;
+  height: 1.2em;
+  max-height: 30px;
+  font-family: verdana;
+  font-size: 1em;
+  font-weight: bold;
+}
