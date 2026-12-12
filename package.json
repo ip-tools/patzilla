@@ -126,7 +126,7 @@
     "glob": "^14 || ^15.0.0",
     "glob-parent": "^6 || ^7.0.0",
     "json5": "^2",
-    "loader-utils": "^2",
+    "loader-utils": "^2 || ^3.0.0",
     "linkify-it": "^6",
     "markdown-it": "^14 || ^15.0.0",
     "micromatch": "^4",
