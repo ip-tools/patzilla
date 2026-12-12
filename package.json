@@ -85,8 +85,8 @@
     "zeroclipboard": "^2"
   },
   "devDependencies": {
-    "@babel/core": "^7",
-    "@babel/preset-env": "^7",
+    "@babel/core": "^7 || ^8.0.0",
+    "@babel/preset-env": "^7 || ^8.0.0",
     "@playwright/test": "^1",
     "@popperjs/core": "^2",
     "@types/jquery": "^3.5",
