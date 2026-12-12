@@ -59,6 +59,17 @@ const OPS_DOCUMENT_PAYLOAD = {
                     '@lang': 'en',
                   },
                 ],
+                'references-cited': {
+                  citation: [
+                    {
+                      nplcit: {
+                        text: {
+                          $: 'DATABASE WPI Week 200923, Derwent World Patents Index; AN 2009-E71413, XP002801688',
+                        },
+                      },
+                    },
+                  ],
+                },
               },
               abstract: { '@lang': 'en', p: { $: 'Abstract text.' } },
             },
@@ -145,6 +156,24 @@ test('keeps documents with a full publication cycle within the viewport', async 
     scrollWidth: document.documentElement.scrollWidth,
   }));
   expect(layout.scrollWidth).toBeLessThanOrEqual(layout.viewport);
+});
+
+test('links non-patent literature citations to Crossref metadata search', async ({ page }) => {
+  await mockOpsDocument(page);
+
+  const response = await page.goto('/navigator/view/pn/EP0666667A2');
+  expect(response && response.ok()).toBeTruthy();
+
+  const link = page.locator(
+    '.ops-collection-entry a[href^="https://search.crossref.org/search/works?"]'
+  );
+  await expect(link).toBeVisible();
+
+  const url = new URL(await link.getAttribute('href'));
+  expect(url.origin + url.pathname).toBe('https://search.crossref.org/search/works');
+  expect(url.searchParams.get('q')).toBe(
+    'DATABASE WPI Week 200923, Derwent World Patents Index; AN 2009-E71413, XP002801688'
+  );
 });
 
 test('navigates document details for EP666666', async ({ page }) => {
