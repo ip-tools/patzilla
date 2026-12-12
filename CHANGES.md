@@ -2,6 +2,9 @@
 
 ## Development
 
+- [ui] Fixed rating a document writing to an `undefined` localforage key
+  instead of the basket entry collection, which logged
+  "undefined used as a key, but it is not a string." to the browser console.
 - [ui] Fixed links from non-patent literature citations to Crossref Metadata
   Search by using its current `/search/works?q=` endpoint.
 - [mw] Refactored authentication into `patzilla.auth` and moved the MongoEngine
