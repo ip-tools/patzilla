@@ -5,6 +5,9 @@
 - [ui] Keep document views within the viewport. The "Full publication cycle"
   list no longer adds a nested container whose margin caused horizontal
   scrolling.
+- [ui] Improved drawing carousel navigation: new drawings are built from the
+  currently displayed drawing, decoded and painted before the slide starts,
+  and navigation wraps around at both ends.
 - [ui] Updated `loader-utils` to 3.x. Replaced the deprecated `file-loader`
   with webpack asset modules, and configured `underscore-template-loader` with
   an options object so it no longer parses legacy query strings.
