@@ -28,6 +28,7 @@ export const BasketModel = Backbone.RelationalModel.extend({
             type: Backbone.HasMany,
             key: 'entries',
             relatedModel: 'BasketEntryModel',
+            collectionType: 'BasketEntryCollection',
             includeInJSON: Backbone.Model.prototype.idAttribute,
 
             // reverseRelation *must not* be defined for HasMany relationships, otherwise this will yield
@@ -587,7 +588,22 @@ const BasketEntryModel = Backbone.RelationalModel.extend({
     },
 });
 
-Backbone.Relational.store.addModelScope({BasketModel: BasketModel, BasketEntryModel: BasketEntryModel});
+// Backbone-relational creates a plain Backbone.Collection for the `entries`
+// relation by default. localforage-backbone then tries to persist the
+// collection references through its default sync method, which has no
+// localforage namespace, so it writes under an `undefined` key.
+const BasketEntryCollection = Backbone.Collection.extend({
+
+    sync: Backbone.localforage.sync('BasketEntryCollection'),
+    model: BasketEntryModel,
+
+});
+
+Backbone.Relational.store.addModelScope({
+    BasketModel: BasketModel,
+    BasketEntryModel: BasketEntryModel,
+    BasketEntryCollection: BasketEntryCollection,
+});
 
 
 export const BasketView = View.extend({

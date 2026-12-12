@@ -137,3 +137,32 @@ test('keeps basket content separate between projects', async ({ page }) => {
   await switchProject(page, 'Beta');
   await expectBasket(page, ['US1234567A']);
 });
+
+test('rates a document without using an undefined storage key', async ({ page }) => {
+  const warnings = [];
+  page.on('console', (message) => {
+    if (
+      message.type() === 'warning' &&
+      message.text().includes('used as a key, but it is not a string')
+    ) {
+      warnings.push(message.text());
+    }
+  });
+
+  await createProject(page, 'Rating test');
+  await pasteNumbers(page, 'EP1000000A1');
+  await expectBasket(page, ['EP1000000A1']);
+
+  await page.evaluate(() => {
+    window.navigatorApp.document_rate('EP1000000A1', 3, false);
+  });
+
+  await expect.poll(async () => page.evaluate(() => {
+    const entry = window.navigatorApp.basketModel.get_entry_by_number(
+      'EP1000000A1'
+    );
+    return entry && entry.get('score');
+  })).toBe(3);
+
+  expect(warnings).toEqual([]);
+});
