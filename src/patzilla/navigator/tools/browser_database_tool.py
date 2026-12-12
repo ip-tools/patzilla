@@ -7,7 +7,7 @@ import json
 """
 Synopsis::
 
-    python patzilla/navigator/tools/browser_database_tool.py var/tmp/cdb/01-original.json | jq . > var/tmp/cdb/02-notitles.json
+    python src/patzilla/navigator/tools/browser_database_tool.py var/tmp/cdb/01-original.json | jq . > var/tmp/cdb/02-notitles.json
 
 """
 

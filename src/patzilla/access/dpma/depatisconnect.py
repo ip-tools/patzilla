@@ -278,12 +278,12 @@ if __name__ == '__main__':
     ========
     ::
 
-        export PATZILLA_CONFIG=patzilla/config/development-local.ini
+        export PATZILLA_CONFIG=src/patzilla/config/development-local.ini
 
-        python patzilla/access/dpma/depatisconnect.py
-        python patzilla/access/dpma/depatisconnect.py | jq --raw-output '.xml'
-        python patzilla/access/dpma/depatisconnect.py | jq .
-        python patzilla/access/dpma/depatisconnect.py | jq --raw-output '.xml' | xmllint --format -
+        python src/patzilla/access/dpma/depatisconnect.py
+        python src/patzilla/access/dpma/depatisconnect.py | jq --raw-output '.xml'
+        python src/patzilla/access/dpma/depatisconnect.py | jq .
+        python src/patzilla/access/dpma/depatisconnect.py | jq --raw-output '.xml' | xmllint --format -
     """
 
     from patzilla.boot.framework import setup_environment

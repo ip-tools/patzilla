@@ -80,10 +80,10 @@ poe watch-js
 Create the configuration file from the development blueprint:
 
 ```
-cp patzilla/config/development.ini.tpl patzilla/config/development-local.ini
+cp src/patzilla/config/development.ini.tpl src/patzilla/config/development-local.ini
 ```
 
-Then, edit `patzilla/config/development-local.ini` according to your needs.
+Then, edit `src/patzilla/config/development-local.ini` according to your needs.
 
 (development-mode)=
 
@@ -192,8 +192,8 @@ poe test-coverage --app-cache-backend=memory
 Run selected tests:
 
 ```
-pytest -k patzilla/access/ificlaims
-pytest -k patzilla/access/depatech
+pytest tests/access/ificlaims
+pytest tests/access/depatech
 pytest -k test_normalize
 ```
 

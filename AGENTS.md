@@ -32,7 +32,7 @@ Non-interactive shells do not keep the activation. Prefix commands with
 
 Start MongoDB for the development server with `make mongodb` in an interactive
 terminal. Never commit credentials or force-add ignored local configuration
-such as `patzilla/config/development-local.ini`.
+such as `src/patzilla/config/development-local.ini`.
 
 ## Commands
 
@@ -72,14 +72,14 @@ When I say "submit a patch", I mean "Please commit, push, and PR".
 
 ## Architecture
 
-- `patzilla/web` contains the FastAPI application, settings, middleware, and
+- `src/patzilla/web` contains the FastAPI application, settings, middleware, and
   dependency wiring. Register new routers in `ROUTERS` in
-  `patzilla/web/app.py`.
-- `patzilla/navigator` contains navigator views, dossier management, services,
+  `src/patzilla/web/app.py`.
+- `src/patzilla/navigator` contains navigator views, dossier management, services,
   templates, and static assets.
-- `patzilla/access` contains adapters for upstream data sources such as EPO/OPS,
+- `src/patzilla/access` contains adapters for upstream data sources such as EPO/OPS,
   Espacenet, DPMA, and USPTO.
-- `patzilla/util` contains shared utilities; `patzilla/boot` contains bootstrap,
+- `src/patzilla/util` contains shared utilities; `src/patzilla/boot` contains bootstrap,
   configuration, cache, and logging code.
 - `patzilla-ui` contains the Backbone/Marionette frontend sources, bundled with
   webpack. `docs` contains the Sphinx/MyST documentation.
