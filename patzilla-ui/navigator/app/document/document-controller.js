@@ -523,43 +523,66 @@ const DocumentCarouselController = MarionetteController.extend({
 
         // turn slideshow off
         $('.drawings-carousel').each(function() {
-            bootstrap.Carousel.getOrCreateInstance(this, {interval: false});
+            bootstrap.Carousel.getOrCreateInstance(this, {interval: false, wrap: true});
         });
 
         // update page numbers after sliding
-        $('.drawings-carousel').on('slid.bs.carousel', function(event) {
+        $('.drawings-carousel').off('slid.bs.carousel').on('slid.bs.carousel', function(event) {
+            $(this).data('drawing-navigation', 'idle');
             _this.update_carousel_metadata(this);
         });
-
-        // Load drawing when pressing respective navigation button
-        function drawing_navigate(context, offset) {
-            var carousel = $(context).closest('.ops-collection-entry').find('.drawings-carousel');
-            return _this.carousel_load_drawing(carousel, offset);
-        }
 
         // Navigate to previous drawing
         $('.drawings-carousel .carousel-control-prev').off('click').on('click', function(event) {
 
-            // Prevent over-navigation to the previous drawing if there's just one item in the collection
-            var carousel_items = $(this).closest('.ops-collection-entry').find('.drawings-carousel').find('.carousel-inner');
-            var item_count = carousel_items.find('div').length;
-            if (item_count <= 1) {
+            var carousel = $(this).closest('.ops-collection-entry').find('.drawings-carousel');
+            var navigation_state = carousel.data('drawing-navigation');
+            var item_count = carousel.find('.carousel-inner').children('.carousel-item').length;
+
+            // Prevent over-navigation to the previous drawing if there's just one
+            // item in the collection, or while another navigation is in progress.
+            if (item_count <= 1 || (navigation_state && navigation_state != 'idle')) {
                 event.preventDefault();
                 event.stopPropagation();
+                return;
             }
 
-            // TODO: Use same navigation utility function like the "next" button on the right hand side
-            //drawing_navigate(this, -1);
-
+            // Let Bootstrap's data API perform the slide. Wrap-around is
+            // enabled, so navigating back from the first drawing lands on
+            // the last one.
+            carousel.data('drawing-navigation', 'sliding');
         });
 
         // Navigate to next drawing. Bootstrap's data API would run before the
         // next drawing is loaded, so advance the carousel after it is ready.
         $('.drawings-carousel .carousel-control-next').off('click').on('click', function(event) {
             event.preventDefault();
-            var carousel = $(this).closest('.ops-collection-entry').find('.drawings-carousel')[0];
-            drawing_navigate(this, +1).done(function() {
-                carousel && bootstrap.Carousel.getOrCreateInstance(carousel).next();
+
+            var carousel = $(this).closest('.ops-collection-entry').find('.drawings-carousel');
+            if (!carousel.length) {
+                return;
+            }
+
+            var navigation_state = carousel.data('drawing-navigation');
+            if (navigation_state && navigation_state != 'idle') {
+                return;
+            }
+
+            carousel.data('drawing-navigation', 'loading');
+            _this.carousel_load_drawing(carousel, +1).done(function(advance) {
+
+                // Skip completion if the document was removed while loading.
+                if (!document.documentElement.contains(carousel[0])) {
+                    return;
+                }
+
+                if (!advance) {
+                    carousel.data('drawing-navigation', 'idle');
+                    return;
+                }
+
+                carousel.data('drawing-navigation', 'sliding');
+                bootstrap.Carousel.getOrCreateInstance(carousel[0]).next();
             });
         });
 
@@ -640,6 +663,12 @@ const DocumentCarouselController = MarionetteController.extend({
 
     },
 
+    // Return the 1-based index of the currently displayed carousel item.
+    carousel_item_index: function(carousel) {
+        var carousel_items = $(carousel).find('.carousel-inner');
+        return carousel_items.children('.carousel-item.active').index() + 1;
+    },
+
     // Update number of current drawing and totalcount in user interface
     update_carousel_metadata: function(carousel) {
 
@@ -650,7 +679,7 @@ const DocumentCarouselController = MarionetteController.extend({
 
         // Current drawing number
         // https://stackoverflow.com/a/17841504
-        var current_page = $(carousel).find('div.active').index() + 1;
+        var current_page = this.carousel_item_index(carousel);
         container.find('.drawing-number').text(current_page);
 
         // Total count of all drawings
@@ -669,54 +698,68 @@ const DocumentCarouselController = MarionetteController.extend({
 
         var carousel_items = carousel.find('.carousel-inner');
 
-        var item_index_current = carousel_items.find('div.active').index() + 1;
+        var item_index_current = carousel_items.children('.carousel-item.active').index() + 1;
         var item_index_new = item_index_current + offset;
-        var item_count = carousel_items.find('div').length;
+        var item_count = carousel_items.children('.carousel-item').length;
 
         // Use regular page flip mechanics when not on the last page,
         // i.e. don't manifest a new carousel item
-        if (item_index_current != item_count) {
-            return $.Deferred().resolve().promise();
+        if (item_index_current < item_count) {
+            return $.Deferred().resolve(true).promise();
         }
 
         // "number of drawings" is required to limit the upper page bound
         var totalcount = carousel.data('totalcount');
 
-        // skip if totalcount is invalid
-        if (!totalcount) {
-            return $.Deferred().resolve().promise();
-        }
-
-        // skip if all drawings are already established
-        if (item_count >= totalcount) {
-            return $.Deferred().resolve().promise();
+        // Skip if totalcount is invalid, or if all drawings have been established.
+        // Wrap around to the first drawing when the end of the collection is reached.
+        if (!totalcount || item_count >= totalcount) {
+            return $.Deferred().resolve(item_count > 1).promise();
         }
 
         var deferred = $.Deferred();
 
-        // build a new carousel item from the last one
-        var blueprint = $(carousel_items).children(':first').clone();
-        var height = $(carousel_items).height();
-        $(blueprint).removeClass('active');
+        // Build the new carousel item from the current one. Using the first item
+        // as blueprint would briefly display the first drawing while the new
+        // image is loading.
+        var blueprint = carousel_items.children('.carousel-item').last().clone();
+        var height = carousel_items.height();
+        $(blueprint).removeClass('active carousel-item-start carousel-item-end carousel-item-next carousel-item-prev');
 
         // manipulate nested img src: bump page number
-        var img = $(blueprint).children('img');
+        var img = $(blueprint).find('img').first();
         img.css('transform', 'inherit');
         var src = img.attr('src').replace(/\?page=.*/, '');
         src += '?page=' + (item_index_new);
-        img.one('load', function() { deferred.resolve(); });
-        img.one('error', function() { deferred.resolve(); });
+
+        // Wait for the image to be loaded and decoded, and give the browser one
+        // animation frame to paint it, before starting the slide transition.
+        var image_ready = false;
+        var finish = function() {
+            if (image_ready) {
+                return;
+            }
+            image_ready = true;
+            var decode = img[0].decode ? img[0].decode() : Promise.resolve();
+            decode.catch(function() {}).then(function() {
+                window.requestAnimationFrame(function() {
+                    deferred.resolve(true);
+                });
+            });
+        };
+        img.one('load', finish);
+        img.one('error', finish);
         img.attr('src', src);
         //console.log(src);
 
         // Fix height-flickering of list entry when new drawing is lazy-loaded into carousel
-        $(blueprint).attr('min-height', height);
+        $(blueprint).css('min-height', height);
         //$(blueprint).height(height);
 
         // add carousel item, but only advance after its image is ready
-        $(carousel_items).append(blueprint);
+        carousel_items.append(blueprint);
         if (img[0].complete) {
-            deferred.resolve();
+            finish();
         }
 
         return deferred.promise();
