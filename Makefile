@@ -87,7 +87,7 @@ mongodb-sip-import:
 
 sloccount:
 	sloccount src/patzilla
-	sloccount patzilla-ui/{access,common,lib,navigator}
+	sloccount src/patzilla-ui/{access,common,lib,navigator}
 
 genlicenses:
 	$(pip) install third-party-license-file-generator
