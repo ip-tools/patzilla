@@ -4,6 +4,89 @@ const expect = baseExpect.configure({ timeout: 5_000 });
 
 test.use({ storageState: { cookies: [], origins: [] } });
 
+const OPS_DOCUMENT_PAYLOAD = {
+  'ops:world-patent-data': {
+    'ops:biblio-search': {
+      '@total-result-count': '1',
+      'ops:query': { $: 'pn=EP0666667', '@syntax': 'CQL' },
+      'ops:range': { '@begin': '1', '@end': '10' },
+      'ops:search-result': {
+        'exchange-documents': {
+          'exchange-document': [
+            {
+              '@system': 'ops.epo.org',
+              '@family-id': '10750037',
+              '@country': 'EP',
+              '@doc-number': '0666667',
+              '@kind': 'A2',
+              'bibliographic-data': {
+                'publication-reference': {
+                  'document-id': [
+                    {
+                      '@document-id-type': 'docdb',
+                      country: { $: 'EP' },
+                      'doc-number': { $: '0666667' },
+                      kind: { $: 'A2' },
+                      date: { $: '19950809' },
+                    },
+                    {
+                      '@document-id-type': 'epodoc',
+                      'doc-number': { $: 'EP0666667' },
+                      date: { $: '19950809' },
+                    },
+                  ],
+                },
+                'application-reference': {
+                  '@doc-id': '17109249',
+                  'document-id': [
+                    {
+                      '@document-id-type': 'docdb',
+                      country: { $: 'EP' },
+                      'doc-number': { $: '95300331' },
+                      kind: { $: 'A' },
+                      date: { $: '19950119' },
+                    },
+                    {
+                      '@document-id-type': 'epodoc',
+                      'doc-number': { $: 'EP19950300331' },
+                      date: { $: '19950119' },
+                    },
+                  ],
+                },
+                'invention-title': [
+                  {
+                    $: 'Performance and status monitoring in a computer network.',
+                    '@lang': 'en',
+                  },
+                ],
+              },
+              abstract: { '@lang': 'en', p: { $: 'Abstract text.' } },
+            },
+          ],
+        },
+      },
+    },
+  },
+};
+
+async function mockOpsDocument(page) {
+  await page.route(
+    (url) => url.pathname === '/api/ops/published-data/search',
+    async (route) => {
+      // Let the application layout render before replying, like a real upstream
+      // request. The liveview regions must exist before the response arrives.
+      await page.waitForSelector('#ops-collection-region', {
+        state: 'attached',
+      });
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(OPS_DOCUMENT_PAYLOAD),
+      });
+    }
+  );
+}
+
 async function waitForOpsResponse(page, pathnameMatches, action) {
   const [response] = await Promise.all([
     page.waitForResponse(
@@ -41,6 +124,27 @@ test('keeps document details spinners rotating in place', async ({ page }) => {
 
   // A stretched flex item would rotate around the pane center, not its own.
   expect(widths.spinner).toBeLessThan(widths.pane / 2);
+});
+
+test('keeps documents with a full publication cycle within the viewport', async ({ page }) => {
+  await mockOpsDocument(page);
+
+  const response = await page.goto('/navigator/view/pn/EP0666667A2');
+  expect(response && response.ok()).toBeTruthy();
+
+  const entry = page.locator('.ops-collection-entry');
+  await expect(entry.locator('.document-title')).toContainText('EP0666667A2');
+
+  const fullCycle = entry
+    .locator('.dl-horizontal-biblio dd')
+    .filter({ hasText: 'EP0666667A2' });
+  await expect(fullCycle).toBeVisible();
+
+  const layout = await page.evaluate(() => ({
+    viewport: window.innerWidth,
+    scrollWidth: document.documentElement.scrollWidth,
+  }));
+  expect(layout.scrollWidth).toBeLessThanOrEqual(layout.viewport);
 });
 
 test('navigates document details for EP666666', async ({ page }) => {
