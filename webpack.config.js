@@ -92,12 +92,15 @@ const config = {
                     },
                 ]
             },
+            // Use Babel for TypeScript, type checking is done by `tsc` separately.
+            // https://babeljs.io/docs/babel-preset-typescript
             {
                 test: /\.(ts|tsx)$/,
                 exclude: /(node_modules|bower_components)/,
                 use: [
                     {
-                        loader: 'ts-loader',
+                        loader: 'babel-loader',
+                        options: { presets: ['@babel/preset-env', '@babel/preset-react', '@babel/preset-typescript'] },
                     },
                 ]
             },
@@ -176,33 +179,36 @@ const config = {
 
             {
                 test: /\.(woff|woff2|eot|ttf|otf)$/,
-                type: 'javascript/auto',
-                use: [
-                    {
-                        loader: "file-loader",
-                        options: {
-                            esModule: false,
-                        },
+                type: 'asset/resource',
+                generator: {
+                    filename: '[contenthash][ext][query]',
+                },
+                parser: {
+                    dataUrlCondition: {
+                        maxSize: 0,
                     },
-                ]
+                },
             },
             {
                 test: /\.(png|svg|jpg|gif|swf|ico)$/,
-                type: 'javascript/auto',
-                use: [
-                    {
-                        loader: "file-loader",
-                        options: {
-                            esModule: false,
-                        },
+                type: 'asset/resource',
+                generator: {
+                    filename: '[contenthash][ext][query]',
+                },
+                parser: {
+                    dataUrlCondition: {
+                        maxSize: 0,
                     },
-                ]
+                },
             },
             {
                 test: /\.html$/,
                 use: [
                     {
                         loader: "underscore-template-loader",
+                        // Pass options as an object so the loader does not
+                        // parse its legacy query string through `loader-utils`.
+                        options: {},
                     },
                 ],
             },

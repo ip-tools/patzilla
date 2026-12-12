@@ -2,6 +2,11 @@
 
 ## Development
 
+- [ui] Updated `loader-utils` to 3.x. Replaced the deprecated `file-loader`
+  with webpack asset modules, and configured `underscore-template-loader` with
+  an options object so it no longer parses legacy query strings.
+- [ui] Updated TypeScript to 7. TypeScript sources are now transpiled by
+  Babel, while type checking runs as a separate `yarn typecheck` step.
 - [mw] Datasource settings exposed to the browser are now built from an
   allowlist in the application, so credentials and upstream API URIs can no
   longer leak through configuration omissions. The `datasources_protected_fields`
