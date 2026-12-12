@@ -8,6 +8,7 @@ import arrow
 import pytest
 from fastapi import Response
 
+from patzilla.access.generic.exceptions import NoResultsException
 from patzilla.navigator.services import analytics
 
 
@@ -175,30 +176,126 @@ def test_query_date_range_narrower_runquery(monkeypatch):
         fsm.runquery()
 
 
+def _mock_ops_date_range_queries(monkeypatch, responses):
+    """Answer date range queries in order and record the generated query expressions."""
+    responses = iter(responses)
+    queries = []
+
+    def query_ops(client, query, limit):
+        queries.append(query)
+        return next(responses)
+
+    monkeypatch.setattr(
+        analytics,
+        "make_expression_filter",
+        lambda data: {"expression": data["criteria"]["pubdate"]},
+    )
+    monkeypatch.setattr(analytics, "query_ops", query_ops)
+    return queries
+
+
+def test_query_date_range_narrower_oldest(monkeypatch):
+    responses = [
+        ({"page": "1800s"}, 0),
+        ({"page": "1900s"}, 51),
+        ({"page": "left"}, 0),
+        ({"page": "matched"}, 3),
+    ]
+    queries = _mock_ops_date_range_queries(monkeypatch, responses)
+
+    fsm = analytics.QueryDateRangeNarrower(
+        "ops", {"pn": "EP1"}, analytics.QueryDateRangeNarrower.OLDEST
+    )
+    fsm.start()
+
+    assert fsm.state == "finished"
+    assert fsm.querycount == 4
+    assert fsm.hits == 3
+    assert fsm.response == {"page": "matched"}
+    assert queries == [
+        "within 1800-01-01,1899-12-31",
+        "within 1900-01-01,1999-12-31",
+        "within 1900-01-01,1949-12-31",
+        "within 1949-12-31,1999-12-31",
+    ]
+
+
+def test_query_date_range_narrower_newest(monkeypatch):
+    responses = [
+        ({"page": "whole"}, 51),
+        ({"page": "right"}, 0),
+        ({"page": "matched"}, 3),
+    ]
+    queries = _mock_ops_date_range_queries(monkeypatch, responses)
+
+    fsm = analytics.QueryDateRangeNarrower(
+        "ops", {"pn": "EP1"}, analytics.QueryDateRangeNarrower.NEWEST
+    )
+    original_from, original_to = fsm.date_from, fsm.date_to
+    fsm.start()
+
+    assert fsm.state == "finished"
+    assert fsm.querycount == 3
+    assert fsm.hits == 3
+    assert fsm.response == {"page": "matched"}
+    assert fsm.date_from == original_from
+    assert fsm.date_to < original_to
+    assert queries[0].startswith("within 2000-01-01,")
+    assert queries[2].startswith("within 2000-01-01,")
+
+
+def test_query_date_range_narrower_no_hits(monkeypatch):
+    responses = [
+        ({"page": "1800s"}, 0),
+        ({"page": "1900s"}, 0),
+        ({"page": "2000s"}, 0),
+    ]
+    _mock_ops_date_range_queries(monkeypatch, responses)
+
+    fsm = analytics.QueryDateRangeNarrower(
+        "ops", {"pn": "EP1"}, analytics.QueryDateRangeNarrower.OLDEST
+    )
+    fsm.start()
+
+    assert fsm.state == "finished"
+    assert fsm.querycount == 3
+    assert fsm.hits == 0
+    assert fsm.response == {"page": "2000s"}
+    assert fsm.date_from.year == 2100
+    assert fsm.date_to.year == 2199
+
+
 def test_analytics_daterange(monkeypatch):
-    class FakeFSM:
-        def __init__(self, datasource, kind):
-            self.datasource = datasource
-            self.kind = kind
-            self.response = None
-
-    def factory(datasource, criteria, kind, client=None):
-        fsm = FakeFSM(datasource, kind)
-        if datasource == "ops":
-            fsm.response = {"ops": True}
-        elif datasource == "depatisnet":
-            fsm.response = {"results": [{"pubdate": "2020-02-01"}, {"pubdate": "2020-01-01"}]}
-        elif datasource == "sip":
-            fsm.response = {"details": [{"Priority": "2020-02-01"}, {"Priority": "2020-01-01"}]}
-        return fsm
-
-    monkeypatch.setattr(analytics, "QueryDateRangeNarrower", factory)
-    setattr(factory, "OLDEST", 1)
-    setattr(factory, "NEWEST", 2)
+    monkeypatch.setattr(
+        analytics,
+        "make_expression_filter",
+        lambda data: {"expression": "query"},
+    )
+    monkeypatch.setattr(
+        analytics,
+        "query_ops",
+        lambda client, query, limit: ({"ops": True}, 1),
+    )
     monkeypatch.setattr(
         analytics,
         "_result_list_compact",
         lambda response: [{"pubdate": "2020-02-01"}, {"pubdate": "2020-01-01"}],
+    )
+    monkeypatch.setattr(
+        analytics,
+        "query_depatisnet",
+        lambda query, limit: (
+            {"results": [{"pubdate": "2020-02-01"}, {"pubdate": "2020-01-01"}]},
+            2,
+        ),
+    )
+    monkeypatch.setattr(
+        analytics,
+        "query_sip",
+        lambda client, query, limit: (
+            {"details": [{"Priority": "2020-02-01"}, {"Priority": "2020-01-01"}]},
+            2,
+        ),
     )
 
     items = analytics.analytics_daterange("ops", "newest", {})
@@ -209,6 +306,9 @@ def test_analytics_daterange(monkeypatch):
 
     items = analytics.analytics_daterange("sip", "newest", {})
     assert [item["Priority"] for item in items] == ["2020-02-01", "2020-01-01"]
+
+    monkeypatch.setattr(analytics, "query_ops", lambda client, query, limit: (None, 0))
+    assert analytics.analytics_daterange("ops", "newest", {}) == []
 
     with pytest.raises(ValueError):
         analytics.analytics_daterange("unknown", "newest", {})
@@ -232,6 +332,19 @@ def test_query_helpers(monkeypatch):
     )
     response, total = analytics.query_sip("client", "query", limit=5)
     assert total == 4
+
+
+def test_query_helpers_no_results(monkeypatch):
+    for name in ("ops_published_data_search", "dpma_published_data_search", "sip_published_data_search"):
+        monkeypatch.setattr(
+            analytics,
+            name,
+            Mock(side_effect=NoResultsException("No results")),
+        )
+
+    assert analytics.query_ops("client", "query") == (None, 0)
+    assert analytics.query_depatisnet("query") == (None, 0)
+    assert analytics.query_sip("client", "query") == (None, 0)
 
 
 def test_analytics_applicants_distinct_handler(monkeypatch):
