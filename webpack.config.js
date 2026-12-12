@@ -203,6 +203,9 @@ const config = {
                 use: [
                     {
                         loader: "underscore-template-loader",
+                        // Pass options as an object so the loader does not
+                        // parse its legacy query string through `loader-utils`.
+                        options: {},
                     },
                 ],
             },

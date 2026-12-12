@@ -5113,7 +5113,7 @@ __metadata:
     typescript: "npm:^4"
     uglify-js: "npm:^3.17.4"
     underscore: "npm:^1.13"
-    underscore-template-loader: "patch:underscore-template-loader@npm%3A1.2.0#~/.yarn/patches/underscore-template-loader-npm-1.2.0-e630d69345.patch"
+    underscore-template-loader: "npm:^1"
     underscore.string: "npm:^3"
     url-join: "npm:^6"
     waypoints: "npm:^4"
@@ -6221,23 +6221,13 @@ __metadata:
   languageName: node
   linkType: hard
 
-"underscore-template-loader@npm:1.2.0":
+"underscore-template-loader@npm:^1":
   version: 1.2.0
   resolution: "underscore-template-loader@npm:1.2.0"
   dependencies:
     fastparse: "npm:^1.1.2"
     loader-utils: "npm:^2.0.0"
   checksum: 10c0/3e343dbc9a26df08fb3d0b0bebbe3592b98cc004dd6b0ef5147e49d4904dec545c182e7c67e29b1a411f2ce7a3853d13b6c59a4efd394a352e6e5e6d23869bc4
-  languageName: node
-  linkType: hard
-
-"underscore-template-loader@patch:underscore-template-loader@npm%3A1.2.0#~/.yarn/patches/underscore-template-loader-npm-1.2.0-e630d69345.patch":
-  version: 1.2.0
-  resolution: "underscore-template-loader@patch:underscore-template-loader@npm%3A1.2.0#~/.yarn/patches/underscore-template-loader-npm-1.2.0-e630d69345.patch::version=1.2.0&hash=fee7db"
-  dependencies:
-    fastparse: "npm:^1.1.2"
-    loader-utils: "npm:^2.0.0"
-  checksum: 10c0/972fd5cc653106d8bcd1bcdce1e8d02b5c74a17ea4ad680aea2b36f27acd4c054a1f1a4697d2c137798ee18b582ea5683e00d3c799df0ca9ecb589a77be8e3f5
   languageName: node
   linkType: hard
 
