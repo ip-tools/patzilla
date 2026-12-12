@@ -1,5 +1,8 @@
 # -*- coding: utf-8 -*-
-# (c) 2014-2018 Andreas Motl <andreas.motl@ip-tools.org>
+# (c) 2014-2026 Andreas Motl <andreas.motl@ip-tools.org>
+"""
+MongoEngine documents for users, sessions, magic-link tokens, history, and usage metrics.
+"""
 import uuid
 import arrow
 import logging

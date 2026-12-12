@@ -34,6 +34,7 @@ running/index
 
 Changelog <development/CHANGES>
 development/contribute
+Authentication <development/auth>
 Contributors <development/CONTRIBUTORS>
 ```
 

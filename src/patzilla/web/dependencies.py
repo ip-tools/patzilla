@@ -9,8 +9,8 @@ from typing import Annotated
 from fastapi import Depends, HTTPException, Request
 from pydantic import BeforeValidator
 
+from patzilla.model.identity import User
 from patzilla.util.config import asbool
-from patzilla.util.web.identity.store import User
 
 if t.TYPE_CHECKING:  # pragma: no cover
     from patzilla.navigator.opaquelinks import OpaqueParameters

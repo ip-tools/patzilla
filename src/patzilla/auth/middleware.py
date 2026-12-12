@@ -8,9 +8,9 @@ from starlette.requests import HTTPConnection
 from starlette.responses import Response
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from patzilla.util.web.identity.config import AuthSettings
-from patzilla.util.web.identity.session import authenticate_session, clear_session_cookie, set_session_cookie
-from patzilla.util.web.identity.store import User
+from patzilla.auth.config import AuthSettings
+from patzilla.auth.session import authenticate_session, clear_session_cookie, set_session_cookie
+from patzilla.model.identity import User
 
 log = logging.getLogger(__name__)
 

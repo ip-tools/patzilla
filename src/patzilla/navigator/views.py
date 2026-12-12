@@ -11,12 +11,12 @@ from fastapi import APIRouter, HTTPException, Request, Response
 from fastapi.responses import FileResponse, RedirectResponse
 from mongoengine.errors import NotUniqueError
 
+from patzilla.model.identity import User
+from patzilla.auth.views import auth_magic_verify, auth_view, login_view, logout_view
 from patzilla.util.config import asbool
 from patzilla.util.date import today_iso, parse_weekrange, date_iso, week_iso, month_iso, year
 from patzilla.util.render.phantomjs import render_pdf
 from patzilla.util.text.format import slugify
-from patzilla.util.web.identity.store import User
-from patzilla.util.web.identity.views import auth_magic_verify, auth_view, login_view, logout_view
 from patzilla.web.dependencies import Params
 from patzilla.web.templating import PageRenderer
 

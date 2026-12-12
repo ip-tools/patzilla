@@ -1,8 +1,8 @@
 import datetime
 from unittest.mock import Mock
 
-from patzilla.util.web.identity import store
-from patzilla.util.web.identity.store import (
+from patzilla.model import identity as store
+from patzilla.model.identity import (
     User,
     UserManager,
     UserMetrics,

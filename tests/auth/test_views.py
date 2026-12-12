@@ -5,10 +5,10 @@ from urllib.parse import parse_qs, urlsplit
 
 from starlette.responses import RedirectResponse, Response
 
-import patzilla.util.web.identity.views as views
-from patzilla.util.web.identity.config import AuthSettings
-from patzilla.util.web.identity.magic_link import InvalidTokenError
-from tests.util.web.identity.test_magic_link_core import _Page, _make_request, _state
+import patzilla.auth.views as views
+from patzilla.auth.config import AuthSettings
+from patzilla.auth.magic_link import InvalidTokenError
+from tests.auth.test_magic_link_core import _Page, _make_request, _state
 
 
 def _mock_password_session(monkeypatch, user):

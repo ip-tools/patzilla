@@ -6,9 +6,10 @@ import typing as t
 import arrow
 import simplejson
 from fastapi import APIRouter, HTTPException, Response
+
+from patzilla.model.identity import User
 from patzilla.access.epo.ops.api import ops_service_usage
 from patzilla.util.date import week_range, month_range, year_range
-from patzilla.util.web.identity.store import User
 from patzilla.web.dependencies import OpsClient
 
 log = logging.getLogger(__name__)

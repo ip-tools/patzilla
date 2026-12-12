@@ -11,8 +11,8 @@ from starlette.concurrency import run_in_threadpool
 from starlette.staticfiles import StaticFiles
 from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 
+from patzilla.auth.middleware import SessionAuthMiddleware
 from patzilla.version import __version__
-from patzilla.web.auth import SessionAuthMiddleware
 from patzilla.web.errors import install_exception_handlers
 from patzilla.web.settings import WebSettings
 from patzilla.web.state import build_state, static_directory
@@ -39,7 +39,7 @@ ROUTERS = [
     "patzilla.navigator.services.publicationserver:router",
     "patzilla.navigator.services.uspto:router",
     "patzilla.navigator.services.util:router",
-    "patzilla.util.web.identity.service:router",
+    "patzilla.auth.service:router",
 ]
 
 

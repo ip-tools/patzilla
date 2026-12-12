@@ -6,9 +6,9 @@ from types import SimpleNamespace
 import pytest
 from starlette.responses import Response
 
-import patzilla.util.web.identity.session as session_module
-from patzilla.util.web.identity.config import AuthSettings
-from patzilla.util.web.identity.store import User, UserSession, utcnow
+import patzilla.auth.session as session_module
+from patzilla.auth.config import AuthSettings
+from patzilla.model.identity import User, UserSession, utcnow
 
 
 def _make_session():
