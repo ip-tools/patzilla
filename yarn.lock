@@ -4345,10 +4345,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"jq-pagination@https://github.com/ip-tools/jqPagination#1.4.2-alpha.2":
-  version: 1.4.2-alpha.2
-  resolution: "jq-pagination@https://github.com/ip-tools/jqPagination.git#commit=793f3a40bb4fd44e9b2a0f0ad2af86942ce1f793"
-  checksum: 10c0/7581fd6404823be2458a51c77ab13f779854dd69a5673a8e3e9a301a6f98d7111511e7aacbb93b17ea17be9f2ea9e7ea59726ad2bce2161f68ca7c6097a6d46f
+"jq-pagination@npm:^1.4.1":
+  version: 1.4.1
+  resolution: "jq-pagination@npm:1.4.1"
+  dependencies:
+    jquery: "npm:>=1.7"
+  checksum: 10c0/196a4780b7d0de4a12a533c934292a136fa136de379cb631ff1eabcf74403a03466e8694235a4dcd5b3aed996f6211204c4a381f1b23ddac77d94930a0a14f31
   languageName: node
   linkType: hard
 
@@ -5177,7 +5179,7 @@ __metadata:
     file-saver: "npm:^2"
     humanize-plus: "npm:^1"
     imports-loader: "npm:^5"
-    jq-pagination: "https://github.com/ip-tools/jqPagination#1.4.2-alpha.2"
+    jq-pagination: "npm:^1.4.1"
     jquery: "npm:^3.8"
     jquery-caret-plugin: "npm:^1.5"
     jquery-hotkeys: "npm:^0.2"

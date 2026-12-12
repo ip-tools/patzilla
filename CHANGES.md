@@ -2,6 +2,9 @@
 
 ## Development
 
+- [ui] Replaced the `jq-pagination` Git fork with the npm release. A scoped
+  resolution makes the plugin use the application's jQuery instance, and a
+  browser test covers the pager.
 - [ui] Fixed rating a document writing to an `undefined` localforage key
   instead of the basket entry collection, which logged
   "undefined used as a key, but it is not a string." to the browser console.
