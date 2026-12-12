@@ -561,7 +561,7 @@ def test_register_not_found_failure(ops_client):
     assert_404_not_found(
         ex,
         location="ops-register",
-        url="https://ops.epo.org/3.2/rest-services/register/publication/epodoc/biblio,legal",
+        url="https://ops.epo.org/3.2/rest-services/register/publication/epodoc/biblio",
     )
 
 

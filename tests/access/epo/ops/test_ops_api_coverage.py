@@ -4,6 +4,7 @@ from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
+from epo_ops.exceptions import InvalidConstituent
 from simplejson.scanner import JSONDecodeError
 from starlette.exceptions import HTTPException
 
@@ -67,6 +68,28 @@ def test_ops_published_data_search_real_json():
         "pn=EP1", range_begin=1, range_end=10, constituents=["biblio"]
     )
     client.metrics_manager.measure_upstream.assert_not_called()
+
+
+def test_ops_published_data_search_real_empty_constituents():
+    client = fake_client()
+    payload = {"ops:world-patent-data": {"ops:biblio-search": {"@total-result-count": "3"}}}
+    client.published_data_search = Mock(return_value=fake_response(payload))
+
+    api.ops_published_data_search_real(client, "", "pn=EP1", "1-10")
+    client.published_data_search.assert_called_once_with(
+        "pn=EP1", range_begin=1, range_end=10, constituents=[]
+    )
+
+
+def test_ops_published_data_search_real_comma_separated_constituents():
+    client = fake_client()
+    payload = {"ops:world-patent-data": {"ops:biblio-search": {"@total-result-count": "3"}}}
+    client.published_data_search = Mock(return_value=fake_response(payload))
+
+    api.ops_published_data_search_real(client, "abstract,biblio", "pn=EP1", "1-10")
+    client.published_data_search.assert_called_once_with(
+        "pn=EP1", range_begin=1, range_end=10, constituents=["abstract", "biblio"]
+    )
 
 
 def test_ops_published_data_search_real_empty():
@@ -451,6 +474,24 @@ def test_ops_family_inpadoc(monkeypatch):
     assert client.family.call_count == 2
 
 
+def test_ops_family_inpadoc_empty_constituents(monkeypatch):
+    client = fake_client()
+    client.family = Mock(return_value=fake_response({"family": True}))
+    monkeypatch.setattr(api, "handle_response", lambda client, response, location: "family")
+
+    assert api.ops_family_inpadoc.__wrapped__(client, "publication", "EP666666A1", "") == "family"
+    assert client.family.call_args.kwargs["constituents"] == []
+
+
+def test_ops_family_inpadoc_comma_separated_constituents(monkeypatch):
+    client = fake_client()
+    client.family = Mock(return_value=fake_response({"family": True}))
+    monkeypatch.setattr(api, "handle_response", lambda client, response, location: "family")
+
+    assert api.ops_family_inpadoc.__wrapped__(client, "publication", "EP666666A1", "biblio,legal") == "family"
+    assert client.family.call_args.kwargs["constituents"] == ["biblio", "legal"]
+
+
 def test_ops_family_xml_and_register(monkeypatch):
     client = fake_client()
     client.family = Mock(return_value=fake_response({"family": True}))
@@ -461,7 +502,23 @@ def test_ops_family_xml_and_register(monkeypatch):
     assert client.accept_type == "application/json"
 
     assert api.ops_register.__wrapped__(client, "publication", "EP1A1") == "ops-register"
-    assert client.register.call_args.kwargs["constituents"] == ["biblio,legal"]
+    assert client.register.call_args.kwargs["constituents"] == ["biblio"]
+
+    api.ops_register.__wrapped__(client, "publication", "EP1A1", "biblio,events")
+    assert client.register.call_args.kwargs["constituents"] == ["biblio", "events"]
+
+
+def test_ops_family_xml_resets_accept_type_on_validation_error(monkeypatch):
+    client = fake_client()
+    client.family = Mock(side_effect=InvalidConstituent("invalid constituent"))
+    handle_response = Mock()
+    monkeypatch.setattr(api, "handle_response", handle_response)
+
+    with pytest.raises(InvalidConstituent):
+        api.ops_family_publication_docdb_xml(client, "publication", "EP1A1", "bogus")
+
+    assert client.accept_type == "application/json"
+    handle_response.assert_not_called()
 
 
 def test_pdf_document_build(monkeypatch):
