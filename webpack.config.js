@@ -9,7 +9,7 @@ var fs = require("fs");
 // https://github.com/webpack/webpack.js.org/issues/63
 
 const __ui = path.resolve(__dirname, 'patzilla-ui');
-const __contextpath = path.resolve(__dirname, 'patzilla', 'navigator', 'static');
+const __contextpath = path.resolve(__dirname, 'src', 'patzilla', 'navigator', 'static');
 
 const config = {
 

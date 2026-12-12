@@ -97,7 +97,7 @@ def serve(ctx, configfile, host, port, reload, workers):
 
         \b
         # Run the application in development mode, reloading on code changes.
-        patzilla serve patzilla/config/development-local.ini --reload
+        patzilla serve src/patzilla/config/development-local.ini --reload
     """
     from patzilla.web.server import serve as run_server
     run_server(configfile, host=host, port=port, reload=reload, workers=workers)

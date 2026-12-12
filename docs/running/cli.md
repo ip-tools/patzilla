@@ -12,7 +12,7 @@ utility for patent data acquisition and processing.
 You can either use it with your well-known PatZilla configuration file, like:
 
 ```
-export PATZILLA_CONFIG=patzilla/config/development-local.ini
+export PATZILLA_CONFIG=src/patzilla/config/development-local.ini
 patzilla ops usage
 patzilla ops search "txt=(wind or solar) and energy"
 ```

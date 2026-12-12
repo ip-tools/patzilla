@@ -11,12 +11,12 @@ $(eval python       := $(venvpath)/bin/python)
 js:
 	# url cleaner
 	npx uglifyjs \
-		patzilla/navigator/templates/urlcleaner.js \
+		src/patzilla/navigator/templates/urlcleaner.js \
 		--mangle --compress \
-		> patzilla/navigator/templates/urlcleaner.min.js
+		> src/patzilla/navigator/templates/urlcleaner.min.js
 
 	-git diff --quiet --exit-code || git commit \
-		patzilla/navigator/templates/urlcleaner.min.js \
+		src/patzilla/navigator/templates/urlcleaner.min.js \
 		-uno --untracked-files=no \
 		--message='release: minify javascript resources'
 
@@ -86,7 +86,7 @@ mongodb-sip-import:
 	mongoimport --db patzilla_development --collection sip_cpc_class < var/tmp/mongodb/sip_cpc_class.mongodb
 
 sloccount:
-	sloccount patzilla
+	sloccount src/patzilla
 	sloccount patzilla-ui/{access,common,lib,navigator}
 
 genlicenses:

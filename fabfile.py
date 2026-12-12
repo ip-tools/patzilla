@@ -46,7 +46,7 @@ def install(version, target):
 
         # From PyPI
         source_package = 'patzilla=={version}'.format(version=version)
-        source_config = './patzilla/config/production.ini.tpl'
+        source_config = './src/patzilla/config/production.ini.tpl'
 
         target_path = os.path.join(INSTALLATION_PATH, 'sites', target)
         dir_ensure(target_path, recursive=True)

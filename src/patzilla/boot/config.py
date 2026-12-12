@@ -15,7 +15,7 @@ class BootConfiguration:
 # PatZilla application configuration
 #
 # For a full variant, see:
-# https://github.com/ip-tools/patzilla/blob/main/patzilla/config/development.ini.tpl
+# https://github.com/ip-tools/patzilla/blob/main/src/patzilla/config/development.ini.tpl
 
 [app:main]
 flavor = {flavor}

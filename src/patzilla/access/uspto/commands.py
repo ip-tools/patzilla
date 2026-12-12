@@ -15,7 +15,7 @@ Direct mode, without configuration file::
 
 Use configuration file::
 
-    export PATZILLA_CONFIG=patzilla/config/development-local.ini
+    export PATZILLA_CONFIG=src/patzilla/config/development-local.ini
     patzilla uspto search "inventorNameText:Smith"
 """
 import logging

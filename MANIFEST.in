@@ -1,10 +1,10 @@
 include *.txt *.rst *.md
-recursive-include patzilla *.pt *.mak *.mako *.html *.xml *.pem *.ini.tpl *.rst
-include patzilla/navigator/templates/urlcleaner.min.js
-prune patzilla/navigator/static
-include patzilla/navigator/static/patzilla.css
-recursive-include patzilla/navigator/static/img *.*
-recursive-include patzilla/navigator/static/meta *.*
-recursive-include patzilla/navigator/static/assets *.min.js *.min.js.map *.svg *.png *.jpg *.gif *.ico *.swf *.eot *.ttf *.woff *.txt
-recursive-include patzilla/util *.js
+recursive-include src/patzilla *.pt *.mak *.mako *.html *.xml *.pem *.ini.tpl *.rst
+include src/patzilla/navigator/templates/urlcleaner.min.js
+prune src/patzilla/navigator/static
+include src/patzilla/navigator/static/patzilla.css
+recursive-include src/patzilla/navigator/static/img *.*
+recursive-include src/patzilla/navigator/static/meta *.*
+recursive-include src/patzilla/navigator/static/assets *.min.js *.min.js.map *.svg *.png *.jpg *.gif *.ico *.swf *.eot *.ttf *.woff *.txt
+recursive-include src/patzilla/util *.js
 global-exclude .DS_Store

@@ -198,6 +198,7 @@ scripts.patzilla-sip = "patzilla.access.sip.commands:run"
 scripts.patzilla-user = "patzilla.commands:usercmd"
 
 [tool.setuptools]
+packages.find.where = [ "src" ]
 packages.find.include = [ "patzilla*" ]
 include-package-data = true
 package-data."patzilla.navigator" = [
@@ -219,7 +220,7 @@ zip-safe = false
 
 [tool.ty]
 src.exclude = [
-  "patzilla/util/cql/**",
+  "src/patzilla/util/cql/**",
 ]
 analysis.allowed-unresolved-imports = [
   "cuisine",
@@ -228,18 +229,18 @@ analysis.allowed-unresolved-imports = [
 ]
 
 [tool.pytest]
-ini_options.testpaths = [ "patzilla", "tests" ]
+ini_options.testpaths = [ "src/patzilla", "tests" ]
 ini_options.addopts = [
   "-rA",
   "-vvv",
   "--doctest-glob=*.rst",
   "--doctest-modules",
   "--doctest-continue-on-failure",
-  "--ignore=patzilla/access/sip",
-  "--ignore=patzilla/navigator/static",
-  "--ignore=patzilla/navigator/templates",
-  "--ignore=patzilla/util/database",
-  "--ignore=patzilla/util/web/uwsgi/uwsgidecorators.py",
+  "--ignore=src/patzilla/access/sip",
+  "--ignore=src/patzilla/navigator/static",
+  "--ignore=src/patzilla/navigator/templates",
+  "--ignore=src/patzilla/util/database",
+  "--ignore=src/patzilla/util/web/uwsgi/uwsgidecorators.py",
   "--ignore=fabfile.py",
   "--app-cache-backend=filesystem",
 ]
@@ -254,17 +255,17 @@ ini_options.log_cli_level = "DEBUG"
 run.source = [ "patzilla" ]
 run.omit = [
   "**/test_*.py",
-  "patzilla/access/dpma/depatisconnect.py",
-  "patzilla/access/google/*",
-  "patzilla/access/sip/*",
-  "patzilla/navigator/services/google.py",
-  "patzilla/navigator/tools/browser_database_tool.py",
-  "patzilla/util/cql/cheshire3/parser.py",
-  "patzilla/util/cql/pyparsing/demo.py",
-  "patzilla/util/cql/pyparsing/searchparser.py",
-  "patzilla/util/database/beaker_*",
-  "patzilla/util/web/util/xmlrpclib.py",
-  "patzilla/util/web/uwsgi/uwsgidecorators.py",
+  "src/patzilla/access/dpma/depatisconnect.py",
+  "src/patzilla/access/google/*",
+  "src/patzilla/access/sip/*",
+  "src/patzilla/navigator/services/google.py",
+  "src/patzilla/navigator/tools/browser_database_tool.py",
+  "src/patzilla/util/cql/cheshire3/parser.py",
+  "src/patzilla/util/cql/pyparsing/demo.py",
+  "src/patzilla/util/cql/pyparsing/searchparser.py",
+  "src/patzilla/util/database/beaker_*",
+  "src/patzilla/util/web/util/xmlrpclib.py",
+  "src/patzilla/util/web/uwsgi/uwsgidecorators.py",
   "tests/*",
 ]
 run.branch = false
@@ -313,7 +314,7 @@ tasks.watch-js = [
   { cmd = "yarn watch" },
 ]
 tasks.watch-py = [
-  { cmd = "patzilla serve patzilla/config/development-local.ini --reload" },
+  { cmd = "patzilla serve src/patzilla/config/development-local.ini --reload" },
 ]
 tasks.package = [
   "package-js",
