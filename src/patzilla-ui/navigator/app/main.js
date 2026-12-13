@@ -106,6 +106,7 @@ navigatorApp.on("before:start", function(options) {
         basketRegion: "#basket-region",
         metadataRegion: "#ops-metadata-region",
         listRegion: "#ops-collection-region",
+        searchActionsRegion: "#search-actions-region",
         paginationRegionTop: "#ops-pagination-region-top",
         paginationRegionBottom: "#ops-pagination-region-bottom",
     });
