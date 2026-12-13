@@ -19,6 +19,7 @@ function BasketError(message) {
     this.message = message;
 }
 
+// Project collection of rated and seen basket entries.
 export const BasketModel = Backbone.RelationalModel.extend({
 
     sync: Backbone.localforage.sync('Basket'),
@@ -567,6 +568,7 @@ export const BasketModel = Backbone.RelationalModel.extend({
 });
 
 
+// A single document entry within a basket.
 const BasketEntryModel = Backbone.RelationalModel.extend({
 
     sync: Backbone.localforage.sync('BasketEntry'),
@@ -606,6 +608,7 @@ Backbone.Relational.store.addModelScope({
 });
 
 
+// Renders basket controls and owns the collection editor modal.
 export const BasketView = View.extend({
 
     template: require('./basket.html'),
@@ -634,6 +637,7 @@ export const BasketView = View.extend({
     },
 
     setup_editor: function() {
+        // Create the editor modal once and attach it outside the toolbar.
         this.editorEl = $(this.editorTemplate({
             numbers_display: '',
         }));
@@ -641,6 +645,7 @@ export const BasketView = View.extend({
     },
 
     dispose_editor: function() {
+        // Dispose the modal instance and remove its DOM node.
         if (!this.editorEl) {
             return;
         }
@@ -651,6 +656,7 @@ export const BasketView = View.extend({
     },
 
     update_editor: function() {
+        // Keep the editor textarea in sync with the current collection.
         if (!this.editorEl) {
             return;
         }
@@ -659,6 +665,7 @@ export const BasketView = View.extend({
     },
 
     open_editor: function() {
+        // Refresh title and content before opening the editor.
         this.update_editor();
         var project = navigatorApp.project;
         this.editorEl.find('#basket-editor-title').text(project ? project.get('name') : '');
@@ -666,6 +673,7 @@ export const BasketView = View.extend({
     },
 
     submit_to_ship: function() {
+        // Submit the current collection to the configured ship endpoint.
         var config = navigatorApp.options.config;
         var ship_url = config.get('ship-url');
         if (!ship_url) {
@@ -720,6 +728,7 @@ export const BasketView = View.extend({
     setup_ui: function() {
         console.log('BasketView.setup_ui');
 
+        // Bind basket actions, counters, editor, and popovers.
         var _this = this;
 
         // display number of entries in basket
@@ -999,10 +1008,12 @@ export const BasketView = View.extend({
     },
 
     textarea_scroll_bottom: function() {
+        // Scroll the editor to the newest entry.
         $('#basket').scrollTop($('#basket')[0].scrollHeight);
     },
 
     textarea_scroll_text: function(text) {
+        // Scroll the editor to a specific document number.
         var textArea = $('#basket');
         var index = textArea.text().search(text);
         if (index) {
@@ -1012,6 +1023,7 @@ export const BasketView = View.extend({
 
 });
 
+// Propagates basket changes back into document views.
 const BasketController = MarionetteController.extend({
 
     initialize: function(options) {
@@ -1090,6 +1102,7 @@ const BasketController = MarionetteController.extend({
 });
 
 
+// Shows a filtered numberlist from the basket.
 export const BasketListView = GenericResultView.extend({
 
     initialize: function(options) {
@@ -1142,6 +1155,7 @@ export const BasketListView = GenericResultView.extend({
 });
 
 
+// Configures the rating widget for document entries.
 const RatingController = MarionetteController.extend({
 
     initialize: function(options) {

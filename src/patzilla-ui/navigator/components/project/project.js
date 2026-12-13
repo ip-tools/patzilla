@@ -396,11 +396,13 @@ const ProjectCollection = Backbone.Collection.extend({
 });
 
 
+// Renders the organization/project breadcrumb and project switcher.
 export const ProjectChooserView = View.extend({
 
     template: require('./project.html'),
 
     templateContext: function() {
+        // Expose the localforage namespace as the organization label.
         return {
             organization: navigatorApp.options.config.get('context'),
         };
@@ -449,6 +451,7 @@ export const ProjectChooserView = View.extend({
 
         var _this = this;
 
+        // Wire project renaming and populate the project switcher.
         var $project_chooser = $('#project-chooser-name');
 
         // 1. rename a project by making the project name inline-editable
@@ -507,7 +510,7 @@ export const ProjectChooserView = View.extend({
 
         var _this = this;
 
-        // swap projectname chooser from renaming to creation functionality
+        // Switch the name editor from renaming to project creation.
         var chooser = $('#project-chooser-name');
         chooser.off();
         chooser.editable('destroy');
@@ -555,6 +558,7 @@ export const ProjectChooserView = View.extend({
 });
 
 
+// Renders the far-right project actions menu and binds its handlers.
 export const ProjectActionsView = View.extend({
 
     template: require('./project-actions.html'),
@@ -571,6 +575,7 @@ export const ProjectActionsView = View.extend({
 
         var _this = this;
 
+        // Bind display mode, create/delete, import, and export actions.
         // setup mode buttons
         var mode_seen_button = $(this.el).find('#mode-seen-fade-button');
         var mode_seen_checkbox = mode_seen_button.find('#mode-seen-fade');
@@ -730,6 +735,7 @@ export const ProjectActionsView = View.extend({
     },
 
     export_file: function(project_id) {
+        // Export the active project and its related records as JSON.
         var _this = this;
         navigatorApp.storage.dump().then(function(backup) {
             var project_data = _this.export_get_project(backup, project_id);
@@ -743,6 +749,7 @@ export const ProjectActionsView = View.extend({
 
     export_get_project: function(backup, project_id) {
 
+        // Collect project, query, basket, and comment records from a database dump.
         var mkitem = function(key, value) {
             var item = {};
             item[key] = value;

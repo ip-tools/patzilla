@@ -8,6 +8,7 @@
     pointer-events: auto;
 }
 
+/* Right-align all basket controls in the toolbar. */
 .basket-controls {
     display: flex;
     align-items: center;
@@ -16,6 +17,7 @@
     gap: 0.5rem;
 }
 
+/* Keep command groups together and anchored right. */
 .basket-actions {
     display: flex;
     align-items: center;
