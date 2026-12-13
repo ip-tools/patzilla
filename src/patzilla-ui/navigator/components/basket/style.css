@@ -3,6 +3,11 @@
 // (c) 2013-2026 Andreas Motl <andreas.motl@ip-tools.org>
 */
 
+/* Keep popovers on the read-only counters working. */
+.basket-status .btn.disabled {
+    pointer-events: auto;
+}
+
 .basket-controls {
     display: flex;
     align-items: center;

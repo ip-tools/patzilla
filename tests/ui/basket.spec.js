@@ -157,6 +157,23 @@ test('shows the project hierarchy and opens the basket editor', async ({ page })
   await closeBasketEditor(page);
 });
 
+test('styles basket controls and keeps counter popovers working', async ({ page }) => {
+  await expect(page.locator('#basket-review-button i'))
+    .toHaveClass(/glyphicon-arrow-down/);
+
+  // When the Submit button is hidden, Editor is the first visible command and
+  // must retain its rounded left edge.
+  const editorRadius = await page
+    .locator('#basket-editor-button')
+    .evaluate((element) => parseFloat(getComputedStyle(element).borderTopLeftRadius));
+  expect(editorRadius).toBeGreaterThan(0);
+
+  await page.locator('#basket-entry-count-button').hover();
+  const popover = page.locator('.popover.show');
+  await expect(popover).toBeVisible();
+  await expect(popover).toContainText('Number of rated documents');
+});
+
 test('warns when an empty basket is reviewed', async ({ page }) => {
   await expectBasket(page, []);
   await page.locator('#basket-review-button').click();

@@ -733,10 +733,14 @@ export const BasketView = View.extend({
 
         // only enable submit button, if ship url is given
         var ship_url = navigatorApp.options.config.get('ship-url');
+        var $submit = $('#basket-submit-button');
+        var $editor = $('#basket-editor-button');
         if (ship_url) {
-            $('#basket-submit-button').show();
+            $submit.show();
+            $editor.removeClass('rounded-start');
         } else {
-            $('#basket-submit-button').hide();
+            $submit.hide();
+            $editor.addClass('rounded-start');
         }
 
         // Update the collection editor and keep it in sync with the model.
