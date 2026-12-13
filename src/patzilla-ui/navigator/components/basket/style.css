@@ -3,11 +3,6 @@
 // (c) 2013-2026 Andreas Motl <andreas.motl@ip-tools.org>
 */
 
-#basket-region {
-    flex: 1 1 auto;
-    min-width: 0;
-}
-
 .basket-controls {
     display: flex;
     align-items: center;
