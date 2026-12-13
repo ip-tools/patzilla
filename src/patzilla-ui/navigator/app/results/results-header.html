@@ -13,11 +13,10 @@
 -->
 
 <%
-// Apply autonumeric formatting. Example: 16,384
-var AutoNumeric = require('autonumeric/dist/autoNumeric.min.js');
+// Format the total result count with locale-aware digit grouping. Example: 16,384
 var result_count = '--';
 if (!isNaN(parseFloat(data.result_count))) {
-    result_count = AutoNumeric.format(data.result_count, {decimalPlaces: 0, digitGroupSeparator: ','});
+    result_count = new Intl.NumberFormat(undefined, {maximumFractionDigits: 0}).format(data.result_count);
 }
 %>
 
