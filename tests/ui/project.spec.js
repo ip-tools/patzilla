@@ -84,6 +84,23 @@ test('does not underline the project name on hover', async ({ page }) => {
   await expect(projectName).toHaveCSS('text-decoration-line', 'none');
 });
 
+test('keeps project actions at the right edge without basket controls', async ({ page }) => {
+  await page.locator('#basket-region').evaluate((region) => region.remove());
+  const toolbar = await page.locator('#project-basket-toolbar').boundingBox();
+  const actions = await page.locator('#project-actions-area').boundingBox();
+  expect(actions.x + actions.width).toBeCloseTo(toolbar.x + toolbar.width, 1);
+});
+
+test('renders the organization name as text', async ({ page }) => {
+  const name = '<strong>Research & Development</strong>';
+  await page.evaluate((organization) => {
+    const app = window.navigatorApp;
+    app.options.config.set('context', organization, { silent: true });
+    app.projectChooserView.render();
+  }, name);
+  await expect(page.locator('#project-organization')).toHaveText(name);
+});
+
 test('creates projects, switches between them, and reloads their list', async ({
   page,
 }) => {

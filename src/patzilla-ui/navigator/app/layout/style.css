@@ -26,4 +26,5 @@
 #project-actions-area {
     /* Pin the project actions to the far right. */
     flex: 0 0 auto;
+    margin-left: auto;
 }

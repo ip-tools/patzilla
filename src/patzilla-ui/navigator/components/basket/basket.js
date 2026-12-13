@@ -641,18 +641,34 @@ export const BasketView = View.extend({
         this.editorEl = $(this.editorTemplate({
             numbers_display: '',
         }));
+        this.editorEl.on('hidden.bs.modal', () => {
+            this.editorOpen = false;
+            if (this.editorEl) {
+                this.el.querySelector('#basket-editor-button')?.focus();
+            }
+        });
         this.editorEl.appendTo('body');
     },
 
     dispose_editor: function() {
-        // Dispose the modal instance and remove its DOM node.
         if (!this.editorEl) {
             return;
         }
-        var instance = bootstrap.Modal.getInstance(this.editorEl[0]);
-        instance && instance.dispose();
-        this.editorEl.remove();
+        var editor = this.editorEl;
         delete this.editorEl;
+        var instance = bootstrap.Modal.getInstance(editor[0]);
+        var cleanup = () => {
+            instance && instance.dispose();
+            editor.remove();
+        };
+        if (instance && this.editorOpen) {
+            // Bootstrap ignores hide() during the opening transition.
+            editor.one('shown.bs.modal', () => instance.hide());
+            editor.one('hidden.bs.modal', cleanup);
+            instance.hide();
+        } else {
+            cleanup();
+        }
     },
 
     update_editor: function() {
@@ -669,6 +685,7 @@ export const BasketView = View.extend({
         this.update_editor();
         var project = navigatorApp.project;
         this.editorEl.find('#basket-editor-title').text(project ? project.get('name') : '');
+        this.editorOpen = true;
         bootstrap.Modal.getOrCreateInstance(this.editorEl[0]).show();
     },
 
@@ -699,7 +716,7 @@ export const BasketView = View.extend({
             name: config.get('ship-param') || 'payload',
         }).val(numbers.join('\n')).appendTo(form);
         form.appendTo('body');
-        form[0].submit();
+        HTMLFormElement.prototype.submit.call(form[0]);
         form.remove();
     },
 
@@ -1009,12 +1026,13 @@ export const BasketView = View.extend({
 
     textarea_scroll_bottom: function() {
         // Scroll the editor to the newest entry.
-        $('#basket').scrollTop($('#basket')[0].scrollHeight);
+        var textArea = this.editorEl.find('#basket');
+        textArea.scrollTop(textArea[0].scrollHeight);
     },
 
     textarea_scroll_text: function(text) {
         // Scroll the editor to a specific document number.
-        var textArea = $('#basket');
+        var textArea = this.editorEl.find('#basket');
         var index = textArea.text().search(text);
         if (index) {
             textArea.scrollTop(index);

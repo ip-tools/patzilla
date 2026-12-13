@@ -41,8 +41,11 @@ async function openBasketEditor(page) {
 async function closeBasketEditor(page) {
   const dialog = page.locator(basketEditor);
   if (await dialog.isVisible()) {
+    // Bootstrap focuses the dialog when its opening transition completes.
+    await expect(dialog).toBeFocused();
     await dialog.locator('.modal-footer .btn').click();
     await expect(dialog).toBeHidden();
+    await expect(page.locator('.modal-backdrop')).toHaveCount(0);
   }
 }
 
@@ -154,7 +157,54 @@ test('shows the project hierarchy and opens the basket editor', async ({ page })
   await expect(page.locator('#basket-editor-title')).toHaveText(
     await page.locator(chooserName).textContent()
   );
+  const originalButton = await page.locator('#basket-editor-button').elementHandle();
+  await page.evaluate(() => window.navigatorApp.basketView.render());
+  expect(await originalButton.evaluate((button) => button.isConnected)).toBe(false);
   await closeBasketEditor(page);
+  await expect(page.locator('#basket-editor-button')).toBeFocused();
+});
+
+test('cleans up the basket editor when its view is destroyed during opening', async ({ page }) => {
+  await page.evaluate(() => {
+    const view = window.navigatorApp.basketView;
+    view.open_editor();
+    view.destroy();
+  });
+
+  await expect(page.locator(basketEditor)).toHaveCount(0);
+  await expect(page.locator('.modal-backdrop')).toHaveCount(0);
+  await expect(page.locator('body')).not.toHaveClass(/modal-open/);
+});
+
+test('ships the basket with a configured submit field or the default payload field', async ({ page }) => {
+  await pasteNumbers(page, 'EP1000000A1');
+  await expectBasket(page, ['EP1000000A1']);
+  await page.route('**/basket-ship-test', (route) => route.fulfill({ status: 200 }));
+
+  for (const [configuredName, expectedName] of [['submit', 'submit'], ['', 'payload']]) {
+    const [request] = await Promise.all([
+      page.waitForRequest((request) =>
+        request.url().endsWith('/basket-ship-test') && request.method() === 'POST'
+      ),
+      page.evaluate((fieldName) => {
+        const app = window.navigatorApp;
+        if (!document.querySelector('iframe[name="basket-ship-test"]')) {
+          const frame = document.createElement('iframe');
+          frame.name = 'basket-ship-test';
+          frame.hidden = true;
+          document.body.append(frame);
+        }
+        app.options.config.set({
+          'ship-url': '/basket-ship-test',
+          'ship-frame': 'basket-ship-test',
+          'ship-param': fieldName,
+        });
+        app.basketView.submit_to_ship();
+      }, configuredName),
+    ]);
+    expect([...new URLSearchParams(request.postData())]).toEqual([[expectedName, 'EP1000000A1']]);
+    await expect(page.locator('form[action="/basket-ship-test"]')).toHaveCount(0);
+  }
 });
 
 test('styles basket controls and keeps counter popovers working', async ({ page }) => {
