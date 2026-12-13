@@ -78,6 +78,12 @@ test.beforeEach(async ({ page }) => {
   await openNavigator(page);
 });
 
+test('does not underline the project name on hover', async ({ page }) => {
+  const projectName = page.locator(chooserName);
+  await projectName.hover();
+  await expect(projectName).toHaveCSS('text-decoration-line', 'none');
+});
+
 test('creates projects, switches between them, and reloads their list', async ({
   page,
 }) => {

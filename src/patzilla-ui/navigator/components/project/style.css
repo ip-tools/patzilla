@@ -36,3 +36,8 @@
 #project-name-editor a {
     color: #333333;
 }
+
+#project-chooser-name,
+#project-chooser-name:hover {
+    text-decoration: none;
+}
