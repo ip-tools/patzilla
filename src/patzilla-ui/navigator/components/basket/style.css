@@ -1,0 +1,25 @@
+/*
+// -*- coding: utf-8 -*-
+// (c) 2013-2026 Andreas Motl <andreas.motl@ip-tools.org>
+*/
+
+.basket-controls {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.basket-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-left: auto;
+}
+
+/* Stick icon and text together; don't wrap. */
+.basket-controls .btn {
+    white-space: nowrap !important;
+}

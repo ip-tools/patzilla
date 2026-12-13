@@ -10,6 +10,8 @@
   The basket textarea moved into an "Editor" modal, and submissions to
   third-party systems are performed from a transient form instead of the
   dissolved `basket-form`.
+- [ui] Moved the new project toolbar and basket control styles into
+  component-level stylesheets, keeping the existing `app.css` intact.
 - [ui] Consolidated the application configuration, JavaScript bundle, and
   vendor stylesheet includes of the navigator pages into shared template
   definitions.
