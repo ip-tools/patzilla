@@ -216,6 +216,26 @@ test('switches query modes and clears Standard form values', async ({ page }) =>
   await expect(page.locator('#btn-query-history')).toBeVisible();
 });
 
+test('leaves zoomed fulltext when clicking the active Standard tab', async ({ page }) => {
+  const fulltext = page.locator(
+    '#querybuilder-comfort-form input[name="fulltext"]'
+  );
+  const zoomed = page.locator('#fulltext-zoomed');
+
+  await page.locator('.add-on-zoom').click();
+  await expect(zoomed).toBeVisible();
+  await expect(fulltext).toBeHidden();
+
+  await page.locator('#fulltext-zoomed textarea').fill('rohr or tube');
+  await page
+    .locator('#querybuilder-flavor-chooser [data-value="comfort"]')
+    .click();
+
+  await expect(zoomed).toBeHidden();
+  await expect(fulltext).toBeVisible();
+  await expect(fulltext).toHaveValue('rohr or tube');
+});
+
 test('selects and clears order modifiers', async ({ page }) => {
   const first = page.locator('#mode-order-first-pub');
   const recent = page.locator('#mode-order-recent-pub');

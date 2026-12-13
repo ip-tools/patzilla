@@ -2,6 +2,8 @@
 
 ## Development
 
+- [ui] Restored leaving the zoomed fulltext editor by clicking the active
+  "Standard" tab in the query builder.
 - [ui] Replaced the `autonumeric` dependency with `Intl.NumberFormat` for the
   total result count and regenerated the frontend license notices.
 - [ui] Modernized the project navigation header. The localforage namespace and
