@@ -19,6 +19,7 @@ the people who contributed to this software:
 - Gaby Strauß <[VdPM]>
 - Johannes Steimel <https://www.festool.com/>
 - Johannes Zellner <mailto:johannes@zellner.org>
+- Jonah Kadoko <https://github.com/jkadoko>
 - Klaus Hager <[VdPM]>
 - Lars Witte <https://www.patentfamily.com/>
 - Luca Martinuzzi <[VdPM]>
