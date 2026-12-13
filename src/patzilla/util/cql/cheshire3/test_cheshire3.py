@@ -56,6 +56,13 @@ class TestCheshire3CqlParser(unittest.TestCase):
             str(cm.exception),
             "info:srw/diagnostic/1/10 [Malformed Query]: Expected Boolean or closing parenthesis but got: 'baz'")
 
+    def test_empty_index_prefix_fail(self):
+        with self.assertRaises(Diagnostic) as cm:
+            self.do_parse('.ti=foo')
+        self.assertEqual(
+            str(cm.exception),
+            "info:srw/diagnostic/1/10 [Malformed Query]: Null indexset: .ti")
+
     def test_boolean_german(self):
         self.assertEqual(self.do_parse('bi=foo und bi=bar'), '(bi = "foo" und bi = "bar")')
 
