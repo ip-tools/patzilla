@@ -4,9 +4,9 @@ test.use({ storageState: { cookies: [], origins: [] } });
 
 const chooserName = '#project-chooser-name';
 const projectList = '#project-chooser-list';
-const actionsToggle =
-  '#project-chooser-actions > .btn-group:not(#project-chooser-list) > button';
+const actionsToggle = '#project-actions > button';
 const editor = '#project-name-editor .editable-container';
+const basketEditor = '#basket-editor-dialog';
 
 async function waitForActiveProject(page, name) {
 
@@ -21,13 +21,32 @@ async function waitForActiveProject(page, name) {
   }, name);
 
   await expect(page.locator(chooserName)).toHaveText(name);
-  await expect(page.locator('#basket')).toBeVisible();
+  await expect(page.locator('#basket-editor-button')).toBeVisible();
 }
 
 async function openNavigator(page) {
   const response = await page.goto('/navigator/');
   expect(response?.ok()).toBe(true);
-  await expect(page.locator('#basket')).toBeVisible();
+  await expect(page.locator('#basket-editor-button')).toBeVisible();
+}
+
+async function openBasketEditor(page) {
+  const dialog = page.locator(basketEditor);
+  if (!(await dialog.isVisible())) {
+    await page.locator('#basket-editor-button').click();
+  }
+  await expect(dialog).toBeVisible();
+}
+
+async function closeBasketEditor(page) {
+  const dialog = page.locator(basketEditor);
+  if (await dialog.isVisible()) {
+    // Bootstrap focuses the dialog when its opening transition completes.
+    await expect(dialog).toBeFocused();
+    await dialog.locator('.modal-footer .btn').click();
+    await expect(dialog).toBeHidden();
+    await expect(page.locator('.modal-backdrop')).toHaveCount(0);
+  }
 }
 
 async function createProject(page, name) {
@@ -52,6 +71,8 @@ async function switchProject(page, name) {
 }
 
 async function pasteNumbers(page, text) {
+  await openBasketEditor(page);
+
   // Dispatch a paste event with clipboard data. The application handles the
   // event and performs its normal asynchronous saves and rerenders.
   await page.locator('#basket').evaluate((element, clipboardText) => {
@@ -73,6 +94,8 @@ async function expectBasket(page, numbers) {
   );
   await expect(page.locator('.basket-seen-count')).toHaveText('0');
 
+  await openBasketEditor(page);
+
   // The application pads each displayed number and may append rating marks.
   await expect
     .poll(async () => {
@@ -84,10 +107,121 @@ async function expectBasket(page, numbers) {
         .sort();
     })
     .toEqual([...numbers].sort());
+
+  await closeBasketEditor(page);
 }
 
 test.beforeEach(async ({ page }) => {
   await openNavigator(page);
+});
+
+test('shows the project hierarchy and opens the basket editor', async ({ page }) => {
+  const organization = await page.evaluate(() =>
+    window.navigatorApp.options.config.get('context')
+  );
+  await expect(page.locator('#project-organization')).toHaveText(organization);
+
+  // The project chooser sits above the query builder, and the basket controls
+  // are part of the same toolbar, right-aligned before the project actions.
+  await expect(page.locator('#basket-form')).toHaveCount(0);
+  await expect(page.locator('.basket-actions .basket-status')).toHaveCount(1);
+  const projectBox = await page.locator('#project-chooser-area').boundingBox();
+  const queryBox = await page.locator('#querybuilder-region').boundingBox();
+  const reviewBox = await page.locator('#basket-review-button').boundingBox();
+  const exportBox = await page.locator('#dossier-export-button').boundingBox();
+  const projectActionsBox = await page.locator('#project-actions').boundingBox();
+  expect(projectBox.y + projectBox.height).toBeLessThanOrEqual(queryBox.y);
+  expect(reviewBox.x).toBeGreaterThanOrEqual(
+    projectBox.x + projectBox.width
+  );
+  expect(projectActionsBox.x).toBeGreaterThanOrEqual(
+    exportBox.x + exportBox.width
+  );
+
+  // Changing the project name length must not move the right-aligned controls.
+  const longName = 'Project with a much longer name';
+  await page.evaluate((name) => {
+    window.navigatorApp.project.save({ name });
+  }, longName);
+  await expect(page.locator(chooserName)).toHaveText(longName);
+  const reviewBoxAfter = await page
+    .locator('#basket-review-button')
+    .boundingBox();
+  expect(reviewBoxAfter.x).toBeCloseTo(reviewBox.x, 1);
+
+  await expect(page.locator(basketEditor)).toBeHidden();
+  await expect(page.locator('#basket')).toBeHidden();
+
+  await openBasketEditor(page);
+  await expect(page.locator('#basket')).toBeVisible();
+  await expect(page.locator('#basket-editor-title')).toHaveText(
+    await page.locator(chooserName).textContent()
+  );
+  const originalButton = await page.locator('#basket-editor-button').elementHandle();
+  await page.evaluate(() => window.navigatorApp.basketView.render());
+  expect(await originalButton.evaluate((button) => button.isConnected)).toBe(false);
+  await closeBasketEditor(page);
+  await expect(page.locator('#basket-editor-button')).toBeFocused();
+});
+
+test('cleans up the basket editor when its view is destroyed during opening', async ({ page }) => {
+  await page.evaluate(() => {
+    const view = window.navigatorApp.basketView;
+    view.open_editor();
+    view.destroy();
+  });
+
+  await expect(page.locator(basketEditor)).toHaveCount(0);
+  await expect(page.locator('.modal-backdrop')).toHaveCount(0);
+  await expect(page.locator('body')).not.toHaveClass(/modal-open/);
+});
+
+test('ships the basket with a configured submit field or the default payload field', async ({ page }) => {
+  await pasteNumbers(page, 'EP1000000A1');
+  await expectBasket(page, ['EP1000000A1']);
+  await page.route('**/basket-ship-test', (route) => route.fulfill({ status: 200 }));
+
+  for (const [configuredName, expectedName] of [['submit', 'submit'], ['', 'payload']]) {
+    const [request] = await Promise.all([
+      page.waitForRequest((request) =>
+        request.url().endsWith('/basket-ship-test') && request.method() === 'POST'
+      ),
+      page.evaluate((fieldName) => {
+        const app = window.navigatorApp;
+        if (!document.querySelector('iframe[name="basket-ship-test"]')) {
+          const frame = document.createElement('iframe');
+          frame.name = 'basket-ship-test';
+          frame.hidden = true;
+          document.body.append(frame);
+        }
+        app.options.config.set({
+          'ship-url': '/basket-ship-test',
+          'ship-frame': 'basket-ship-test',
+          'ship-param': fieldName,
+        });
+        app.basketView.submit_to_ship();
+      }, configuredName),
+    ]);
+    expect([...new URLSearchParams(request.postData())]).toEqual([[expectedName, 'EP1000000A1']]);
+    await expect(page.locator('form[action="/basket-ship-test"]')).toHaveCount(0);
+  }
+});
+
+test('styles basket controls and keeps counter popovers working', async ({ page }) => {
+  await expect(page.locator('#basket-review-button i'))
+    .toHaveClass(/glyphicon-arrow-down/);
+
+  // When the Submit button is hidden, Editor is the first visible command and
+  // must retain its rounded left edge.
+  const editorRadius = await page
+    .locator('#basket-editor-button')
+    .evaluate((element) => parseFloat(getComputedStyle(element).borderTopLeftRadius));
+  expect(editorRadius).toBeGreaterThan(0);
+
+  await page.locator('#basket-entry-count-button').hover();
+  const popover = page.locator('.popover.show');
+  await expect(popover).toBeVisible();
+  await expect(popover).toContainText('Number of rated documents');
 });
 
 test('warns when an empty basket is reviewed', async ({ page }) => {

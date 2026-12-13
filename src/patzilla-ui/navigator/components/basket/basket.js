@@ -19,6 +19,7 @@ function BasketError(message) {
     this.message = message;
 }
 
+// Project collection of rated and seen basket entries.
 export const BasketModel = Backbone.RelationalModel.extend({
 
     sync: Backbone.localforage.sync('Basket'),
@@ -567,6 +568,7 @@ export const BasketModel = Backbone.RelationalModel.extend({
 });
 
 
+// A single document entry within a basket.
 const BasketEntryModel = Backbone.RelationalModel.extend({
 
     sync: Backbone.localforage.sync('BasketEntry'),
@@ -606,14 +608,16 @@ Backbone.Relational.store.addModelScope({
 });
 
 
+// Renders basket controls and owns the collection editor modal.
 export const BasketView = View.extend({
 
     template: require('./basket.html'),
+    editorTemplate: require('./basket-editor.html'),
 
     initialize: function() {
         //console.log('BasketView.initialize');
         this.listenTo(this.model, "change", this.render);
-        this.templateContext.config = navigatorApp.options.config;
+        this.setup_editor();
     },
 
     dispose_popovers: function() {
@@ -629,6 +633,91 @@ export const BasketView = View.extend({
 
     onBeforeDestroy: function() {
         this.dispose_popovers();
+        this.dispose_editor();
+    },
+
+    setup_editor: function() {
+        // Create the editor modal once and attach it outside the toolbar.
+        this.editorEl = $(this.editorTemplate({
+            numbers_display: '',
+        }));
+        this.editorEl.on('hidden.bs.modal', () => {
+            this.editorOpen = false;
+            if (this.editorEl) {
+                this.el.querySelector('#basket-editor-button')?.focus();
+            }
+        });
+        this.editorEl.appendTo('body');
+    },
+
+    dispose_editor: function() {
+        if (!this.editorEl) {
+            return;
+        }
+        var editor = this.editorEl;
+        delete this.editorEl;
+        var instance = bootstrap.Modal.getInstance(editor[0]);
+        var cleanup = () => {
+            instance && instance.dispose();
+            editor.remove();
+        };
+        if (instance && this.editorOpen) {
+            // Bootstrap ignores hide() during the opening transition.
+            editor.one('shown.bs.modal', () => instance.hide());
+            editor.one('hidden.bs.modal', cleanup);
+            instance.hide();
+        } else {
+            cleanup();
+        }
+    },
+
+    update_editor: function() {
+        // Keep the editor textarea in sync with the current collection.
+        if (!this.editorEl) {
+            return;
+        }
+        var data = this.serializeData();
+        this.editorEl.find('#basket').val(data['numbers_display'] || '');
+    },
+
+    open_editor: function() {
+        // Refresh title and content before opening the editor.
+        this.update_editor();
+        var project = navigatorApp.project;
+        this.editorEl.find('#basket-editor-title').text(project ? project.get('name') : '');
+        this.editorOpen = true;
+        bootstrap.Modal.getOrCreateInstance(this.editorEl[0]).show();
+    },
+
+    submit_to_ship: function() {
+        // Submit the current collection to the configured ship endpoint.
+        var config = navigatorApp.options.config;
+        var ship_url = config.get('ship-url');
+        if (!ship_url) {
+            return;
+        }
+
+        var numbers = this.model.get_numbers();
+        var attributes = {
+            method: 'post',
+            action: ship_url,
+            class: 'display-none',
+        };
+        var ship_frame = config.get('ship-frame');
+        if (ship_frame) {
+            attributes.target = ship_frame;
+        }
+
+        // The basket form has been dissolved, so submit a transient form
+        // to retain the interface to third-party systems.
+        var form = $('<form>', attributes);
+        $('<input>', {
+            type: 'hidden',
+            name: config.get('ship-param') || 'payload',
+        }).val(numbers.join('\n')).appendTo(form);
+        form.appendTo('body');
+        HTMLFormElement.prototype.submit.call(form[0]);
+        form.remove();
     },
 
     // For GUI setup, it was suggested to use `onDomRefresh` instead of the `render` event.
@@ -656,6 +745,7 @@ export const BasketView = View.extend({
     setup_ui: function() {
         console.log('BasketView.setup_ui');
 
+        // Bind basket actions, counters, editor, and popovers.
         var _this = this;
 
         // display number of entries in basket
@@ -669,14 +759,21 @@ export const BasketView = View.extend({
 
         // only enable submit button, if ship url is given
         var ship_url = navigatorApp.options.config.get('ship-url');
+        var $submit = $('#basket-submit-button');
+        var $editor = $('#basket-editor-button');
         if (ship_url) {
-            $('#basket-submit-button').show().parent().addClass('btn-group');
+            $submit.show();
+            $editor.removeClass('rounded-start');
         } else {
-            $('#basket-submit-button').hide().parent().removeClass('btn-group');
+            $submit.hide();
+            $editor.addClass('rounded-start');
         }
 
+        // Update the collection editor and keep it in sync with the model.
+        this.update_editor();
+
         // import clipboard content by intercepting paste event
-        $("#basket").off('paste').on('paste', function(e) {
+        this.editorEl.find('#basket').off('paste').on('paste', function(e) {
             e.preventDefault();
             var text = (e.originalEvent || e).clipboardData.getData('text');
             var entries = text.split(/[,;\r\n]/);
@@ -686,6 +783,12 @@ export const BasketView = View.extend({
                     _this.model.add(entry);
                 }
             });
+        });
+
+        // open the collection editor
+        $('#basket-editor-button').off('click').on('click', function(event) {
+            event.preventDefault();
+            _this.open_editor();
         });
 
         // basket import
@@ -710,10 +813,10 @@ export const BasketView = View.extend({
         });
 
         // submit selected documents to origin or 3rd-party system
-        $('#basket-submit-button').off('click').on('click', function() {
+        $('#basket-submit-button').off('click').on('click', function(event) {
+            event.preventDefault();
             if (_this.check_empty()) { return; }
-            var numbers = _this.model.get_numbers();
-            $('textarea#basket').val(numbers.join('\n'));
+            _this.submit_to_ship();
         });
 
 
@@ -741,6 +844,9 @@ export const BasketView = View.extend({
         });
 
         $(this.el).find('.btn-popover').each(function() {
+            bootstrap.Popover.getOrCreateInstance(this, {animation: false});
+        });
+        this.editorEl.find('.btn-popover').each(function() {
             bootstrap.Popover.getOrCreateInstance(this, {animation: false});
         });
 
@@ -919,11 +1025,14 @@ export const BasketView = View.extend({
     },
 
     textarea_scroll_bottom: function() {
-        $('#basket').scrollTop($('#basket')[0].scrollHeight);
+        // Scroll the editor to the newest entry.
+        var textArea = this.editorEl.find('#basket');
+        textArea.scrollTop(textArea[0].scrollHeight);
     },
 
     textarea_scroll_text: function(text) {
-        var textArea = $('#basket');
+        // Scroll the editor to a specific document number.
+        var textArea = this.editorEl.find('#basket');
         var index = textArea.text().search(text);
         if (index) {
             textArea.scrollTop(index);
@@ -932,6 +1041,7 @@ export const BasketView = View.extend({
 
 });
 
+// Propagates basket changes back into document views.
 const BasketController = MarionetteController.extend({
 
     initialize: function(options) {
@@ -1010,6 +1120,7 @@ const BasketController = MarionetteController.extend({
 });
 
 
+// Shows a filtered numberlist from the basket.
 export const BasketListView = GenericResultView.extend({
 
     initialize: function(options) {
@@ -1062,6 +1173,7 @@ export const BasketListView = GenericResultView.extend({
 });
 
 
+// Configures the rating widget for document entries.
 const RatingController = MarionetteController.extend({
 
     initialize: function(options) {

@@ -5,8 +5,7 @@ test.use({ storageState: { cookies: [], origins: [] } });
 const chooserName = '#project-chooser-name';
 const editor = '#project-name-editor .editable-container';
 const projectList = '#project-chooser-list';
-const actionsToggle =
-  '#project-chooser-actions > .btn-group:not(#project-chooser-list) > button';
+const actionsToggle = '#project-actions > button';
 
 async function waitForActiveProject(page, name) {
 
@@ -20,14 +19,14 @@ async function waitForActiveProject(page, name) {
   }, name);
 
   await expect(page.locator(chooserName)).toHaveText(name);
-  await expect(page.locator('#basket')).toBeVisible();
+  await expect(page.locator('#basket-editor-button')).toBeVisible();
 }
 
 async function openNavigator(page) {
   const response = await page.goto('/navigator/');
   expect(response?.ok()).toBe(true);
   await expect(page.locator(chooserName)).toBeVisible();
-  await expect(page.locator('#basket')).toBeVisible();
+  await expect(page.locator('#basket-editor-button')).toBeVisible();
 }
 
 async function openActions(page) {
@@ -77,6 +76,29 @@ async function storedProject(page, id) {
 
 test.beforeEach(async ({ page }) => {
   await openNavigator(page);
+});
+
+test('does not underline the project name on hover', async ({ page }) => {
+  const projectName = page.locator(chooserName);
+  await projectName.hover();
+  await expect(projectName).toHaveCSS('text-decoration-line', 'none');
+});
+
+test('keeps project actions at the right edge without basket controls', async ({ page }) => {
+  await page.locator('#basket-region').evaluate((region) => region.remove());
+  const toolbar = await page.locator('#project-basket-toolbar').boundingBox();
+  const actions = await page.locator('#project-actions-area').boundingBox();
+  expect(actions.x + actions.width).toBeCloseTo(toolbar.x + toolbar.width, 1);
+});
+
+test('renders the organization name as text', async ({ page }) => {
+  const name = '<strong>Research & Development</strong>';
+  await page.evaluate((organization) => {
+    const app = window.navigatorApp;
+    app.options.config.set('context', organization, { silent: true });
+    app.projectChooserView.render();
+  }, name);
+  await expect(page.locator('#project-organization')).toHaveText(name);
 });
 
 test('creates projects, switches between them, and reloads their list', async ({

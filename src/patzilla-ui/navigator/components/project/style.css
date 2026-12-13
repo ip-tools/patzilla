@@ -1,0 +1,48 @@
+/*
+// -*- coding: utf-8 -*-
+// (c) 2014-2026 Andreas Motl <andreas.motl@ip-tools.org>
+*/
+
+/* Two-level organization/project navigation. */
+.project-chooser {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+/* Keep organization and project aligned on one baseline. */
+.project-hierarchy {
+    display: flex;
+    align-items: baseline;
+    min-width: 0;
+}
+
+/* Localforage namespace, shown as the organization. */
+.project-organization {
+    color: #6c757d;
+    font-size: 1.1rem;
+    white-space: nowrap;
+}
+
+.project-hierarchy-separator {
+    color: #6c757d;
+    margin: 0 0.35rem;
+}
+
+/* Inline editable project name. */
+#project-name-editor {
+    font-size: 1.4rem;
+    font-weight: 600;
+    min-width: 0;
+}
+
+#project-name-editor a {
+    color: #333333;
+}
+
+/* Suppress the global link hover underline. */
+#project-chooser-name,
+#project-chooser-name:hover {
+    text-decoration: none;
+}

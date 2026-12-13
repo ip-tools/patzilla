@@ -2,14 +2,14 @@ const { test, expect } = require('@playwright/test');
 
 test.use({ storageState: { cookies: [], origins: [] } });
 
-const actionsToggle =
-  '#project-chooser-actions > .btn-group:not(#project-chooser-list) > button';
+const actionsToggle = '#project-actions > button';
 const editor = '#project-name-editor .editable-container';
+const basketEditor = '#basket-editor-dialog';
 
 async function openNavigator(page) {
   const response = await page.goto('/navigator/');
   expect(response?.ok()).toBe(true);
-  await expect(page.locator('#basket')).toBeVisible();
+  await expect(page.locator('#basket-editor-button')).toBeVisible();
 }
 
 async function createProject(page, name) {
@@ -31,6 +31,9 @@ async function createProject(page, name) {
 }
 
 async function pasteNumbers(page, text) {
+  await page.locator('#basket-editor-button').click();
+  await expect(page.locator(basketEditor)).toBeVisible();
+
   await page.locator('#basket').evaluate((element, clipboardText) => {
     const clipboardData = new DataTransfer();
     clipboardData.setData('text/plain', clipboardText);
@@ -40,6 +43,9 @@ async function pasteNumbers(page, text) {
       clipboardData,
     }));
   }, text);
+
+  await page.locator(basketEditor).locator('.modal-footer .btn').click();
+  await expect(page.locator(basketEditor)).toBeHidden();
 }
 
 async function prepareExport(page) {

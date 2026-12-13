@@ -5,29 +5,29 @@
 
 <div class="container-fluid">
 
-    <!-- query builder and basket -->
-    <div class="row do-not-print non-liveview justify-content-between" id="querybuilder-basket-area">
+    <!-- project navigation and basket controls, query builder -->
+    <div class="row do-not-print non-liveview" id="querybuilder-basket-area">
+
+        <!-- project chooser and basket controls -->
+        <div class="col-12">
+            <div class="project-basket-toolbar" id="project-basket-toolbar">
+
+                <!-- project chooser -->
+                <div id="project-chooser-area"></div>
+
+                <!-- basket controls -->
+                <% if (config.get('ship-mode') != 'single-bibdata') { %>
+                <div id="basket-region"></div>
+                <% } %>
+
+                <!-- project actions -->
+                <div id="project-actions-area"></div>
+
+            </div>
+        </div>
 
         <!-- querybuilder -->
-        <div class="col-xl-8" id="querybuilder-region">&nbsp;</div>
-
-        <!-- project chooser and basket -->
-        <div class="col-xl-3">
-            <div class="row">
-                <div class="col-12">
-                    <!-- project chooser -->
-                    <div id="project-chooser-area"></div>
-                </div>
-
-            </div>
-
-            <div class="row">
-                <% if (config.get('ship-mode') != 'single-bibdata') { %>
-                <div class="col-12" id="basket-region"></div>
-                <% } %>
-            </div>
-
-        </div>
+        <div class="col-12" id="querybuilder-region">&nbsp;</div>
 
     </div>
 
