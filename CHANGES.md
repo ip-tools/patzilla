@@ -2,6 +2,9 @@
 
 ## Development
 
+- [ui] Consolidated the application configuration, JavaScript bundle, and
+  vendor stylesheet includes of the navigator pages into shared template
+  definitions.
 - [ui] Replaced the `keyboarder` Git dependency with a small local helper that
   renders `CTRL + RETURN`-style text as `<kbd>` keys on the hotkeys help page.
   The existing shortcut styling was carried over.

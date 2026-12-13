@@ -42,3 +42,28 @@
 </body>
 
 </html>
+
+<%def name="application_configuration()">
+    <!-- Application configuration -->
+    <script type="application/javascript">
+        ${h.configuration_fiddler().render() | n}
+    </script>
+</%def>
+
+<%def name="application_bundle(name)">
+    <!-- Application bundle -->
+    % if h.development_mode():
+    <script type="text/javascript" src="/static/assets/commons.bundle.js"></script>
+    <script type="text/javascript" src="/static/assets/app-${name}.bundle.js"></script>
+    % else:
+    <script type="text/javascript" src="/static/assets/commons.bundle.min.js"></script>
+    <script type="text/javascript" src="/static/assets/app-${name}.bundle.min.js"></script>
+    % endif
+</%def>
+
+<%def name="vendor_stylesheet()">
+    <!-- Vendor stylesheet -->
+    % if 'ui.stylesheet' in theme:
+    <link rel="stylesheet" href="${theme['ui.stylesheet']}">
+    % endif
+</%def>
