@@ -248,6 +248,14 @@ const QueryBuilderView = View.extend({
             modifier_toggle.attr('aria-expanded', open ? 'true' : 'false');
         }
 
+        // Re-opening the utilities menu must dismiss the flyout, because the
+        // flyout otherwise covers the menu.
+        $('.search-more-dropdown').parent()
+            .off('show.bs.dropdown.modifiers-flyout')
+            .on('show.bs.dropdown.modifiers-flyout', function() {
+                set_modifier_flyout_open(false);
+            });
+
         modifier_toggle.off('click.modifiers-flyout').on('click.modifiers-flyout', function(event) {
             event.preventDefault();
             set_modifier_flyout_open(modifier_flyout.prop('hidden'));

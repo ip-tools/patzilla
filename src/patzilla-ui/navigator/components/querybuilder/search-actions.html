@@ -28,14 +28,6 @@
 
             <li>
 
-                <!-- Permalink to current search, with expiration time -->
-                <a tabindex="0" role="button" id="btn-query-permalink"
-                    data-bs-toggle="popover" data-bs-trigger="hover" data-bs-placement="bottom"
-                    class="dropdown-item"
-                    >
-                    <i class="glyphicon glyphicon-share"></i> &nbsp; Share this search
-                </a>
-
                 <!-- Search modifiers -->
                 <button type="button" id="btn-query-modifiers"
                     class="dropdown-item"
@@ -44,6 +36,14 @@
                     >
                     <i class="glyphicon glyphicon-filter" aria-hidden="true"></i> &nbsp; Search modifiers
                 </button>
+
+                <!-- Permalink to current search, with expiration time -->
+                <a tabindex="0" role="button" id="btn-query-permalink"
+                    data-bs-toggle="popover" data-bs-trigger="hover" data-bs-placement="bottom"
+                    class="dropdown-item"
+                    >
+                    <i class="glyphicon glyphicon-share"></i> &nbsp; Share this search
+                </a>
 
                 <!-- Numberlist crawler subsystem -->
                 <% if (navigatorApp.component_enabled('crawler')) { %>

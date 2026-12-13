@@ -358,6 +358,7 @@ test('opens search modifiers from the more menu and closes them again', async ({
 }) => {
   const flyout = page.locator('#querybuilder-modifier-flyout');
   const toggle = page.locator('#btn-query-modifiers');
+  const menu = page.locator('.start-search-buttons .dropdown-menu');
 
   await expect(flyout).toBeHidden();
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
@@ -366,6 +367,24 @@ test('opens search modifiers from the more menu and closes them again', async ({
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
   await expect(page.locator('#modifier-full-cycle')).toBeAttached();
 
+  // "Search modifiers" is the first action in the utilities menu.
+  await page.locator('.search-more-dropdown').click();
+  await expect(menu.locator('.dropdown-item').first()).toHaveAttribute(
+    'id',
+    'btn-query-modifiers'
+  );
+  await expect(menu.locator('.dropdown-item').first()).toContainText(
+    'Search modifiers'
+  );
+
+  // Re-opening the utilities menu dismisses the flyout, so the menu stays visible.
+  await expect(flyout).toBeHidden();
+  await expect(menu).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeHidden();
+
+  // Escape also closes the flyout.
+  await openSearchModifiers(page);
   await page.keyboard.press('Escape');
   await expect(flyout).toBeHidden();
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
