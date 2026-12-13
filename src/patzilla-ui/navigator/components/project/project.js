@@ -400,6 +400,12 @@ export const ProjectChooserView = View.extend({
 
     template: require('./project.html'),
 
+    templateContext: function() {
+        return {
+            organization: navigatorApp.options.config.get('context'),
+        };
+    },
+
     initialize: function() {
         console.log('ProjectChooserView.initialize');
 
@@ -457,13 +463,6 @@ export const ProjectChooserView = View.extend({
             validate: function(value) {
                 return _this.projectname_validate(value);
             },
-        });
-
-        // In editable mode, turn off the sup/sub markers.
-        $project_chooser.on('shown', function() {
-            $(this).parent().find('sup,sub').hide();
-        }).on('hidden', function() {
-            $(this).parent().find('sup,sub').show();
         });
 
         // 2. set project name
@@ -615,9 +614,6 @@ export const ProjectChooserView = View.extend({
                     return _this.projectname_validate(value);
                 },
             });
-
-            // In editable mode, turn off the sup/sub markers.
-            chooser.parent().find('sup,sub').hide();
 
             chooser.editable('show');
             chooser.editable('setValue', '');

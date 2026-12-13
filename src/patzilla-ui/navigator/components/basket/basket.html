@@ -3,126 +3,112 @@
 // (c) 2013-2017 Andreas Motl, Elmyra UG
 %>
 
-<form id="basket-form" name="basket-form" method="post" action="<%= config.get('ship-url') %>" target="<%= config.get('ship-frame') %>">
+<div class="basket-controls">
 
-    <!-- basket content -->
-    <div class="row">
-        <div class="col-12">
-            <textarea id="basket" class="col-12 monospace" name="<%= config.get('ship-param') %>" rows="7" placeholder="collection of documents"><%= numbers_display %></textarea>
-        </div>
+    <!-- basket status -->
+    <div class="basket-status btn-group do-not-print">
+        <button id="basket-review-button"
+                type="button"
+                class="btn btn-secondary btn-popover" data-value="review"
+                data-bs-toggle="popover" data-bs-trigger="hover" data-bs-placement="bottom"
+                data-bs-content="Review documents"
+                >
+            <i class="glyphicon glyphicon-arrow-left glyphicon-large"></i>
+            &nbsp;
+            Review
+        </button>
+        <button id="basket-entry-count-button"
+                type="button"
+                class="btn btn-secondary btn-popover disabled"
+                data-bs-toggle="popover" data-bs-trigger="hover" data-bs-placement="bottom"
+                data-bs-content="Number of rated documents"
+                >
+            <i class="glyphicon glyphicon-pushpin"></i>
+            <span class="basket-entry-count"></span>
+        </button>
+        <button id="basket-seen-count-button"
+                type="button"
+                class="btn btn-secondary btn-popover disabled"
+                data-bs-toggle="popover" data-bs-trigger="hover" data-bs-placement="bottom"
+                data-bs-content="Number of seen but unrated documents"
+                >
+            <i class="glyphicon glyphicon-eye-open"></i>
+            <span class="basket-seen-count"></span>
+        </button>
     </div>
 
-    <!-- basket controls -->
-    <div class="row">
+    <!-- basket actions -->
+    <div class="basket-actions btn-group do-not-print">
 
-        <div class="col-8">
+        <button
+                id="basket-submit-button"
+                type="button" class="btn btn-secondary btn-popover"
+                data-bs-toggle="popover" data-bs-trigger="hover" data-bs-placement="bottom"
+                data-bs-content="Submit to 3rd-party system"
+                >
+            <i class="glyphicon glyphicon-random glyphicon-large"></i>
+            &nbsp;
+            Submit
+        </button>
 
-            <!--
-            <button id="basket-import-button"
-                    role="button" class="btn btn-secondary btn-popover do-not-print"
-                    data-bs-toggle="popover" data-bs-trigger="hover" data-bs-placement="right"
-                    data-bs-content="Import numberlist from clipboard, url or filesystem"
-                    >
-                Import
-            </button>
-            -->
+        <button
+                id="basket-editor-button"
+                type="button" class="btn btn-secondary btn-popover"
+                data-bs-toggle="popover" data-bs-trigger="hover" data-bs-placement="bottom"
+                data-bs-content="Edit collection"
+                >
+            <i class="glyphicon glyphicon-edit"></i>
+            &nbsp;
+            Editor
+        </button>
 
-            <div class="btn-group do-not-print">
-                <button id="basket-review-button"
-                        class="btn btn-secondary btn-popover" data-value="review"
-                        data-bs-toggle="popover" data-bs-trigger="hover" data-bs-placement="bottom"
-                        data-bs-content="Review documents"
-                        >
-                    <i class="glyphicon glyphicon-arrow-left glyphicon-large"></i>
+        <a id="dossier-export-button" class="btn btn-secondary btn-popover" role="button"
+           data-bs-toggle="popover" data-bs-trigger="hover" data-bs-placement="bottom"
+           data-bs-content="Export project in multiple formats"
+                >
+            <i class="glyphicon glyphicon-download-alt"></i>
+            &nbsp;
+            Export
+        </a>
+
+        <!--
+        <button class="btn btn-secondary dropdown-toggle" data-bs-toggle="dropdown">
+            <i class="glyphicon glyphicon-save glyphicon-large"></i>
+            &nbsp;
+            Share
+        </button>
+        <button class="btn btn-secondary dropdown-toggle" data-bs-toggle="dropdown">
+            <span class="visually-hidden">Toggle dropdown</span>
+        </button>
+        <ul class="dropdown-menu">
+
+            <li>
+
+                <div class="dropdown-section-header">
+                    <i class="glyphicon glyphicon-archive glyphicon-large"></i>
                     &nbsp;
-                    Review
-                </button>
-                <button id="basket-entry-count-button"
-                        class="btn btn-secondary btn-popover disabled"
-                        data-bs-toggle="popover" data-bs-trigger="hover" data-bs-placement="bottom"
-                        data-bs-content="Number of rated documents"
-                        >
-                    <i class="glyphicon glyphicon-pushpin"></i>
-                    <span class="basket-entry-count"></span>
-                </button>
-                <button id="basket-seen-count-button"
-                        class="btn btn-secondary btn-popover disabled"
-                        data-bs-toggle="popover" data-bs-trigger="hover" data-bs-placement="bottom"
-                        data-bs-content="Number of seen but unrated documents"
-                        >
-                    <i class="glyphicon glyphicon-eye-open"></i>
-                    <span class="basket-seen-count"></span>
-                </button>
-            </div>
+                    Database
+                </div>
 
-        </div>
-
-        <div class="col-4">
-
-            <!-- basket actions -->
-            <div class="btn-group float-end do-not-print">
-
-                <button
-                        id="basket-submit-button"
-                        type="submit" role="button" class="btn btn-secondary btn-popover"
-                        data-bs-toggle="popover" data-bs-trigger="hover" data-bs-placement="bottom"
-                        data-bs-content="Submit to 3rd-party system"
-                        >
-                    <i class="glyphicon glyphicon-random glyphicon-large"></i>
+                <a class="permalink-review-liveview">
+                    <i class="glyphicon glyphicon-share"></i>
                     &nbsp;
-                    Submit
-                </button>
-
-                <a id="dossier-export-button" class="btn btn-secondary btn-popover" role="button"
-                   data-bs-toggle="popover" data-bs-trigger="hover" data-bs-placement="bottom"
-                   data-bs-content="Export project in multiple formats"
-                        >
-                    <i class="glyphicon glyphicon-download-alt"></i>
+                    Review project, permalink
+                </a>
+                <a class="permalink-review-liveview-ttl">
+                    <i class="glyphicon glyphicon-share"></i>
                     &nbsp;
-                    Export
+                    Review project, with expiration time
+                    <i class="glyphicon glyphicon-time"></i>
                 </a>
 
-                <!--
-                <button class="btn btn-secondary dropdown-toggle" data-bs-toggle="dropdown">
-                    <i class="glyphicon glyphicon-save glyphicon-large"></i>
-                    &nbsp;
-                    Share
-                </button>
-                <button class="btn btn-secondary dropdown-toggle" data-bs-toggle="dropdown">
-                    <span class="visually-hidden">Toggle dropdown</span>
-                </button>
-                <ul class="dropdown-menu">
+                <hr class="dropdown-divider"/>
 
-                    <li>
+            </li>
 
-                        <div class="dropdown-section-header">
-                            <i class="glyphicon glyphicon-archive glyphicon-large"></i>
-                            &nbsp;
-                            Database
-                        </div>
+        </ul>
+        -->
 
-                        <a class="permalink-review-liveview">
-                            <i class="glyphicon glyphicon-share"></i>
-                            &nbsp;
-                            Review project, permalink
-                        </a>
-                        <a class="permalink-review-liveview-ttl">
-                            <i class="glyphicon glyphicon-share"></i>
-                            &nbsp;
-                            Review project, with expiration time
-                            <i class="glyphicon glyphicon-time"></i>
-                        </a>
-
-                        <hr class="dropdown-divider"/>
-
-                    </li>
-
-                </ul>
-                -->
-
-            </div>
-
-        </div>
     </div>
 
-</form>
+</div>

@@ -20,14 +20,14 @@ async function waitForActiveProject(page, name) {
   }, name);
 
   await expect(page.locator(chooserName)).toHaveText(name);
-  await expect(page.locator('#basket')).toBeVisible();
+  await expect(page.locator('#basket-editor-button')).toBeVisible();
 }
 
 async function openNavigator(page) {
   const response = await page.goto('/navigator/');
   expect(response?.ok()).toBe(true);
   await expect(page.locator(chooserName)).toBeVisible();
-  await expect(page.locator('#basket')).toBeVisible();
+  await expect(page.locator('#basket-editor-button')).toBeVisible();
 }
 
 async function openActions(page) {

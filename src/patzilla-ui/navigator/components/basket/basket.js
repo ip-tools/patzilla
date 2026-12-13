@@ -609,11 +609,12 @@ Backbone.Relational.store.addModelScope({
 export const BasketView = View.extend({
 
     template: require('./basket.html'),
+    editorTemplate: require('./basket-editor.html'),
 
     initialize: function() {
         //console.log('BasketView.initialize');
         this.listenTo(this.model, "change", this.render);
-        this.templateContext.config = navigatorApp.options.config;
+        this.setup_editor();
     },
 
     dispose_popovers: function() {
@@ -629,6 +630,69 @@ export const BasketView = View.extend({
 
     onBeforeDestroy: function() {
         this.dispose_popovers();
+        this.dispose_editor();
+    },
+
+    setup_editor: function() {
+        this.editorEl = $(this.editorTemplate({
+            numbers_display: '',
+        }));
+        this.editorEl.appendTo('body');
+    },
+
+    dispose_editor: function() {
+        if (!this.editorEl) {
+            return;
+        }
+        var instance = bootstrap.Modal.getInstance(this.editorEl[0]);
+        instance && instance.dispose();
+        this.editorEl.remove();
+        delete this.editorEl;
+    },
+
+    update_editor: function() {
+        if (!this.editorEl) {
+            return;
+        }
+        var data = this.serializeData();
+        this.editorEl.find('#basket').val(data['numbers_display'] || '');
+    },
+
+    open_editor: function() {
+        this.update_editor();
+        var project = navigatorApp.project;
+        this.editorEl.find('#basket-editor-title').text(project ? project.get('name') : '');
+        bootstrap.Modal.getOrCreateInstance(this.editorEl[0]).show();
+    },
+
+    submit_to_ship: function() {
+        var config = navigatorApp.options.config;
+        var ship_url = config.get('ship-url');
+        if (!ship_url) {
+            return;
+        }
+
+        var numbers = this.model.get_numbers();
+        var attributes = {
+            method: 'post',
+            action: ship_url,
+            class: 'display-none',
+        };
+        var ship_frame = config.get('ship-frame');
+        if (ship_frame) {
+            attributes.target = ship_frame;
+        }
+
+        // The basket form has been dissolved, so submit a transient form
+        // to retain the interface to third-party systems.
+        var form = $('<form>', attributes);
+        $('<input>', {
+            type: 'hidden',
+            name: config.get('ship-param') || 'payload',
+        }).val(numbers.join('\n')).appendTo(form);
+        form.appendTo('body');
+        form[0].submit();
+        form.remove();
     },
 
     // For GUI setup, it was suggested to use `onDomRefresh` instead of the `render` event.
@@ -670,13 +734,16 @@ export const BasketView = View.extend({
         // only enable submit button, if ship url is given
         var ship_url = navigatorApp.options.config.get('ship-url');
         if (ship_url) {
-            $('#basket-submit-button').show().parent().addClass('btn-group');
+            $('#basket-submit-button').show();
         } else {
-            $('#basket-submit-button').hide().parent().removeClass('btn-group');
+            $('#basket-submit-button').hide();
         }
 
+        // Update the collection editor and keep it in sync with the model.
+        this.update_editor();
+
         // import clipboard content by intercepting paste event
-        $("#basket").off('paste').on('paste', function(e) {
+        this.editorEl.find('#basket').off('paste').on('paste', function(e) {
             e.preventDefault();
             var text = (e.originalEvent || e).clipboardData.getData('text');
             var entries = text.split(/[,;\r\n]/);
@@ -686,6 +753,12 @@ export const BasketView = View.extend({
                     _this.model.add(entry);
                 }
             });
+        });
+
+        // open the collection editor
+        $('#basket-editor-button').off('click').on('click', function(event) {
+            event.preventDefault();
+            _this.open_editor();
         });
 
         // basket import
@@ -710,10 +783,10 @@ export const BasketView = View.extend({
         });
 
         // submit selected documents to origin or 3rd-party system
-        $('#basket-submit-button').off('click').on('click', function() {
+        $('#basket-submit-button').off('click').on('click', function(event) {
+            event.preventDefault();
             if (_this.check_empty()) { return; }
-            var numbers = _this.model.get_numbers();
-            $('textarea#basket').val(numbers.join('\n'));
+            _this.submit_to_ship();
         });
 
 
@@ -741,6 +814,9 @@ export const BasketView = View.extend({
         });
 
         $(this.el).find('.btn-popover').each(function() {
+            bootstrap.Popover.getOrCreateInstance(this, {animation: false});
+        });
+        this.editorEl.find('.btn-popover').each(function() {
             bootstrap.Popover.getOrCreateInstance(this, {animation: false});
         });
 

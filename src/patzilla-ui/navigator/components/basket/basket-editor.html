@@ -1,0 +1,29 @@
+<div id="basket-editor-dialog" class="modal modal-info fade" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="basket-editor-label">
+
+    <div class="modal-dialog modal-lg modal-high" role="document">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h3 class="modal-title" id="basket-editor-label">Editor »<span id="basket-editor-title"></span>«</h3>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <div class="modal-body">
+
+                <p class="text-muted">
+                    This is the current collection of the project. Paste a list of document numbers
+                    to add them to the collection.
+                </p>
+
+                <textarea id="basket" class="col-12 monospace" rows="18" placeholder="collection of documents"><%= numbers_display %></textarea>
+
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+
+        </div>
+    </div>
+
+</div>

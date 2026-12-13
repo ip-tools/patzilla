@@ -7,6 +7,7 @@ const projectList = '#project-chooser-list';
 const actionsToggle =
   '#project-chooser-actions > .btn-group:not(#project-chooser-list) > button';
 const editor = '#project-name-editor .editable-container';
+const basketEditor = '#basket-editor-dialog';
 
 async function waitForActiveProject(page, name) {
 
@@ -21,13 +22,29 @@ async function waitForActiveProject(page, name) {
   }, name);
 
   await expect(page.locator(chooserName)).toHaveText(name);
-  await expect(page.locator('#basket')).toBeVisible();
+  await expect(page.locator('#basket-editor-button')).toBeVisible();
 }
 
 async function openNavigator(page) {
   const response = await page.goto('/navigator/');
   expect(response?.ok()).toBe(true);
-  await expect(page.locator('#basket')).toBeVisible();
+  await expect(page.locator('#basket-editor-button')).toBeVisible();
+}
+
+async function openBasketEditor(page) {
+  const dialog = page.locator(basketEditor);
+  if (!(await dialog.isVisible())) {
+    await page.locator('#basket-editor-button').click();
+  }
+  await expect(dialog).toBeVisible();
+}
+
+async function closeBasketEditor(page) {
+  const dialog = page.locator(basketEditor);
+  if (await dialog.isVisible()) {
+    await dialog.locator('.modal-footer .btn').click();
+    await expect(dialog).toBeHidden();
+  }
 }
 
 async function createProject(page, name) {
@@ -52,6 +69,8 @@ async function switchProject(page, name) {
 }
 
 async function pasteNumbers(page, text) {
+  await openBasketEditor(page);
+
   // Dispatch a paste event with clipboard data. The application handles the
   // event and performs its normal asynchronous saves and rerenders.
   await page.locator('#basket').evaluate((element, clipboardText) => {
@@ -73,6 +92,8 @@ async function expectBasket(page, numbers) {
   );
   await expect(page.locator('.basket-seen-count')).toHaveText('0');
 
+  await openBasketEditor(page);
+
   // The application pads each displayed number and may append rating marks.
   await expect
     .poll(async () => {
@@ -84,10 +105,40 @@ async function expectBasket(page, numbers) {
         .sort();
     })
     .toEqual([...numbers].sort());
+
+  await closeBasketEditor(page);
 }
 
 test.beforeEach(async ({ page }) => {
   await openNavigator(page);
+});
+
+test('shows the project hierarchy and opens the basket editor', async ({ page }) => {
+  const organization = await page.evaluate(() =>
+    window.navigatorApp.options.config.get('context')
+  );
+  await expect(page.locator('#project-organization')).toHaveText(organization);
+
+  // The project chooser sits above the query builder, and the basket controls
+  // are part of the same toolbar.
+  await expect(page.locator('#basket-form')).toHaveCount(0);
+  const projectBox = await page.locator('#project-chooser-area').boundingBox();
+  const queryBox = await page.locator('#querybuilder-region').boundingBox();
+  const reviewBox = await page.locator('#basket-review-button').boundingBox();
+  expect(projectBox.y + projectBox.height).toBeLessThanOrEqual(queryBox.y);
+  expect(reviewBox.x).toBeGreaterThanOrEqual(
+    projectBox.x + projectBox.width
+  );
+
+  await expect(page.locator(basketEditor)).toBeHidden();
+  await expect(page.locator('#basket')).toBeHidden();
+
+  await openBasketEditor(page);
+  await expect(page.locator('#basket')).toBeVisible();
+  await expect(page.locator('#basket-editor-title')).toHaveText(
+    await page.locator(chooserName).textContent()
+  );
+  await closeBasketEditor(page);
 });
 
 test('warns when an empty basket is reviewed', async ({ page }) => {

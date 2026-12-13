@@ -460,6 +460,76 @@ ul.breathe li {
     margin-top: 1.2em;
 }
 
+/* Project navigation and basket controls */
+.project-basket-toolbar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-bottom: 0.75rem;
+}
+
+#project-chooser-area {
+    flex: 0 0 auto;
+}
+
+#basket-region {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.project-chooser {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.project-hierarchy {
+    display: flex;
+    align-items: baseline;
+    min-width: 0;
+}
+
+.project-organization {
+    color: #6c757d;
+    font-size: 1.1rem;
+    white-space: nowrap;
+}
+
+.project-hierarchy-separator {
+    color: #6c757d;
+    margin: 0 0.35rem;
+}
+
+#project-name-editor {
+    font-size: 1.4rem;
+    font-weight: 600;
+    min-width: 0;
+}
+
+#project-name-editor a {
+    color: #333333;
+}
+
+#project-chooser-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.basket-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.basket-controls .basket-actions {
+    margin-left: auto;
+}
+
 
 /* Query expression history chooser */
 
@@ -932,12 +1002,6 @@ img.pdf-svg[src*=svg] { height/*\**/: 18px; width/*\**/: 18px; }
 
 /** Project management **/
 
-/*
-#project-chooser-actions button {
-    margin-bottom: 1em;
-}
-*/
-
 #project-name-editor form {
     display: unset;
 }
@@ -960,7 +1024,7 @@ img.pdf-svg[src*=svg] { height/*\**/: 18px; width/*\**/: 18px; }
 }
 
 /* Stick icon and text together; don't wrap. */
-#basket-form .btn {
+.basket-controls .btn {
     white-space: nowrap !important;
 }
 
