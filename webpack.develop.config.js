@@ -29,7 +29,7 @@ config.optimization.splitChunks = {
             name: "commons",
             filename: "commons.bundle.js",
             chunks: "initial",
-            minChunks: 3,
+            minChunks: 2,
             reuseExistingChunk: true,
         }
     }
