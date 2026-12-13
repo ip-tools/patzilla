@@ -18,25 +18,26 @@ test('uses the previous info palette and environment badge', async ({ page }) =>
     .toHaveCSS('background-color', 'rgb(23, 162, 184)');
 });
 
-test('formats the total result count for the current locale', async ({ page }) => {
-  const errors = [];
-  page.on('pageerror', (error) => errors.push(error.message));
+test.describe('result count formatting', () => {
+  test.use({ locale: 'en-US' });
 
-  const response = await page.goto('/navigator/');
-  expect(response?.ok()).toBe(true);
-  // Project and basket bootstrapping is asynchronous and resets the metadata
-  // after the view has rendered.
-  await page.waitForFunction(() => Boolean(window.navigatorApp?.basketModel));
+  test('formats the total result count', async ({ page }) => {
+    const errors = [];
+    page.on('pageerror', (error) => errors.push(error.message));
 
-  await page.evaluate(() => {
-    window.navigatorApp.metadata.set('result_count', 16384);
+    const response = await page.goto('/navigator/');
+    expect(response?.ok()).toBe(true);
+    // Project and basket bootstrapping is asynchronous and resets the metadata
+    // after the view has rendered.
+    await page.waitForFunction(() => Boolean(window.navigatorApp?.basketModel));
+
+    await page.evaluate(() => {
+      window.navigatorApp.metadata.set('result_count', 16384);
+    });
+
+    await expect(page.locator('#result-count-total')).toHaveText('16,384');
+    expect(errors).toEqual([]);
   });
-
-  const expected = await page.evaluate(() =>
-    new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 }).format(16384)
-  );
-  await expect(page.locator('#result-count-total')).toHaveText(expected);
-  expect(errors).toEqual([]);
 });
 
 test('keeps header branding within the viewport', async ({ page }) => {
