@@ -2,6 +2,9 @@
 
 ## Development
 
+- [ui] Replaced the `keyboarder` Git dependency with a small local helper that
+  renders `CTRL + RETURN`-style text as `<kbd>` keys on the hotkeys help page.
+  The existing shortcut styling was carried over.
 - [ui] Replaced the `jq-pagination` Git fork with the npm release. A scoped
   resolution makes the plugin use the application's jQuery instance, and a
   browser test covers the pager.

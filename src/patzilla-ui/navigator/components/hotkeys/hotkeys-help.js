@@ -5,8 +5,9 @@
 import {View} from 'marionette';
 
 require('jquery.shorten.1.0');
-require('keyboarder/keyboarder.js');
-require('keyboarder/keyboarder.css');
+require('./hotkeys-help.css');
+
+import {renderShortcuts} from './shortcuts';
 
 // Override key event listeners as no-ops, because they are not needed on the help page.
 var elbody = document.getElementsByTagName('body')[0];
@@ -27,6 +28,7 @@ export const HotkeysHelpView = View.extend({
 
     onDomRefresh: function() {
         console.log('HelpHotkeysView.onDomRefresh');
+        renderShortcuts(this.el);
         $(".expandable").shorten({showChars: 0, moreText: 'more', lessText: 'less'});
     },
 

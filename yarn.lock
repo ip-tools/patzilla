@@ -4458,13 +4458,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"keyboarder@https://github.com/ip-tools/KeyBoarder#1.0.2":
-  version: 1.0.2
-  resolution: "keyboarder@https://github.com/ip-tools/KeyBoarder.git#commit=2888d686f007951d8959eca72ed48640fbbe6563"
-  checksum: 10c0/8c1dc78150f60dc1c14fe858786ba6c09ea559cd389b241ae3f2b5bc7bbcea95873dc826036642f6a76e483ec179620528ce96d021a0119bb2b8c154fa5fd903
-  languageName: node
-  linkType: hard
-
 "kind-of@npm:^6.0.2":
   version: 6.0.3
   resolution: "kind-of@npm:6.0.3"
@@ -5188,7 +5181,6 @@ __metadata:
     jquery.viewport: "npm:^1"
     jrumble: "npm:^1"
     json-loader: "npm:^0.5"
-    keyboarder: "https://github.com/ip-tools/KeyBoarder#1.0.2"
     license-webpack-plugin: "npm:^4"
     localforage: "npm:^1.10"
     localforage-backbone: "npm:^0.6"

@@ -59,7 +59,6 @@
     "jquery.redirect": "^1",
     "jquery.viewport": "^1",
     "jrumble": "^1",
-    "keyboarder": "https://github.com/ip-tools/KeyBoarder#1.0.2",
     "localforage": "^1.10",
     "localforage-backbone": "^0.6",
     "lz-string": "^1",
