@@ -154,7 +154,7 @@ class PrefixedObject:
         elif (f == 0):
             diag = Diagnostic()
             diag.code = 15
-            diag.details = "Null indexset: %s" % (irt.index)
+            diag.details = "Null indexset: %s" % (self.value)
             raise(diag)
         elif f >= 0:
             self.prefix = self.value[:f].lower()
