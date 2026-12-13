@@ -2,6 +2,8 @@
 
 ## Development
 
+- [ui] Restored leaving the zoomed fulltext editor by clicking the active
+  "Standard" tab in the query builder.
 - [ui] Moved the "Start search" action next to the top pagination and wrapped
   the query modifiers into a flyout opened from the "Search modifiers" item in
   the search utilities menu. This dissolves the former `query-actions` row and

@@ -119,6 +119,18 @@ const QueryBuilderView = View.extend({
         // User interface flavor chooser
         // -----------------------------
 
+        // Clicking the already active "Standard" tab does not emit
+        // "shown.bs.tab". Handle it explicitly to restore the regular field
+        // view when leaving a zoomed form field.
+        $('#querybuilder-flavor-chooser button[data-value="comfort"]').off('click.zoomed').on('click.zoomed', function() {
+            var fieldset = $('#querybuilder-comfort-form > fieldset');
+            var zoomed_element = fieldset.children('.field-zoomed:visible');
+            if (!zoomed_element.length) return;
+            var fieldname = zoomed_element.find('textarea').data('name');
+            _this.comfort_form_zoomed_to_regular_data();
+            _this.comfort_form_zoomed_to_regular_ui(fieldset.find('input[name="' + fieldname + '"]'));
+        });
+
         $('#querybuilder-flavor-chooser button[data-bs-toggle="tab"]').on('shown.bs.tab', function (e) {
 
             //e.target // activated tab
