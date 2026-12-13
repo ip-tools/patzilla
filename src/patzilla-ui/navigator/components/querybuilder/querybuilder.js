@@ -13,6 +13,10 @@ require('select2/dist/js/select2.js');
 require('select2/dist/css/select2.css');
 require('jquery-caret-plugin/dist/jquery.caret');
 
+const SearchActionsView = View.extend({
+    template: require('./search-actions.html'),
+});
+
 const QueryBuilderView = View.extend({
 
     template: require('./querybuilder.html'),
@@ -65,7 +69,7 @@ const QueryBuilderView = View.extend({
         });
 
         // Capture toggling any modifier button
-        $('#querybuilder-area').off('change.modifiers').on('change.modifiers', 'input.btn-check', function() {
+        $('#querybuilder-area, #querybuilder-modifier-elements').off('change.modifiers').on('change.modifiers', 'input.btn-check', function() {
             navigatorApp.metadata.dirty(true);
         });
 
@@ -233,6 +237,49 @@ const QueryBuilderView = View.extend({
 
 
         // ------------------------------------------
+        //   Search modifiers flyout
+        // ------------------------------------------
+
+        var modifier_flyout = $('#querybuilder-modifier-flyout');
+        var modifier_toggle = $('#btn-query-modifiers');
+
+        function set_modifier_flyout_open(open) {
+            modifier_flyout.prop('hidden', !open);
+            modifier_toggle.attr('aria-expanded', open ? 'true' : 'false');
+        }
+
+        // Re-opening the utilities menu must dismiss the flyout, because the
+        // flyout otherwise covers the menu.
+        $('.search-more-dropdown').parent()
+            .off('show.bs.dropdown.modifiers-flyout')
+            .on('show.bs.dropdown.modifiers-flyout', function() {
+                set_modifier_flyout_open(false);
+            });
+
+        modifier_toggle.off('click.modifiers-flyout').on('click.modifiers-flyout', function(event) {
+            event.preventDefault();
+            set_modifier_flyout_open(modifier_flyout.prop('hidden'));
+        });
+
+        $('#btn-query-modifiers-close').off('click.modifiers-flyout').on('click.modifiers-flyout', function() {
+            set_modifier_flyout_open(false);
+            $('.search-more-dropdown').trigger('focus');
+        });
+
+        $(document).off('click.modifiers-flyout').on('click.modifiers-flyout', function(event) {
+            if (modifier_flyout.prop('hidden')) return;
+            if ($(event.target).closest('#search-actions').length) return;
+            set_modifier_flyout_open(false);
+        });
+
+        $(document).off('keydown.modifiers-flyout').on('keydown.modifiers-flyout', function(event) {
+            if (event.key !== 'Escape' || modifier_flyout.prop('hidden')) return;
+            set_modifier_flyout_open(false);
+            $('.search-more-dropdown').trigger('focus');
+        });
+
+
+        // ------------------------------------------
         //   common form behavior
         // ------------------------------------------
 
@@ -262,7 +309,7 @@ const QueryBuilderView = View.extend({
         // When changing a mode button which augments search behavior, recompute
         // the upstream query expression for search backends where query_data
         // modifiers already influence the expression building.
-        $('#querybuilder-area').off('change.recompute').on('change.recompute', 'input[data-recompute="true"]', function() {
+        $('#querybuilder-area, #querybuilder-modifier-elements').off('change.recompute').on('change.recompute', 'input[data-recompute="true"]', function() {
             var datasource_info = _this.get_datasource_info();
             if (datasource_info.recompute_query_on_modechange) {
                 _this.compute_comfort_query();
@@ -1279,7 +1326,7 @@ const QueryBuilderView = View.extend({
     },
 
     setup_common_form: function() {
-        var container = $('#querybuilder-area');
+        var container = $('#querybuilder-area, #querybuilder-modifier-elements');
         var datasource_info = this.get_datasource_info();
 
         // Display button "(Remove|Replace) family members" only for certain search backends
@@ -1489,7 +1536,7 @@ const QueryBuilderView = View.extend({
             }
         }
 
-        var elements = $('#querybuilder-area').find(modifier_buttons_selector);
+        var elements = $('#querybuilder-area, #querybuilder-modifier-elements').find(modifier_buttons_selector);
         return elements;
     },
 
@@ -1632,8 +1679,8 @@ const QueryBuilderView = View.extend({
 
         var datasource_info = this.get_datasource_info();
         if (datasource_info.querybuilder.enable_sorting) {
-            var field_chooser = $('#querybuilder-area').find('#sort-field-chooser');
-            var order_chooser = $('#querybuilder-area').find('#sort-order-chooser');
+            var field_chooser = $('#querybuilder-modifier-elements').find('#sort-field-chooser');
+            var order_chooser = $('#querybuilder-modifier-elements').find('#sort-order-chooser');
             var sort_field = field_chooser.val();
             var sort_order = order_chooser.data('value');
             if (sort_field && sort_order) {
@@ -1750,6 +1797,9 @@ function select2_reset(element) {
 navigatorApp.on("before:start", function(options) {
 
     this.listenToOnce(this, 'application:init', function() {
+        this.searchActionsView = new SearchActionsView({});
+        this.mainView.showChildView('searchActionsRegion', this.searchActionsView);
+
         this.queryBuilderView = new QueryBuilderView({});
         this.mainView.showChildView('queryBuilderRegion', this.queryBuilderView);
     });
