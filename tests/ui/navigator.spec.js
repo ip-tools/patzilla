@@ -18,6 +18,28 @@ test('uses the previous info palette and environment badge', async ({ page }) =>
     .toHaveCSS('background-color', 'rgb(23, 162, 184)');
 });
 
+test.describe('result count formatting', () => {
+  test.use({ locale: 'en-US' });
+
+  test('formats the total result count', async ({ page }) => {
+    const errors = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+
+    const response = await page.goto('/navigator/');
+    expect(response?.ok()).toBe(true);
+    // Project and basket bootstrapping is asynchronous and resets the metadata
+    // after the view has rendered.
+    await page.waitForFunction(() => Boolean(window.navigatorApp?.basketModel));
+
+    await page.evaluate(() => {
+      window.navigatorApp.metadata.set('result_count', 16384);
+    });
+
+    await expect(page.locator('#result-count-total')).toHaveText('16,384');
+    expect(errors).toEqual([]);
+  });
+});
+
 test('keeps header branding within the viewport', async ({ page }) => {
   const response = await page.goto('/navigator/');
 

@@ -2,6 +2,8 @@
 
 ## Development
 
+- [ui] Replaced the `autonumeric` dependency with `Intl.NumberFormat` for the
+  total result count and regenerated the frontend license notices.
 - [ui] Consolidated the application configuration, JavaScript bundle, and
   vendor stylesheet includes of the navigator pages into shared template
   definitions.
