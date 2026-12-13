@@ -5,40 +5,42 @@
 
 <div class="basket-controls">
 
-    <!-- basket status -->
-    <div class="basket-status btn-group do-not-print">
-        <button id="basket-review-button"
-                type="button"
-                class="btn btn-secondary btn-popover" data-value="review"
-                data-bs-toggle="popover" data-bs-trigger="hover" data-bs-placement="bottom"
-                data-bs-content="Review documents"
-                >
-            <i class="glyphicon glyphicon-arrow-left glyphicon-large"></i>
-            &nbsp;
-            Review
-        </button>
-        <button id="basket-entry-count-button"
-                type="button"
-                class="btn btn-secondary btn-popover disabled"
-                data-bs-toggle="popover" data-bs-trigger="hover" data-bs-placement="bottom"
-                data-bs-content="Number of rated documents"
-                >
-            <i class="glyphicon glyphicon-pushpin"></i>
-            <span class="basket-entry-count"></span>
-        </button>
-        <button id="basket-seen-count-button"
-                type="button"
-                class="btn btn-secondary btn-popover disabled"
-                data-bs-toggle="popover" data-bs-trigger="hover" data-bs-placement="bottom"
-                data-bs-content="Number of seen but unrated documents"
-                >
-            <i class="glyphicon glyphicon-eye-open"></i>
-            <span class="basket-seen-count"></span>
-        </button>
-    </div>
+    <div class="basket-actions do-not-print">
 
-    <!-- basket actions -->
-    <div class="basket-actions btn-group do-not-print">
+        <!-- basket status -->
+        <div class="basket-status btn-group">
+            <button id="basket-review-button"
+                    type="button"
+                    class="btn btn-secondary btn-popover" data-value="review"
+                    data-bs-toggle="popover" data-bs-trigger="hover" data-bs-placement="bottom"
+                    data-bs-content="Review documents"
+                    >
+                <i class="glyphicon glyphicon-arrow-left glyphicon-large"></i>
+                &nbsp;
+                Review
+            </button>
+            <button id="basket-entry-count-button"
+                    type="button"
+                    class="btn btn-secondary btn-popover disabled"
+                    data-bs-toggle="popover" data-bs-trigger="hover" data-bs-placement="bottom"
+                    data-bs-content="Number of rated documents"
+                    >
+                <i class="glyphicon glyphicon-pushpin"></i>
+                <span class="basket-entry-count"></span>
+            </button>
+            <button id="basket-seen-count-button"
+                    type="button"
+                    class="btn btn-secondary btn-popover disabled"
+                    data-bs-toggle="popover" data-bs-trigger="hover" data-bs-placement="bottom"
+                    data-bs-content="Number of seen but unrated documents"
+                    >
+                <i class="glyphicon glyphicon-eye-open"></i>
+                <span class="basket-seen-count"></span>
+            </button>
+        </div>
+
+        <!-- basket commands -->
+        <div class="basket-commands btn-group">
 
         <button
                 id="basket-submit-button"
@@ -108,6 +110,8 @@
 
         </ul>
         -->
+
+        </div>
 
     </div>
 

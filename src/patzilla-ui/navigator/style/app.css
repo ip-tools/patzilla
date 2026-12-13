@@ -478,6 +478,10 @@ ul.breathe li {
     min-width: 0;
 }
 
+#project-actions-area {
+    flex: 0 0 auto;
+}
+
 .project-chooser {
     display: flex;
     align-items: center;
@@ -512,21 +516,19 @@ ul.breathe li {
     color: #333333;
 }
 
-#project-chooser-actions {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.25rem;
-}
-
 .basket-controls {
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    justify-content: flex-end;
     flex-wrap: wrap;
     gap: 0.5rem;
 }
 
-.basket-controls .basket-actions {
+.basket-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
     margin-left: auto;
 }
 

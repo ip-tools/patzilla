@@ -4,8 +4,7 @@ test.use({ storageState: { cookies: [], origins: [] } });
 
 const chooserName = '#project-chooser-name';
 const projectList = '#project-chooser-list';
-const actionsToggle =
-  '#project-chooser-actions > .btn-group:not(#project-chooser-list) > button';
+const actionsToggle = '#project-actions > button';
 const editor = '#project-name-editor .editable-container';
 const basketEditor = '#basket-editor-dialog';
 
@@ -120,15 +119,32 @@ test('shows the project hierarchy and opens the basket editor', async ({ page })
   await expect(page.locator('#project-organization')).toHaveText(organization);
 
   // The project chooser sits above the query builder, and the basket controls
-  // are part of the same toolbar.
+  // are part of the same toolbar, right-aligned before the project actions.
   await expect(page.locator('#basket-form')).toHaveCount(0);
+  await expect(page.locator('.basket-actions .basket-status')).toHaveCount(1);
   const projectBox = await page.locator('#project-chooser-area').boundingBox();
   const queryBox = await page.locator('#querybuilder-region').boundingBox();
   const reviewBox = await page.locator('#basket-review-button').boundingBox();
+  const exportBox = await page.locator('#dossier-export-button').boundingBox();
+  const projectActionsBox = await page.locator('#project-actions').boundingBox();
   expect(projectBox.y + projectBox.height).toBeLessThanOrEqual(queryBox.y);
   expect(reviewBox.x).toBeGreaterThanOrEqual(
     projectBox.x + projectBox.width
   );
+  expect(projectActionsBox.x).toBeGreaterThanOrEqual(
+    exportBox.x + exportBox.width
+  );
+
+  // Changing the project name length must not move the right-aligned controls.
+  const longName = 'Project with a much longer name';
+  await page.evaluate((name) => {
+    window.navigatorApp.project.save({ name });
+  }, longName);
+  await expect(page.locator(chooserName)).toHaveText(longName);
+  const reviewBoxAfter = await page
+    .locator('#basket-review-button')
+    .boundingBox();
+  expect(reviewBoxAfter.x).toBeCloseTo(reviewBox.x, 1);
 
   await expect(page.locator(basketEditor)).toBeHidden();
   await expect(page.locator('#basket')).toBeHidden();

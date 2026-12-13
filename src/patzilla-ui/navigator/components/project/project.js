@@ -501,13 +501,82 @@ export const ProjectChooserView = View.extend({
             navigatorApp.trigger('project:load', projectname);
         });
 
+    },
 
-        // 4. setup mode buttons
+    start_create_project: function() {
+
+        var _this = this;
+
+        // swap projectname chooser from renaming to creation functionality
+        var chooser = $('#project-chooser-name');
+        chooser.off();
+        chooser.editable('destroy');
+        chooser.editable({
+            mode: 'inline',
+            toggle: 'manual',
+            placeholder: 'Enter new project name',
+            success: function(response, projectname) {
+                navigatorApp.trigger('project:load', projectname);
+                navigatorApp.ui.notify(
+                    'Project "' + projectname + '" created.',
+                    {type: 'success', icon: 'glyphicon-plus'});
+            },
+            validate: function(value) {
+                return _this.projectname_validate(value);
+            },
+        });
+
+        chooser.editable('show');
+        chooser.editable('setValue', '');
+
+        chooser.on('hidden', function(event, reason) {
+            if (reason != 'save') {
+                chooser.editable('destroy');
+                _this.setup_ui();
+            }
+        });
+
+    },
+
+    set_name: function(name) {
+        // set project name
+        if (name) {
+            $('#project-chooser-name').editable('setValue', name);
+        } else {
+            $('#project-chooser-name').hide();
+        }
+    },
+
+    clear: function() {
+        this.set_name();
+        $(this.data_list_selector).empty();
+    },
+
+});
+
+
+export const ProjectActionsView = View.extend({
+
+    template: require('./project-actions.html'),
+
+    initialize: function() {
+        console.log('ProjectActionsView.initialize');
+
+        this.listenTo(this.model, "change", this.render);
+        this.listenTo(this, "render", this.setup_ui);
+    },
+
+    setup_ui: function() {
+        console.log('ProjectActionsView.setup_ui');
+
+        var _this = this;
+
+        // setup mode buttons
         var mode_seen_button = $(this.el).find('#mode-seen-fade-button');
         var mode_seen_checkbox = mode_seen_button.find('#mode-seen-fade');
 
         // propagate checkbox state from data model to user interface
-        var mode_seen_user = _this.model.get('mode_fade_seen');
+        var mode_seen_user = this.model.get('mode_fade_seen');
         if (mode_seen_user) {
             mode_seen_checkbox.prop('checked', true);
         }
@@ -538,7 +607,7 @@ export const ProjectChooserView = View.extend({
         });
 
 
-        // 5. bind project action buttons
+        // bind project action buttons
         var delete_button = $(this.el).find('#project-delete-button');
         delete_button.off('click');
         delete_button.on('click', function(e) {
@@ -594,36 +663,7 @@ export const ProjectChooserView = View.extend({
             var dropdown_toggle = dropdown_menu.siblings('.dropdown-toggle')[0];
             dropdown_toggle && bootstrap.Dropdown.getOrCreateInstance(dropdown_toggle).hide();
 
-            // swap projectname chooser from renaming to creation functionality
-            var chooser = $('#project-chooser-name');
-            chooser.off();
-
-            var value_old = chooser.editable('getValue', true);
-            chooser.editable('destroy');
-            chooser.editable({
-                mode: 'inline',
-                toggle: 'manual',
-                placeholder: 'Enter new project name',
-                success: function(response, projectname) {
-                    navigatorApp.trigger('project:load', projectname);
-                    navigatorApp.ui.notify(
-                        'Project "' + projectname + '" created.',
-                        {type: 'success', icon: 'glyphicon-plus'});
-                },
-                validate: function(value) {
-                    return _this.projectname_validate(value);
-                },
-            });
-
-            chooser.editable('show');
-            chooser.editable('setValue', '');
-
-            chooser.on('hidden', function(event, reason) {
-                if (reason != 'save') {
-                    chooser.editable('destroy');
-                    _this.setup_ui();
-                }
-            });
+            navigatorApp.projectChooserView.start_create_project();
 
         });
 
@@ -759,20 +799,6 @@ export const ProjectChooserView = View.extend({
 
         return result;
 
-    },
-
-    set_name: function(name) {
-        // set project name
-        if (name) {
-            $('#project-chooser-name').editable('setValue', name);
-        } else {
-            $('#project-chooser-name').hide();
-        }
-    },
-
-    clear: function() {
-        this.set_name();
-        $(this.data_list_selector).empty();
     },
 
 });

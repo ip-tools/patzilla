@@ -5,8 +5,7 @@ test.use({ storageState: { cookies: [], origins: [] } });
 const chooserName = '#project-chooser-name';
 const editor = '#project-name-editor .editable-container';
 const projectList = '#project-chooser-list';
-const actionsToggle =
-  '#project-chooser-actions > .btn-group:not(#project-chooser-list) > button';
+const actionsToggle = '#project-actions > button';
 
 async function waitForActiveProject(page, name) {
 

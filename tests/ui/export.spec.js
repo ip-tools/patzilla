@@ -2,8 +2,7 @@ const { test, expect } = require('@playwright/test');
 
 test.use({ storageState: { cookies: [], origins: [] } });
 
-const actionsToggle =
-  '#project-chooser-actions > .btn-group:not(#project-chooser-list) > button';
+const actionsToggle = '#project-actions > button';
 const editor = '#project-name-editor .editable-container';
 const basketEditor = '#basket-editor-dialog';
 
