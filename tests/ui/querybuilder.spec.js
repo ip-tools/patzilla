@@ -57,10 +57,24 @@ async function openQueryBuilder(page) {
     await dpma.click();
   }
 
-  await expect(page.locator('#sorting-chooser')).toBeVisible();
+  await expect(page.locator('#querybuilder-modifier-elements')).toBeAttached();
+  await expect(page.locator('#querybuilder-modifier-flyout')).toBeHidden();
+}
+
+async function openSearchModifiers(page) {
+  const flyout = page.locator('#querybuilder-modifier-flyout');
+  if (await flyout.isVisible()) {
+    return;
+  }
+
+  await page.locator('.search-more-dropdown').click();
+  await page.locator('#btn-query-modifiers').click();
+  await expect(flyout).toBeVisible();
 }
 
 async function chooseSortField(page, sort) {
+  await openSearchModifiers(page);
+
   const selection = page.locator(
     '#sort-field-chooser + .select2 .select2-selection'
   );
@@ -217,6 +231,7 @@ test('switches query modes and clears Standard form values', async ({ page }) =>
 });
 
 test('selects and clears order modifiers', async ({ page }) => {
+  await openSearchModifiers(page);
   const first = page.locator('#mode-order-first-pub');
   const recent = page.locator('#mode-order-recent-pub');
   const firstLabel = page.locator('label[for="mode-order-first-pub"]');
@@ -237,6 +252,7 @@ test('selects and clears order modifiers', async ({ page }) => {
 });
 
 test('clears order modifiers when resetting the form', async ({ page }) => {
+  await openSearchModifiers(page);
   const first = page.locator('#mode-order-first-pub');
   const recent = page.locator('#mode-order-recent-pub');
 
@@ -258,6 +274,7 @@ test('clears order modifiers when resetting the form', async ({ page }) => {
 });
 
 test('clears an active family modifier on re-click', async ({ page }) => {
+  await openSearchModifiers(page);
   const remove = page.locator('#family-mode-remove');
   const replace = page.locator('#family-mode-replace');
   const removeLabel = page.locator('label[for="family-mode-remove"]');
@@ -334,6 +351,37 @@ test('initializes the permalink popover after it is shown', async ({ page }) => 
   await expect(popover.locator('#permalink-copy')).toBeVisible();
   await expect(popover.locator('#permalink-open')).toBeVisible();
   await expect(popover.locator('#permalink-expiration')).toBeVisible();
+});
+
+test('opens search modifiers from the more menu and closes them again', async ({
+  page,
+}) => {
+  const flyout = page.locator('#querybuilder-modifier-flyout');
+  const toggle = page.locator('#btn-query-modifiers');
+
+  await expect(flyout).toBeHidden();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+
+  await openSearchModifiers(page);
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.locator('#modifier-full-cycle')).toBeAttached();
+
+  await page.keyboard.press('Escape');
+  await expect(flyout).toBeHidden();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+
+  // Clicking outside also dismisses the flyout.
+  await openSearchModifiers(page);
+  await page.locator('#querybuilder-flavor-chooser [data-value="comfort"]').click();
+  await expect(flyout).toBeHidden();
+
+  // The search action lives next to the top pagination, not in the query builder.
+  await expect(
+    page.locator('.search-pager-toolbar .btn-query-perform')
+  ).toHaveCount(1);
+  await expect(page.locator('#querybuilder-area .btn-query-perform')).toHaveCount(
+    0
+  );
 });
 
 test('replaces and clears a sort field and cycles the direction', async ({
