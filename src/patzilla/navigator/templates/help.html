@@ -5,19 +5,8 @@
 
 <%block name="application">
 
-<!-- Application bundle -->
-% if h.development_mode():
-<script type="text/javascript" src="/static/assets/commons.bundle.js"></script>
-<script type="text/javascript" src="/static/assets/app-help.bundle.js"></script>
-% else:
-<script type="text/javascript" src="/static/assets/commons.bundle.min.js"></script>
-<script type="text/javascript" src="/static/assets/app-help.bundle.min.js"></script>
-% endif
-
-<!-- Vendor stylesheet -->
-% if 'ui.stylesheet' in theme:
-<link rel="stylesheet" href="${ theme['ui.stylesheet'] }">
-% endif
+${self.application_bundle('help') | n}
+${self.vendor_stylesheet() | n}
 
 
 ## title / headline

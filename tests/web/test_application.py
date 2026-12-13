@@ -173,6 +173,38 @@ def test_pages(web_client):
     assert web_client.get("/portfolio-demo?query=foo").status_code == 200
 
 
+def test_page_assets(web_client):
+    """Every page includes the shared bootstrap assets, using development bundles."""
+    pages = {
+        "/navigator/": ("app-standalone", True),
+        "/navigator/login": ("app-login", False),
+        "/navigator/auth/magic/verify": ("app-login", False),
+        "/navigator/help/hotkeys": ("app-help", False),
+        "/navigator/embed/item": ("app-embedded", True),
+        "/navigator/admin/user/create": ("app-admin", True),
+    }
+    for path, (bundle, has_configuration) in pages.items():
+        response = web_client.get(path)
+        assert response.status_code == 200
+        assert '<script type="text/javascript" src="/static/assets/commons.bundle.js"></script>' in response.text
+        assert f'<script type="text/javascript" src="/static/assets/{bundle}.bundle.js"></script>' in response.text
+        assert '<link rel="stylesheet" href="/static/patzilla.css">' in response.text
+        assert ".bundle.min.js" not in response.text
+        assert ("var navigator_configuration =" in response.text) is has_configuration
+
+
+def test_page_assets_release(tmp_path):
+    """Release mode uses the minified bundles."""
+    configuration = WEB_CONFIGURATION.replace("development_mode = true", "development_mode = false")
+    with make_client(tmp_path, configuration) as client:
+        response = client.get("/navigator/")
+        assert response.status_code == 200
+        assert '<script type="text/javascript" src="/static/assets/commons.bundle.min.js"></script>' in response.text
+        assert '<script type="text/javascript" src="/static/assets/app-standalone.bundle.min.js"></script>' in response.text
+        assert "/static/assets/commons.bundle.js" not in response.text
+        assert "/static/assets/app-standalone.bundle.js" not in response.text
+
+
 def test_pages_without_vendor(tmp_path):
     """
     Minimal configurations without any branding information render with generic defaults.
