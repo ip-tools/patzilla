@@ -5,10 +5,10 @@
 import {MarionetteController} from "patzilla.lib.marionette";
 
 /**
- * Controls repository workspace navigation for search, collection, export,
+ * Controls project workspace navigation for search, collection, export,
  * keywords, and project settings.
  */
-const RepositoryWorkspaceController = MarionetteController.extend({
+const ProjectWorkspaceController = MarionetteController.extend({
 
     // Tabs which are backed by a content pane.
     panes: {
@@ -204,5 +204,5 @@ const RepositoryWorkspaceController = MarionetteController.extend({
 
 // Setup component
 navigatorApp.on("before:start", function(options) {
-    this.repositoryWorkspace = new RepositoryWorkspaceController();
+    this.projectWorkspace = new ProjectWorkspaceController();
 });

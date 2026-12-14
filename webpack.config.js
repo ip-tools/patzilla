@@ -271,7 +271,7 @@ const config = {
             'patzilla.navigator.app.ui':                     path.resolve(__ui, 'navigator', 'app', 'ui'),
             'patzilla.navigator.app.results':                path.resolve(__ui, 'navigator', 'app', 'results'),
             'patzilla.navigator.app.document':               path.resolve(__ui, 'navigator', 'app', 'document'),
-            'patzilla.navigator.workspace.repository':       path.resolve(__ui, 'navigator', 'workspace', 'repository'),
+            'patzilla.navigator.workspace.project':          path.resolve(__ui, 'navigator', 'workspace', 'project'),
             'patzilla.navigator.style':                      path.resolve(__ui, 'navigator', 'style'),
             'patzilla.navigator.util.linkmaker':             path.resolve(__ui, 'navigator', 'util', 'linkmaker'),
             'patzilla.navigator.util.patentnumbers':         path.resolve(__ui, 'navigator', 'util', 'patentnumbers'),

@@ -276,7 +276,7 @@ export const HotkeysPlugin = MarionetteController.extend({
 
         // Basket review action
         $(selector).on('keydown', null, 'ctrl+shift+r', function(event) {
-            _this.app.repositoryWorkspace.activate('review');
+            _this.app.projectWorkspace.activate('review');
         });
 
     },
