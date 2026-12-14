@@ -90,7 +90,7 @@ test('places project creation in the main menu', async ({ page }) => {
   await expect(create).toHaveCount(1);
   await expect(create).not.toHaveClass(/disabled/);
   await expect(create).toHaveAttribute('aria-disabled', 'false');
-  await expect(page.locator('#project-actions #project-create-button')).toHaveCount(0);
+  await expect(page.locator('#settings-panel #project-create-button')).toHaveCount(0);
 });
 
 test('groups project data actions into a danger zone', async ({ page }) => {

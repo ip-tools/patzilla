@@ -1084,22 +1084,23 @@ export const NavigatorApp = Application.extend({
         if (this.projectChooserView) {
             this.projectChooserView.stopListening();
         }
-        if (this.projectActionsView) {
-            this.projectActionsView.stopListening();
+        if (this.settingsView) {
+            this.settingsView.stopListening();
         }
-        const { ProjectChooserView, ProjectActionsView } = require("patzilla.navigator.components.project/project");
+        const { ProjectChooserView } = require("patzilla.navigator.components.project/project");
+        const { SettingsView } = require("patzilla.navigator.components.settings/settings");
         this.projectChooserView = new ProjectChooserView({
             el: $('#project-chooser-area')[0],
             model: project,
             collection: project.collection,
         });
         this.projectChooserView.render();
-        this.projectActionsView = new ProjectActionsView({
-            el: $('#project-actions-area')[0],
+        this.settingsView = new SettingsView({
+            el: $('#settings-region')[0],
             model: project,
             collection: project.collection,
         });
-        this.projectActionsView.render();
+        this.settingsView.render();
 
         // activate storage actions
         this.storage.setup_ui();
