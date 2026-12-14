@@ -5,19 +5,8 @@
 - [mw] Normalized OPS error response header names to lowercase. Upstream now
   sends headers like `Content-Type` instead of `content-type`, which broke JSON
   Pointer lookups in error envelopes and the backend error panel.
-- [ui] Reorganized the navigator content area into workspace tabs for Search,
-  Edit, Review, Export, Keywords, and Settings. The collection editor, export,
-  and keyword dialogs became dedicated panels. Project import and export plus
-  the "Fade seen documents" option moved into the Settings panel, which also
-  gained a project rename form. Collection counters stay visible in the
-  workspace header across all tabs.
-- [ui] Added meaningful icons to the workspace tabs.
-- [ui] Enabled the header search action to return to the Search workspace tab.
-- [ui] Made the export panel fill the page and pinned its footer to the bottom.
-- [ui] The Review tab now shows results and pagination without the query builder
-  or search actions. Export format controls align with the result columns,
-  keyword styles precede their keyword inputs, and the redundant keyword
-  editor item was removed from the main menu.
+- [ui] Modernized the navigator workspace with tabbed Search, Edit, Review,
+  Export, Keywords, and Settings panels, including dedicated project settings.
 - [ui] Restored the user-friendly message for expired permalinks. Backend
   errors had been flattened to plain strings, so the navigator displayed the
   raw technical error instead. The contact sentence is omitted when no

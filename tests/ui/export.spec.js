@@ -4,6 +4,7 @@ test.use({ storageState: { cookies: [], origins: [] } });
 
 const editor = '#project-name-editor .editable-container';
 const basketEditor = '#basket-editor';
+const projectList = '#project-chooser-list';
 const editTab = '#workspace-tab-edit';
 const searchTab = '#workspace-tab-search';
 const exportTab = '#workspace-tab-export';
@@ -21,6 +22,26 @@ async function createProject(page, name) {
   await page.locator(`${editor} .editable-input input`).fill(name);
   await page.locator(`${editor} .editable-submit`).click();
 
+  await page.waitForFunction((expectedName) => {
+    const app = window.navigatorApp;
+    return Boolean(
+      app?.project &&
+      app.project.get('name') === expectedName &&
+      app.options.config.get('project') === expectedName
+    );
+  }, name);
+  await expect(page.locator('#project-chooser-name')).toHaveText(name);
+}
+
+async function switchProject(page, name) {
+  await page.locator(`${projectList} > button`).click();
+
+  const entry = page
+    .locator(`${projectList} .dropdown-menu a`)
+    .filter({ has: page.getByText(name, { exact: true }) });
+
+  await expect(entry).toHaveCount(1);
+  await entry.click();
   await page.waitForFunction((expectedName) => {
     const app = window.navigatorApp;
     return Boolean(
@@ -78,6 +99,30 @@ test('does not export an empty basket', async ({ page }) => {
     "An empty collection can't be exported, please add some documents."
   );
   await expect(page.locator('#workspace-pane-export')).toBeHidden();
+});
+
+test('refreshes the export panel after switching projects', async ({ page }) => {
+  test.slow();
+
+  await createProject(page, 'Alpha');
+  await pasteNumbers(page, 'EP1000000A1');
+  await createProject(page, 'Beta');
+  await pasteNumbers(page, 'US1234567A');
+
+  await switchProject(page, 'Alpha');
+  await page.locator(exportTab).click();
+
+  const dialog = page.locator('#export-dialog');
+  const display = dialog.locator('label[for="export-format-display"]');
+  await expect(dialog.locator('#export_title')).toHaveText('Alpha');
+  await display.click();
+  await expect(dialog.locator('#result-content-rated')).toHaveValue('EP1000000A1');
+
+  // Keep Export open while replacing the project, then use its content.
+  await switchProject(page, 'Beta');
+  await expect(page.locator('#workspace-tab-export')).toHaveClass(/active/);
+  await expect(dialog.locator('#export_title')).toHaveText('Beta');
+  await expect(dialog.locator('#result-content-rated')).toHaveValue('US1234567A');
 });
 
 test('updates document content when the panel is reopened', async ({ page }) => {

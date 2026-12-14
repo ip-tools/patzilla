@@ -34,6 +34,7 @@ const EmbeddingController = MarionetteController.extend({
 
     hide_umbrella: function() {
         $('.header-container').hide();
+        $('.workspace-header').hide();
         $('#ops-pagination-region-top').hide();
         $('#ops-pagination-region-bottom').hide();
         //$('.page-footer').hide();

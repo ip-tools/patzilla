@@ -87,6 +87,24 @@ test('runs the review action from the review tab', async ({ page }) => {
   await expect(page.locator('#workspace-tab-search')).toHaveClass(/active/);
   await expect(page.locator('#querybuilder-basket-area')).toBeVisible();
   await expect(page.locator('#search-actions-region')).toBeVisible();
+
+  // The review shortcut must select Review instead of the hidden Search pane.
+  await page.evaluate(() => {
+    const event = $.Event('keydown');
+    event.which = 82;
+    event.ctrlKey = true;
+    event.shiftKey = true;
+    $(document).trigger(event);
+  });
+  await expect(page.locator('#workspace-tab-review')).toHaveClass(/active/);
+  await expect(page.locator('#workspace-pane-search')).toBeVisible();
+});
+
+test('hides the workspace header in embedded mode', async ({ page }) => {
+  const response = await page.goto('/navigator/embed/item?type=patent&pn=EP0666667A2');
+  expect(response?.ok()).toBe(true);
+  await page.waitForFunction(() => Boolean(window.navigatorApp?.embeddingController));
+  await expect(page.locator('.workspace-header')).toBeHidden();
 });
 
 test('persists the fade seen documents feature', async ({ page }) => {

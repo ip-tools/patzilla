@@ -17,6 +17,9 @@ export const SettingsView = View.extend({
     initialize: function() {
         console.log('SettingsView.initialize');
 
+        // Preserve an unfinished rename across unrelated model changes.
+        this.rename_draft = undefined;
+
         this.listenTo(this.model, "change", this.render);
         this.listenTo(this, "render", this.setup_ui);
     },
@@ -29,13 +32,21 @@ export const SettingsView = View.extend({
         // Rename the project from the settings panel.
         var rename_input = $(this.el).find('#project-settings-name');
         var rename_button = $(this.el).find('#project-rename-button');
-        var rename_error = $(this.el).find('#project-rename-error');
 
-        rename_input.val(this.model.get('name') || '');
+        // Restore the draft when the view is re-rendered for another change.
+        var rename_value = this.rename_draft !== undefined ?
+            this.rename_draft : (this.model.get('name') || '');
+        rename_input.val(rename_value);
+        rename_input.off('input.rename').on('input.rename', function() {
+            _this.rename_draft = $(this).val();
+        });
 
         function set_rename_error(message) {
-            rename_error.text(message || '');
-            rename_input.toggleClass('is-invalid', Boolean(message));
+            // Query again, because a model change may have re-rendered the view.
+            var input = $(_this.el).find('#project-settings-name');
+            var error = $(_this.el).find('#project-rename-error');
+            error.text(message || '');
+            input.toggleClass('is-invalid', Boolean(message));
         }
 
         function rename_project() {
@@ -52,13 +63,32 @@ export const SettingsView = View.extend({
                 return;
             }
 
+            // Keep the draft visible until persistence has been verified.
+            var previous_name = _this.model.get('name');
+            _this.rename_draft = projectname;
             _this.model.save({name: projectname}, {
                 success: function() {
-                    navigatorApp.ui.notify(
-                        'Project renamed to "' + projectname + '".',
-                        {type: 'success', icon: 'glyphicon-edit'});
+                    // The storage adapter may swallow write errors; verify.
+                    _this.model.fetch({
+                        success: function() {
+                            if (_this.model.get('name') === projectname) {
+                                _this.rename_draft = undefined;
+                                set_rename_error('');
+                                navigatorApp.ui.notify(
+                                    'Project renamed to "' + projectname + '".',
+                                    {type: 'success', icon: 'glyphicon-edit'});
+                            } else {
+                                set_rename_error('Could not rename project.');
+                            }
+                        },
+                        error: function() {
+                            _this.model.set('name', previous_name);
+                            set_rename_error('Could not rename project.');
+                        },
+                    });
                 },
                 error: function() {
+                    _this.model.set('name', previous_name);
                     set_rename_error('Could not rename project.');
                 },
             });

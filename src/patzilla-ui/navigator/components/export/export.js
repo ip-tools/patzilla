@@ -21,6 +21,26 @@ export const ExportPlugin = Backbone.Model.extend({
         // The workspace layout is available after the application has booted.
         this.listenTo(navigatorApp, 'application:boot', this.setup_panel);
 
+        // Keep an open export panel in sync with project switches.
+        this.listenTo(navigatorApp, 'basket:activated', this.on_basket_activated);
+
+    },
+
+    on_basket_activated: function() {
+        if (!navigatorApp.workspace || navigatorApp.workspace.active_tab !== 'export') {
+            return;
+        }
+
+        // Empty collections cannot produce export links; return to search.
+        if (!navigatorApp.basketModel || navigatorApp.basketModel.empty()) {
+            navigatorApp.workspace.activate('search');
+            navigatorApp.ui.notify(
+                'The selected project has an empty collection.',
+                {type: 'info', icon: 'glyphicon-info-sign'});
+            return;
+        }
+
+        this.prepare_panel();
     },
 
     setup_panel: function() {

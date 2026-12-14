@@ -193,6 +193,11 @@ test('renames a project from the settings panel', async ({ page }) => {
 
   await expect(input).toHaveValue('Beta');
 
+  // Unrelated model changes must preserve an unfinished rename.
+  await input.fill('Gamma');
+  await page.locator('#mode-seen-fade-button').click();
+  await expect(input).toHaveValue('Gamma');
+
   await input.fill('Alpha');
   await button.click();
   await expect(error).toHaveText('Project name already exists.');

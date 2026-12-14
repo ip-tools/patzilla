@@ -223,6 +223,7 @@ test.describe('menu actions', () => {
 
     const editor = page.locator('#keyword-editor');
     await expect(editor).toBeVisible();
+    await expect(editor).toHaveAttribute('data-ready', 'true');
     await expect(page.locator('#workspace-tab-keywords')).toHaveClass(/active/);
     await expect(page.locator('#workspace-pane-keywords')).toBeVisible();
     await expect(editor.locator('#keyword-editor-label')).toHaveText('Keyword editor');
@@ -243,6 +244,7 @@ test.describe('menu actions', () => {
 
     const editor = page.locator('#keyword-editor');
     await expect(editor).toBeVisible();
+    await expect(editor).toHaveAttribute('data-ready', 'true');
     await editor.locator('#keywords-yellow').fill('laser, optic');
     await editor.locator('#keyword-editor-save-button').click();
 

@@ -95,6 +95,8 @@ const KeywordEditorView = CollectionView.extend({
             $('.' + class_name).css(style);
         });
 
+        // Mark the editor ready after the fetch-driven rerender.
+        this.el.dataset.ready = 'true';
         this.bind_actions();
     },
 
@@ -118,6 +120,10 @@ const KeywordEditorView = CollectionView.extend({
                     navigatorApp.ui.notify(
                         'Keywords saved.',
                         {type: 'success', icon: 'glyphicon-edit'});
+                }, function() {
+                    navigatorApp.ui.notify(
+                        'Could not save keywords.',
+                        {type: 'error', icon: 'glyphicon-edit'});
                 });
             });
     },
@@ -126,6 +132,9 @@ const KeywordEditorView = CollectionView.extend({
         var deferred = $.Deferred();
         var _this = this;
         this.collection.fetch({success: function(response) {
+
+            var expected = {};
+            var saves = [];
 
             _.each(response.models, function(model) {
 
@@ -139,21 +148,55 @@ const KeywordEditorView = CollectionView.extend({
                 var keywords = _.map(value.split(','), function(item) {
                     return item.trim();
                 });
+                expected[name] = keywords;
 
                 // find proper keyword map data model, modify and save
                 var records = _this.collection.where({name: name});
                 if (!records) { return; }
                 var map = records[0];
+                var save = $.Deferred();
+                saves.push(save.promise());
                 map.set('keywords', keywords);
-                map.save();
+                map.save(null, {
+                    success: function() {
+                        save.resolve();
+                    },
+                    error: function() {
+                        save.reject();
+                    },
+                });
 
             });
 
-            deferred.resolve();
+            if (_.isEmpty(saves)) {
+                deferred.resolve();
+                return;
+            }
+
+            // Verify persistence before reporting success.
+            $.when.apply($, saves).then(function() {
+                _this.collection.fetch({
+                    success: function(response) {
+                        var persisted = {};
+                        _.each(response.models, function(model) {
+                            persisted[model.get('name')] = model.get('keywords') || [];
+                        });
+                        var matches = _.every(expected, function(keywords, name) {
+                            return _.isEqual(persisted[name], keywords);
+                        });
+                        matches ? deferred.resolve() : deferred.reject();
+                    },
+                    error: function() {
+                        deferred.reject();
+                    },
+                });
+            }, function() {
+                deferred.reject();
+            });
 
         }});
 
-        return deferred;
+        return deferred.promise();
     },
 
     events: {
