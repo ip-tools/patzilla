@@ -136,10 +136,17 @@ body {
 }
 
 .header-title .circle-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     width: 2.15rem;
     height: 2.15rem;
     border-width: 3px;
-    font-size: 0.85rem;
+    font-size: 0.8rem;
+    font-style: normal;
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: 0.02em;
 }
 
 .header-image {
