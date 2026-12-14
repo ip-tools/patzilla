@@ -169,12 +169,12 @@ test.describe('header actions', () => {
       .toHaveCount(1);
     await expect(menu.locator('.report-issue-feature'))
       .toContainText('Request feature');
-    await expect(menu.locator('.report-issue-feature .glyphicon'))
-      .toHaveClass(/glyphicon-lightbulb/);
+    await expect(menu.locator('.report-issue-feature .material-icons'))
+      .toHaveText('lightbulb');
     await expect(menu.locator('.report-issue-problem'))
       .toContainText('Report problem');
-    await expect(menu.locator('.report-issue-problem .glyphicon'))
-      .toHaveClass(/glyphicon-warning-sign/);
+    await expect(menu.locator('.report-issue-problem .material-icons'))
+      .toHaveText('support_agent');
 
     const signOut = menu.locator('a[href="/logout"]');
     await expect(signOut).toContainText('Sign out');

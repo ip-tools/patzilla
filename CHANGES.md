@@ -7,9 +7,9 @@
 - [ui] Hide the header project chooser, account dropdown, and search action in
   liveview and print modes, and move the "Request feature" and "Report problem"
   actions from the main menu into the account dropdown.
-- [ui] Move fullscreen mode into the account dropdown, use clearer icons for
-  feature requests and problem reports, and restore the neutral color of the
-  document header menu icon.
+- [ui] Move fullscreen mode into the account dropdown, use a lightbulb and a
+  support icon for feature requests and problem reports, and restore the
+  neutral color of the document header menu icon.
 - [ui] Modernized the header using a GitHub- and Discourse-style navigation.
   The PatZilla pictogram and `organization/project` chooser are on the left,
   while the product logo, environment badge, and disabled Search action sit on

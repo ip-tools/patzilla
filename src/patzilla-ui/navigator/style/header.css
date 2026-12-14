@@ -144,6 +144,13 @@ i.circle-icon {
     margin-left: 0;
 }
 
+.header-account .dropdown-item .material-icons {
+    font-size: 1.2rem;
+    line-height: 1;
+    vertical-align: -0.2rem;
+    margin-right: 0.1rem;
+}
+
 /* Square icon buttons in the header */
 .header-action {
     display: inline-flex;
