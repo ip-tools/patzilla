@@ -83,7 +83,7 @@ const {OpsExchangeMetadata, OpsExchangeDocumentCollection, OpsPublishedDataSearc
 const {IssueReporterGui} = require("patzilla.common.issuereporter");
 const {MetadataView} = require("patzilla.navigator.app.results/results-header");
 const {OpsExchangeDocumentCollectionView} = require("patzilla.navigator.app.results/results-list");
-const {PaginationView} = require("patzilla.navigator.components.pagination/pagination");
+const {PaginationView} = require("patzilla.navigator.components.pagination");
 
 // Data source adapters
 require('patzilla.access.depatech');

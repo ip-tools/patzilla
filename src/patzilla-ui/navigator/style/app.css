@@ -180,50 +180,6 @@ body {
 
 
 
-/* Export dialog */
-#export-dialog .modal-body {
-    overflow-y: auto;
-}
-
-/* Keep the teal highlight for selected export options. */
-#export-dialog .btn-check:checked + .btn {
-    --bs-btn-active-color: #fff;
-    --bs-btn-active-bg: var(--bs-info);
-    --bs-btn-active-border-color: var(--bs-info);
-    --bs-btn-hover-color: #fff;
-    --bs-btn-hover-bg: var(--bs-info);
-    --bs-btn-hover-border-color: var(--bs-info);
-    --bs-btn-focus-shadow-rgb: var(--bs-info-rgb);
-}
-
-#export-dialog .slider-tick-label {
-    pointer-events: none;
-}
-
-#export-dialog .modal-body .row {
-    margin-bottom: 0.5em;
-}
-
-#export-dialog .content-block > * {
-    margin-bottom: 0.5rem;
-}
-
-.lead.inline {
-    margin: inherit;
-    vertical-align: middle;
-}
-
-.lead.section {
-    margin: inherit;
-}
-
-.lead.footer {
-    margin: inherit;
-    line-height: 42px;
-    vertical-align: middle;
-}
-
-
 /* Icons */
 i.circle-icon {
     border: 4px solid #000000;
@@ -247,11 +203,9 @@ a:not(.btn):not(.dropdown-item):not(.nav-link):not(.page-link):hover {
     text-decoration: underline;
 }
 
-/* Navigation controls are icon buttons, not text links. */
+/* Carousel controls are icon buttons, not text links. */
 .carousel-control,
-.carousel-control-rotate,
-.pagination a,
-.pagination-chooser a {
+.carousel-control-rotate {
     text-decoration: none !important;
 }
 
@@ -289,282 +243,6 @@ p.hero-smaller {
 /* more modifiers */
 ul.breathe li {
     margin-bottom: 1em;
-}
-
-
-/*
- * Query builder
- */
-#querybuilder-area .row {
-    margin-bottom: 0.5rem;
-}
-
-/* Query builder: Data source and flavor chooser */
-.querybuilder-datasource-flavor-chooser {
-
-    /* Flex, baby */
-    display: flex;
-
-    /*
-     * Define the flow direction and allow wrapping.
-     * This is the same as:
-     * flex-direction: row;
-     * flex-wrap: wrap;
-     */
-    flex-flow: row wrap;
-
-    /* Add some nice spacing between elements */
-    justify-content: space-between;
-
-    margin-bottom: 0.25rem;
-}
-
-/* Combine CSS Element Queries with CSS Flexbox to style
- * elements based on container size, not screen size. */
-.querybuilder-datasource-flavor-chooser[max-width~="910px"] {
-    flex-wrap: wrap-reverse;
-}
-
-/** Query builder: Data source chooser **/
-
-/* Adjust icon sizes */
-#datasource img[class=wider] { height/*\**/: 20px; width/*\**/: 30px; }
-#datasource img[class=square] { height/*\**/: 20px; width/*\**/: 20px; }
-#datasource img[class=square-24] { height/*\**/: 24px; width/*\**/: 24px; }
-/* Keep the aspect ratio of wordmarks, and back their transparent lettering
- * with white so it stays legible on the dark checked button state. The radius
- * clips the white backing from the rounded corners of the logo. */
-#datasource img.wordmark { height: 20px; width: auto; background-color: #fff; border-radius: 2px; }
-
-/* Stick icon and text together; don't wrap. */
-#datasource,#export-dialog .btn {
-    white-space: nowrap !important;
-}
-
-
-/* Search actions and pager toolbar */
-.search-pager-toolbar {
-    display: flex;
-    flex-flow: row wrap;
-    align-items: center;
-    gap: 0.5rem;
-    margin-top: 0.5rem;
-    margin-bottom: 0.5rem;
-}
-
-.search-pager-toolbar .pager-area {
-    flex: 1 1 24rem;
-    min-width: 0;
-}
-
-.search-actions {
-    position: relative;
-}
-
-.start-search-buttons .btn {
-    color: #333;
-}
-
-/* Search modifiers flyout */
-.search-modifier-flyout {
-    position: absolute;
-    top: calc(100% + 0.4rem);
-    left: 0;
-    z-index: 1050;
-    width: max-content;
-    max-width: calc(100vw - 2rem);
-    padding: 0.75rem 1rem;
-    background-color: #fff;
-    border: 1px solid #ddd;
-    border-radius: 4px;
-    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
-}
-
-.search-modifier-flyout-heading {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    margin-bottom: 0.5rem;
-    font-weight: bold;
-}
-
-#querybuilder-modifier-elements > div {
-    margin: 0.15rem 0;
-}
-
-#querybuilder-modifier-elements > div:first-child {
-    margin-top: 0;
-}
-
-#querybuilder-nav {
-    margin-bottom: 0px;
-}
-#querybuilder-nav li a {
-    padding-bottom: 0px;
-}
-
-/* Query builder comfort form */
-#querybuilder-comfort-form {
-    padding-top: 5px;
-}
-.querybuilder-comfort-form-fieldset {
-
-    /* Flex, baby */
-    display: flex;
-
-    /*
-     * Define the flow direction and allow wrapping.
-     * This is the same as:
-     * flex-direction: row;
-     * flex-wrap: wrap;
-     */
-    flex-flow: row wrap;
-
-}
-
-/* When expanded, align to the beginning of its parent container */
-.querybuilder-comfort-form-fieldset[min-width~="871px"] {
-    justify-content: flex-start;
-}
-
-.querybuilder-comfort-form-fieldset[min-width~="871px"] .field-regular:nth-child(n+2) {
-    margin-left: 1rem;
-}
-
-#querybuilder-comfort-form .input-xlarge {
-    width: 250px;
-}
-#querybuilder-comfort-form .input-xlarge.smaller {
-    width: 210px;
-}
-
-/* A little vertical spacing between elements */
-#querybuilder-comfort-form * {
-    margin-bottom: 1px;
-}
-
-#querybuilder-comfort-form .input-group-text {
-    width: 11rem;
-}
-#querybuilder-comfort-form input::-webkit-input-placeholder {
-    color: #DDDDDD;
-}
-#querybuilder-comfort-form input:-moz-placeholder {
-    color: #DDDDDD;
-}
-#querybuilder-comfort-form input::-moz-placeholder {
-    color: #DDDDDD;
-}
-#querybuilder-comfort-form input:-ms-input-placeholder {
-    color: #DDDDDD;
-}
-
-/* Wrap querybuilder form fields more early */
-@media (max-width: 1280px) {
-    [class*="span"], .uneditable-input[class*="span"], .row [class*="span"] {
-        display: block;
-        float: none;
-        width: 100%;
-        margin-left: 0;
-        -webkit-box-sizing: border-box;
-        -moz-box-sizing: border-box;
-        box-sizing: border-box;
-    }
-}
-
-/* Adjust Select2 style for sorting chooser @ DPMA */
-#sorting-chooser .select2-container--default .select2-selection--single {
-    height: 38px;
-    border: 1px solid #17a2b8;
-    border-radius: 0.25rem;
-}
-
-#sorting-chooser .select2-container--default
-.select2-selection--single .select2-selection__rendered {
-    color: #17a2b8;
-    line-height: 36px;
-}
-
-#sorting-chooser .select2-container--default
-.select2-selection--single .select2-selection__placeholder {
-    color: #17a2b8;
-}
-
-#sorting-chooser .select2-container--default
-.select2-selection--single .select2-selection__arrow {
-    height: 36px;
-}
-
-#sorting-chooser .select2-container--default.select2-container--focus
-.select2-selection--single {
-    box-shadow: 0 0 0 0.2rem rgba(23, 162, 184, 0.5);
-}
-
-
-/* Dossier management */
-#querybuilder-basket-area {
-    margin-top: 1.2em;
-}
-
-
-/* Query expression history chooser */
-
-#cql-history-chooser-container {
-    width: 770px;
-}
-
-.select2-results__options {
-    max-height: 450px !important;
-}
-
-.history-dropdown .select2-results__option {
-    min-height: 3.5em;
-    border-bottom: 1px solid #a9a9a9;
-}
-
-.history-container {
-    margin-top: 0.5em;
-    padding-left: inherit;
-    padding-right: inherit;
-}
-
-.history-row-1 {
-    margin-bottom: 1em;
-}
-
-.history-entry-expression {
-}
-
-.history-entry-labels {
-    text-align: right;
-    vertical-align: top;
-}
-
-.history-entry-labels .label,.badge,.text {
-    text-align: center;
-    font-weight: normal;
-    margin-left: 0.3em;
-    margin-right: 0.3em;
-}
-
-.history-tag-datasource {
-    width: 7em;
-}
-.history-tag-flavor {
-    width: 7em;
-}
-.history-tag-hits {
-    width: 6em;
-}
-.history-tag-narrow {
-    width: 5.25em;
-}
-.history-tag-wide {
-    width: 13em;
-}
-.history-tag-x-wide {
-    width: 17em;
 }
 
 
@@ -612,43 +290,6 @@ ul.breathe li {
 #error-iframe {
     width: 100%;
     height: 20em;
-}
-
-
-/* Expression field chooser */
-/* .bigdrop .select2-container .select2-results__option {max-height: 200px;} */
-.bigdrop .select2-results__option {max-height: 35em;}
-/* .bigdrop .select2-choices {max-height: 150px; overflow-y: auto;} */
-
-
-
-/* Pager, pagination */
-.pager-area {
-    /*
-    margin-top: 10px;
-    margin-bottom: 20px;
-    */
-}
-
-.pagination-chooser {
-    display: flex;
-    flex-flow: row wrap;
-}
-
-/* Medium pagination for production purposes */
-.medium.pagination {
-    margin: 0px;
-}
-.medium.pagination a {
-    height: 30px;
-    width: 30px;
-    font-size: 25px;
-    line-height: 25px;
-}
-.medium.pagination input {
-    width: 300px;
-    height: 30px;
-    font-size: 15px;
 }
 
 
@@ -705,20 +346,6 @@ ul.breathe li {
 .modal-dialog.modal-high .modal-body {
     max-height: 750px;
     height: 550px;
-}
-
-
-.btn-symbol {
-    padding: 0.6em;
-    min-width: 5.5em;
-}
-
-
-
-/* Clipboard modifier */
-.btn-clipboard-modifier {
-    min-width: 30em;
-    min-height: 7em;
 }
 
 
@@ -803,24 +430,6 @@ img.pdf-svg[src*=svg] { height/*\**/: 18px; width/*\**/: 18px; }
 }
 
 
-/* Stack */
-.document-stack-decorated {
-    border-left: 3px solid #2196F3;
-    margin-left: -3px;
-}
-.stack-menu {
-    min-width: min(max(320px, calc(25vw - 32px)), calc(100vw - 32px));
-    max-width: calc(100vw - 32px);
-    --md-menu-container-color: #fff;
-    --md-menu-container-shape: 4px;
-}
-.stack-opener {
-    --md-outlined-button-outline-color: #1565c0;
-    --md-outlined-button-container-height: 32px;
-    --md-outlined-button-container-shape: 4px;
-}
-
-
 /* Document view: More links */
 /* TODO: Replace with bs4's `dropleft` */
 .document-header-more-menu {
@@ -838,20 +447,6 @@ img.pdf-svg[src*=svg] { height/*\**/: 18px; width/*\**/: 18px; }
     display: block;
     padding: 9px 15px;
 }
-
-/* Document: Permalink */
-#permalink-uri-textinput {
-    font-size: 8px;
-    line-height: 8px;
-    padding: 0px;
-    margin: 0px;
-}
-#permalink-uri-textinput.uneditable-input {
-    overflow: scroll;
-    white-space: normal;
-    height: auto;
-}
-
 
 /* Document: Details */
 
@@ -951,78 +546,12 @@ img.pdf-svg[src*=svg] { height/*\**/: 18px; width/*\**/: 18px; }
 }
 
 
-/* Keyword highlighting */
-/* https://github.com/alanphoon/jquery-keyword-highlight */
-.highlight-base {
-    padding: 2px;
-}
-
-.highlight .highlight-mouseover {
-    display: none;
-    background-color: white;
-}
-
-.highlight:hover .highlight-mouseover {
-    display: inline-block;
-    padding-left: 0.5em;
-}
-
-.highlight-circle {
-    border:solid 1px #eee;
-    border-radius:3px;
-    padding:2px;
-    background-color:#eee;
-    color:#333;
-    font-weight:600;
-}
-
-
 /** Project management **/
-
-/*
-#project-chooser-actions button {
-    margin-bottom: 1em;
-}
-*/
-
-#project-name-editor form {
-    display: unset;
-}
-
-#project-name-editor .form-group {
-    align-items: unset;
-}
-
-#project-name-editor .editable-error-block {
-    margin-bottom: 1em;
-}
 
 .dropdown-section-header {
     margin-left: 10px;
     padding: 5px;
 }
-
-#basket {
-    font-size: smaller;
-}
-
-/* Stick icon and text together; don't wrap. */
-#basket-form .btn {
-    white-space: nowrap !important;
-}
-
-#share-numberlist-clipboard {
-    cursor: pointer;
-}
-
-.form-single-bibdata {
-    display: inline;
-}
-
-.area-comment-text {
-    padding: 10px;
-}
-
 
 
 /* Login form */
@@ -1074,8 +603,4 @@ img.pdf-svg[src*=svg] { height/*\**/: 18px; width/*\**/: 18px; }
 /* Adjust formatting on help pages */
 #ui-title {
     margin-top: 0.5rem;
-}
-#hotkeys-help a {
-    color: black;
-    text-decoration: none;
 }

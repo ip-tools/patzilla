@@ -1,0 +1,32 @@
+/*
+// -*- coding: utf-8 -*-
+// (c) 2013-2026 Andreas Motl <andreas.motl@ip-tools.org>
+*/
+
+/* Pagination controls are icon buttons, not text links. */
+.pagination a,
+.pagination-chooser a {
+    text-decoration: none !important;
+}
+
+/* Pager, pagination */
+.pagination-chooser {
+    display: flex;
+    flex-flow: row wrap;
+}
+
+/* Medium pagination for production purposes */
+.medium.pagination {
+    margin: 0px;
+}
+.medium.pagination a {
+    height: 30px;
+    width: 30px;
+    font-size: 25px;
+    line-height: 25px;
+}
+.medium.pagination input {
+    width: 300px;
+    height: 30px;
+    font-size: 15px;
+}

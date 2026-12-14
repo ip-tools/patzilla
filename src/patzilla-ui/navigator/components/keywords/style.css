@@ -1,0 +1,29 @@
+/*
+// -*- coding: utf-8 -*-
+// (c) 2014-2026 Andreas Motl <andreas.motl@ip-tools.org>
+*/
+
+/* Keyword highlighting */
+/* https://github.com/alanphoon/jquery-keyword-highlight */
+.highlight-base {
+    padding: 2px;
+}
+
+.highlight .highlight-mouseover {
+    display: none;
+    background-color: white;
+}
+
+.highlight:hover .highlight-mouseover {
+    display: inline-block;
+    padding-left: 0.5em;
+}
+
+.highlight-circle {
+    border:solid 1px #eee;
+    border-radius:3px;
+    padding:2px;
+    background-color:#eee;
+    color:#333;
+    font-weight:600;
+}

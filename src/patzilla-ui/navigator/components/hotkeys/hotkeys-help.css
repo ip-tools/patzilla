@@ -75,3 +75,9 @@ kbd > b.kbConcat {
   font-size: 1em;
   font-weight: bold;
 }
+
+/* Help page navigation links */
+#hotkeys-help a {
+  color: black;
+  text-decoration: none;
+}

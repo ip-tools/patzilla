@@ -3,6 +3,26 @@
 // (c) 2013-2026 Andreas Motl <andreas.motl@ip-tools.org>
 */
 
+/* Query builder and basket area above the search results */
+#querybuilder-basket-area {
+    margin-top: 1.2em;
+}
+
+/* Search actions and pager toolbar */
+.search-pager-toolbar {
+    display: flex;
+    flex-flow: row wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+    margin-bottom: 0.5rem;
+}
+
+.search-pager-toolbar .pager-area {
+    flex: 1 1 24rem;
+    min-width: 0;
+}
+
 /* Project navigation and basket controls */
 .project-basket-toolbar {
     display: flex;
