@@ -14,24 +14,18 @@
 
         <li>
 
+            <% if (navigatorApp.component_enabled('keywords')) { %>
             <!-- Actions -->
             <div class="dropdown-header">Actions</div>
 
-            <% if (navigatorApp.component_enabled('keywords')) { %>
             <a class="dropdown-item action-keyword-editor" href="#" tabindex="0">
                 <i class="glyphicon glyphicon-edit"></i>
                 &nbsp;
                 Edit keywords for highlighting
             </a>
-            <% } %>
-
-            <a class="dropdown-item action-fullscreen" target="_blank" href="#" tabindex="0">
-                <i class="glyphicon glyphicon-fullscreen"></i>
-                &nbsp;
-                Enable fullscreen mode
-            </a>
 
             <hr class="dropdown-divider"/>
+            <% } %>
 
 
             <% if (navigatorApp.component_enabled('storage')) { %>

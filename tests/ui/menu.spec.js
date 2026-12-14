@@ -109,7 +109,9 @@ test.describe('menu content', () => {
           await expect(menu.locator('.action-help-ificlaims'))
             .toHaveCount(ificlaims ? 1 : 0);
 
-          await expect(menu.locator('.action-fullscreen')).toHaveCount(1);
+          await expect(menu.locator('.dropdown-header', { hasText: 'Actions' }))
+            .toHaveCount(keywords ? 1 : 0);
+          await expect(menu.locator('.action-fullscreen')).toHaveCount(0);
           await expect(menu.locator('.action-help-shortcuts')).toHaveCount(1);
           await expect(menu.locator('.report-issue-feature')).toHaveCount(0);
           await expect(menu.locator('.report-issue-problem')).toHaveCount(0);
@@ -159,12 +161,20 @@ test.describe('header actions', () => {
     await account.click();
     await expect(menu).toBeVisible();
 
+    await expect(menu.locator('.dropdown-header', { hasText: 'Display' }))
+      .toHaveCount(1);
+    await expect(menu.locator('.action-fullscreen'))
+      .toContainText('Enable fullscreen mode');
     await expect(menu.locator('.dropdown-header', { hasText: 'Feedback' }))
       .toHaveCount(1);
     await expect(menu.locator('.report-issue-feature'))
       .toContainText('Request feature');
+    await expect(menu.locator('.report-issue-feature .glyphicon'))
+      .toHaveClass(/glyphicon-lightbulb/);
     await expect(menu.locator('.report-issue-problem'))
       .toContainText('Report problem');
+    await expect(menu.locator('.report-issue-problem .glyphicon'))
+      .toHaveClass(/glyphicon-warning-sign/);
 
     const signOut = menu.locator('a[href="/logout"]');
     await expect(signOut).toContainText('Sign out');
@@ -366,8 +376,8 @@ test.describe('menu actions', () => {
     const supported = await page.evaluate(() => document.fullscreenEnabled);
     test.skip(!supported, 'Fullscreen is not enabled in this browser.');
 
-    await openMenu(page);
-    const action = page.locator('#menu-region .action-fullscreen');
+    await openAccountMenu(page);
+    const action = page.locator('.header-account .action-fullscreen');
 
     // Prevent the link's target="_blank" navigation without blocking its handler.
     await action.evaluate((element) => {
