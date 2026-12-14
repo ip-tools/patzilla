@@ -2,6 +2,10 @@
 
 ## Development
 
+- [license] Dropped the EUPL-1.2 grant; PatZilla is now licensed under
+  AGPL-3.0 only. The EUPL grants rights unconditionally and offers no
+  counterpart to the AGPL Section 7 additional terms, so keeping it would have
+  allowed the usage those terms prohibit.
 - [license] Added AGPL-3.0 Section 7 additional terms to a new `NOTICE` file,
   which replaces `THIRD-PARTY-NOTICES.rst` and also enumerates the backend and
   frontend third-party components.

@@ -7,13 +7,20 @@ This software is copyright © 2013-2026 The PatZilla authors. All rights reserve
 PatZilla is and will always be **free and open source software**.
 
 Use of the source code included here is governed by the
-[GNU Affero General Public License][gnu-agpl-3.0] and the
-[European Union Public License][eupl-1.2].
+[GNU Affero General Public License][gnu-agpl-3.0] only.
 
 Additional terms pursuant to Section 7 of the AGPL, restricting, for example,
 making PatZilla available to third parties as a service, are stated in the
 {download}`NOTICE <NOTICE>` file. It also enumerates the third-party
 components.
+
+Earlier revisions additionally offered the European Union Public License
+(EUPL-1.2). It has been dropped because the EUPL grants rights unconditionally
+and has no mechanism comparable to AGPLv3 Section 7 for additional terms.
+Offering it would have permitted precisely the usage that the additional terms
+prohibit, rendering those terms ineffective. EUPL-1.2 remains available for
+releases published before this change, and cannot be revoked for them; it is
+no longer offered for this and later versions.
 
 This program uses third-party libraries or other resources that may
 be distributed under licenses different from this software itself.
@@ -28,5 +35,4 @@ In the event that we accidentally failed to list a required notice,
 please bring it to our attention through any of the ways outlined
 at {ref}`contact`.
 
-[eupl-1.2]: ../_static/license/EUPL-1.2.txt
 [gnu-agpl-3.0]: ../_static/license/GNU-AGPL-3.0.txt
