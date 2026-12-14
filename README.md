@@ -183,11 +183,13 @@ This software is copyright © 2013-2026 The PatZilla authors. All rights reserve
 It is and will always be **free and open source software**.
 
 Use of the source code included here is governed by the
-[GNU Affero General Public License][gnu-agpl-3.0] and the
-[European Union Public License][eupl-1.2].
+[GNU Affero General Public License][gnu-agpl-3.0].
 Additional terms pursuant to Section 7 of the AGPL, restricting, for example,
 making PatZilla available to third parties as a service, are stated in the
 [NOTICE] file, which also has the [notices about licenses of third-party components].
+
+Earlier revisions additionally offered the European Union Public License
+(EUPL-1.2). It is no longer offered; see the [license page] for the reasons.
 
 ## Support
 
@@ -210,12 +212,12 @@ development of PatZilla.
 [elmyra ug]: https://elmyra.de/
 [epo/ops]: https://ops.epo.org/
 [espacenet]: https://worldwide.espacenet.com/
-[eupl-1.2]: https://patzilla.readthedocs.io/_static/license/EUPL-1.2.txt
 [europatent patoffice navigator]: https://www.patoffice.de/features-research
 [gnu-agpl-3.0]: https://patzilla.readthedocs.io/_static/license/GNU-AGPL-3.0.txt
 [ifi claims]: https://www.ificlaims.com/
 [install documentation]: https://patzilla.readthedocs.io/install/
 [issue]: https://github.com/ip-tools/patzilla/issues
+[license page]: https://patzilla.readthedocs.io/license/
 [mtc depa.tech]: https://depa.tech/
 [nasa-public-domain demo]: https://patentview.ip-tools.io/?op=eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJkYXRhIjp7ImNvbnRleHQiOiJ2aWV3ZXIiLCJkYXRhc291cmNlIjoicmV2aWV3IiwibW9kZSI6ImxpdmV2aWV3IiwibnVtYmVybGlzdCI6IlVTNTY4OTAwNCxVUzcwMDg2MDUsVVM3MDIzMTE4LFVTNzQzODAzMCxVUzc3NzMzNjIsVVM3NzkwMTI4LFVTNzgwODM1MyxVUzc5MDA0MzYsVVM3OTMzMDI3LFVTODIxMjEzOCxVUzgyNTkxMDQsVVM4NDA3OTc5LFVTODc2MzM2MixVUzg5Mzg5NzQsVVM5MDE2NjMyLFVTOTAyMTc4MixVUzkwOTE0OTAsVVM5MTk0MzM0LFVTOTE5NDMzNEIxIiwicHJvamVjdCI6Ik5BU0EgcHVibGljIGRvbWFpbiIsInR0bCI6IjE1NzIxMjAwIn0sImV4cCI6MTgxMjk0MjA2MCwiaWF0IjoxNzk3MjIwODYwLCJqdGkiOiJIYkpBX1R0ZmIxc0ZnWEs0N3p5aFBBIiwibmJmIjoxNzk3MjIwODYwfQ.RmmQM5uRIHoRLsS8uazUvGiq6sfjtf8ZCeBBcqKzWgirnQptPIEYiLnHcSUlG-_30Ax6OlrcNWQLGDmcl61qixogOQOfno-jOa4zPsjWm2t9tJGRePhPwSc8YNzR_ktZ
 [notice]: https://github.com/ip-tools/patzilla/blob/main/NOTICE

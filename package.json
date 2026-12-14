@@ -1,7 +1,7 @@
 {
   "name": "patzilla-ui",
   "description": "PatZilla is a modular patent information research platform and toolkit with a modern user interface and access to multiple data sources.",
-  "license": "EUPL-1.2",
+  "license": "AGPL-3.0-only",
   "author": {
     "name": "Andreas Motl",
     "email": "andreas.motl@elmyra.de"
