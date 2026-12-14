@@ -102,6 +102,28 @@ def test_handle_response_raises_classified_error(
     assert recorded["description"]["content"] == text
 
 
+def test_handle_error_normalizes_header_names():
+    response = make_response(
+        status=404,
+        reason="Not Found",
+        content_type="application/xml",
+        text="SERVER.EntityNotFound",
+    )
+    response.headers = {
+        "Content-Type": "application/xml;charset=UTF-8",
+        "Date": "Mon, 14 Dec 2026 21:54:51 GMT",
+        "x-api": "ops-v3.2",
+    }
+
+    with pytest.raises(ServiceError) as exc_info:
+        ops_api.handle_response(Mock(), response, "ops-search")
+
+    headers = exc_info.value.envelope["errors"][0]["description"]["headers"]
+    assert headers["content-type"] == "application/xml;charset=UTF-8"
+    assert headers["date"] == "Mon, 14 Dec 2026 21:54:51 GMT"
+    assert headers["x-api"] == "ops-v3.2"
+
+
 @pytest.mark.parametrize("content_length", ["7", "", "invalid", None])
 def test_measure_response_records_only_numeric_content_length(
     monkeypatch, content_length

@@ -2,6 +2,9 @@
 
 ## Development
 
+- [mw] Normalized OPS error response header names to lowercase. Upstream now
+  sends headers like `Content-Type` instead of `content-type`, which broke JSON
+  Pointer lookups in error envelopes and the backend error panel.
 - [ui] Restored the user-friendly message for expired permalinks. Backend
   errors had been flattened to plain strings, so the navigator displayed the
   raw technical error instead. The contact sentence is omitted when no

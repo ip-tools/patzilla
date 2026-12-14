@@ -31,6 +31,16 @@ def safe_value(value):
     else:
         return value
 
+def headers_to_dict(headers):
+    """
+    Convert an HTTP header mapping to a plain dict with lowercase names.
+
+    HTTP header names are case-insensitive. Flattening requests'
+    `CaseInsensitiveDict` into a plain dict would otherwise lose that property,
+    so normalize names for stable JSON Pointer lookups like `headers/content-type`.
+    """
+    return dict((str(name).lower(), value) for name, value in headers.items())
+
 def dict_subset(bigdict, *wanted_keys):
     #return dict([(i, safe_value(bigdict[i])) for i in wanted_keys if i in bigdict])
     return dict([(i, safe_value(bigdict[i])) for i in wanted_keys])
