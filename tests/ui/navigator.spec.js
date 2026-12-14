@@ -25,6 +25,7 @@ test('organizes header navigation from left to right', async ({ page }) => {
   await expect(page.locator('#project-chooser-name')).toBeVisible();
   await expect(page.locator('.header-brand-icon'))
     .toHaveAttribute('src', '/static/img/icons/patzilla.svg');
+  await expect(page.locator('.header-title')).toContainText('PatZilla');
 
   const layout = await page.evaluate(() => {
     const box = (selector) =>
@@ -32,6 +33,9 @@ test('organizes header navigation from left to right', async ({ page }) => {
     return {
       brand: box('.header-brand'),
       project: box('#project-chooser-area'),
+      badge: box('.header-product .environment-badge'),
+      title: box('.header-title'),
+      divider: box('.header-product .header-divider'),
       search: box('.header-search'),
       account: box('.header-account-button'),
       menu: box('#menu-region .menu-opener'),
@@ -43,9 +47,24 @@ test('organizes header navigation from left to right', async ({ page }) => {
   expect(layout.brand.left).toBeLessThan(layout.project.left);
   expect(layout.project.right).toBeLessThanOrEqual(layout.left.right);
   expect(layout.left.right).toBeLessThan(layout.right.left);
-  expect(layout.search.left).toBeLessThan(layout.account.left);
-  expect(layout.account.left).toBeLessThan(layout.menu.left);
-  expect(layout.menu.right).toBeLessThanOrEqual(layout.right.right);
+  expect(layout.badge.left).toBeLessThan(layout.title.left);
+  expect(layout.title.right).toBeLessThan(layout.divider.left);
+  expect(layout.divider.left).toBeLessThan(layout.search.left);
+  expect(layout.search.left).toBeLessThan(layout.menu.left);
+  expect(layout.menu.left).toBeLessThan(layout.account.left);
+  expect(layout.account.right).toBeLessThanOrEqual(layout.right.right);
+});
+
+test('hides product branding on narrow screens', async ({ page }) => {
+  await page.setViewportSize({ width: 600, height: 800 });
+  const response = await page.goto('/navigator/');
+
+  expect(response?.ok()).toBe(true);
+  await expect(page.locator('.header-product')).toBeHidden();
+  await expect(page.locator('.header-brand')).toBeVisible();
+  await expect(page.locator('#project-chooser-area')).toBeVisible();
+  await expect(page.locator('.header-search')).toBeVisible();
+  await expect(page.locator('.header-account-button')).toBeVisible();
 });
 
 test.describe('result count formatting', () => {

@@ -8,7 +8,7 @@ var account_name = user.fullname || user.email || user.username || '';
 
 <div class="header-content">
 
-    <!-- Brand, project hierarchy, and page status -->
+    <!-- Brand and project hierarchy -->
     <div class="header-content-left">
         <a class="header-brand" href="<%- config.baseurl %>" title="<%- theme['ui.productname'] %>"
            aria-label="<%- theme['ui.productname'] %> home">
@@ -17,21 +17,25 @@ var account_name = user.fullname || user.email || user.username || '';
 
         <div id="project-chooser-area" class="header-project"></div>
 
-        <span class="header-divider" aria-hidden="true"></span>
-
-        <span class="header-title"><%= theme['ui.page.title'] %></span>
-        <span class="environment-badge"><%= theme['ui.environment.badge'] %></span>
         <span><%= theme['ui.spinner'] %></span>
         <span><%= theme['ui.page.subtitle'] %></span>
         <div><%= theme['ui.page.statusline'] %></div>
     </div>
 
-    <!-- Search, notifications and account, and navigation menu -->
+    <!-- Product branding, search, navigation menu, and account -->
     <div class="header-content-right">
+        <div class="header-product">
+            <span class="environment-badge"><%= theme['ui.environment.badge'] %></span>
+            <span class="header-title"><%= theme['ui.productname.rich'] %></span>
+            <span class="header-divider" aria-hidden="true"></span>
+        </div>
+
         <button type="button" class="header-action header-search" disabled="disabled"
                 aria-label="Search" title="Search (coming soon)">
             <span class="material-icons" aria-hidden="true">search</span>
         </button>
+
+        <span id="menu-region" class="non-liveview"></span>
 
         <div class="dropdown header-account">
             <button type="button" class="header-action header-account-button"
@@ -58,8 +62,6 @@ var account_name = user.fullname || user.email || user.username || '';
                 </li>
             </ul>
         </div>
-
-        <span id="menu-region" class="non-liveview"></span>
     </div>
 
 </div>
