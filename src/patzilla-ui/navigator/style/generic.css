@@ -36,10 +36,6 @@
 
 /* Alignment */
 
-pre.inline {
-    display: inline-block;
-}
-
 .inline-head {
     display: inline;
 }
