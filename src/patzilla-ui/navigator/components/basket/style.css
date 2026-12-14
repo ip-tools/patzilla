@@ -30,3 +30,8 @@
 .basket-controls .btn {
     white-space: nowrap !important;
 }
+
+/* Document collection editor */
+#basket {
+    font-size: smaller;
+}

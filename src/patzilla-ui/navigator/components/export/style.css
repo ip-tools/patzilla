@@ -1,0 +1,58 @@
+/*
+// -*- coding: utf-8 -*-
+// (c) 2016-2026 Andreas Motl <andreas.motl@ip-tools.org>
+*/
+
+/* Export dialog */
+#export-dialog .modal-body {
+    overflow-y: auto;
+}
+
+/* Keep the teal highlight for selected export options. */
+#export-dialog .btn-check:checked + .btn {
+    --bs-btn-active-color: #fff;
+    --bs-btn-active-bg: var(--bs-info);
+    --bs-btn-active-border-color: var(--bs-info);
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: var(--bs-info);
+    --bs-btn-hover-border-color: var(--bs-info);
+    --bs-btn-focus-shadow-rgb: var(--bs-info-rgb);
+}
+
+#export-dialog .slider-tick-label {
+    pointer-events: none;
+}
+
+#export-dialog .modal-body .row {
+    margin-bottom: 0.5em;
+}
+
+#export-dialog .content-block > * {
+    margin-bottom: 0.5rem;
+}
+
+/* Stick icon and text together; don't wrap. */
+#export-dialog .btn {
+    white-space: nowrap !important;
+}
+
+/* Section and footer labels within the export dialog. */
+.lead.inline {
+    margin: inherit;
+    vertical-align: middle;
+}
+
+.lead.section {
+    margin: inherit;
+}
+
+.lead.footer {
+    margin: inherit;
+    line-height: 42px;
+    vertical-align: middle;
+}
+
+.btn-symbol {
+    padding: 0.6em;
+    min-width: 5.5em;
+}

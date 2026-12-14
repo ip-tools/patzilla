@@ -12,5 +12,5 @@ require('./generic.css');
 /* Application-specific CSS styles */
 require('./app.css');
 
-/* Styles for the project navigation toolbar introduced with #355. */
+/* Application layout styles */
 require('../app/layout/style.css');

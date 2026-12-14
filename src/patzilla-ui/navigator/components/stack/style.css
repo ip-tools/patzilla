@@ -1,0 +1,23 @@
+/*
+// -*- coding: utf-8 -*-
+// (c) 2018-2026 Andreas Motl <andreas.motl@ip-tools.org>
+*/
+
+/* Document stack */
+.document-stack-decorated {
+    border-left: 3px solid #2196F3;
+    margin-left: -3px;
+}
+
+.stack-menu {
+    min-width: min(max(320px, calc(25vw - 32px)), calc(100vw - 32px));
+    max-width: calc(100vw - 32px);
+    --md-menu-container-color: #fff;
+    --md-menu-container-shape: 4px;
+}
+
+.stack-opener {
+    --md-outlined-button-outline-color: #1565c0;
+    --md-outlined-button-container-height: 32px;
+    --md-outlined-button-container-shape: 4px;
+}

@@ -46,3 +46,16 @@
 #project-chooser-name:hover {
     text-decoration: none;
 }
+
+/* Inline project name editor */
+#project-name-editor form {
+    display: unset;
+}
+
+#project-name-editor .form-group {
+    align-items: unset;
+}
+
+#project-name-editor .editable-error-block {
+    margin-bottom: 1em;
+}

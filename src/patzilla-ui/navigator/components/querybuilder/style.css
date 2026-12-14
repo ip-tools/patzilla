@@ -1,0 +1,249 @@
+/*
+// -*- coding: utf-8 -*-
+// (c) 2013-2026 Andreas Motl <andreas.motl@ip-tools.org>
+*/
+
+/*
+ * Query builder
+ */
+#querybuilder-area .row {
+    margin-bottom: 0.5rem;
+}
+
+/* Query builder: Data source and flavor chooser */
+.querybuilder-datasource-flavor-chooser {
+
+    /* Flex, baby */
+    display: flex;
+
+    /*
+     * Define the flow direction and allow wrapping.
+     * This is the same as:
+     * flex-direction: row;
+     * flex-wrap: wrap;
+     */
+    flex-flow: row wrap;
+
+    /* Add some nice spacing between elements */
+    justify-content: space-between;
+
+    margin-bottom: 0.25rem;
+}
+
+/* Combine CSS Element Queries with CSS Flexbox to style
+ * elements based on container size, not screen size. */
+.querybuilder-datasource-flavor-chooser[max-width~="910px"] {
+    flex-wrap: wrap-reverse;
+}
+
+/** Query builder: Data source chooser **/
+
+/* Adjust icon sizes */
+#datasource img[class=wider] { height/*\**/: 20px; width/*\**/: 30px; }
+#datasource img[class=square] { height/*\**/: 20px; width/*\**/: 20px; }
+#datasource img[class=square-24] { height/*\**/: 24px; width/*\**/: 24px; }
+/* Keep the aspect ratio of wordmarks, and back their transparent lettering
+ * with white so it stays legible on the dark checked button state. The radius
+ * clips the white backing from the rounded corners of the logo. */
+#datasource img.wordmark { height: 20px; width: auto; background-color: #fff; border-radius: 2px; }
+
+/* Stick icon and text together; don't wrap. */
+#datasource {
+    white-space: nowrap !important;
+}
+
+
+/* Search actions and pager toolbar */
+.search-actions {
+    position: relative;
+}
+
+.start-search-buttons .btn {
+    color: #333;
+}
+
+/* Search modifiers flyout */
+.search-modifier-flyout {
+    position: absolute;
+    top: calc(100% + 0.4rem);
+    left: 0;
+    z-index: 1050;
+    width: max-content;
+    max-width: calc(100vw - 2rem);
+    padding: 0.75rem 1rem;
+    background-color: #fff;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+}
+
+.search-modifier-flyout-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 0.5rem;
+    font-weight: bold;
+}
+
+#querybuilder-modifier-elements > div {
+    margin: 0.15rem 0;
+}
+
+#querybuilder-modifier-elements > div:first-child {
+    margin-top: 0;
+}
+
+/* Query builder comfort form */
+#querybuilder-comfort-form {
+    padding-top: 5px;
+}
+.querybuilder-comfort-form-fieldset {
+
+    /* Flex, baby */
+    display: flex;
+
+    /*
+     * Define the flow direction and allow wrapping.
+     * This is the same as:
+     * flex-direction: row;
+     * flex-wrap: wrap;
+     */
+    flex-flow: row wrap;
+
+}
+
+/* When expanded, align to the beginning of its parent container */
+.querybuilder-comfort-form-fieldset[min-width~="871px"] {
+    justify-content: flex-start;
+}
+
+.querybuilder-comfort-form-fieldset[min-width~="871px"] .field-regular:nth-child(n+2) {
+    margin-left: 1rem;
+}
+
+#querybuilder-comfort-form .input-xlarge {
+    width: 250px;
+}
+#querybuilder-comfort-form .input-xlarge.smaller {
+    width: 210px;
+}
+
+/* A little vertical spacing between elements */
+#querybuilder-comfort-form * {
+    margin-bottom: 1px;
+}
+
+#querybuilder-comfort-form .input-group-text {
+    width: 11rem;
+}
+#querybuilder-comfort-form input::-webkit-input-placeholder {
+    color: #DDDDDD;
+}
+#querybuilder-comfort-form input:-moz-placeholder {
+    color: #DDDDDD;
+}
+#querybuilder-comfort-form input::-moz-placeholder {
+    color: #DDDDDD;
+}
+#querybuilder-comfort-form input:-ms-input-placeholder {
+    color: #DDDDDD;
+}
+
+/* Adjust Select2 style for sorting chooser @ DPMA */
+#sorting-chooser .select2-container--default .select2-selection--single {
+    height: 38px;
+    border: 1px solid #17a2b8;
+    border-radius: 0.25rem;
+}
+
+#sorting-chooser .select2-container--default
+.select2-selection--single .select2-selection__rendered {
+    color: #17a2b8;
+    line-height: 36px;
+}
+
+#sorting-chooser .select2-container--default
+.select2-selection--single .select2-selection__placeholder {
+    color: #17a2b8;
+}
+
+#sorting-chooser .select2-container--default
+.select2-selection--single .select2-selection__arrow {
+    height: 36px;
+}
+
+#sorting-chooser .select2-container--default.select2-container--focus
+.select2-selection--single {
+    box-shadow: 0 0 0 0.2rem rgba(23, 162, 184, 0.5);
+}
+
+
+/* Query expression history chooser */
+
+#cql-history-chooser-container {
+    width: 770px;
+}
+
+.select2-results__options {
+    max-height: 450px !important;
+}
+
+.history-dropdown .select2-results__option {
+    min-height: 3.5em;
+    border-bottom: 1px solid #a9a9a9;
+}
+
+.history-container {
+    margin-top: 0.5em;
+    padding-left: inherit;
+    padding-right: inherit;
+}
+
+.history-row-1 {
+    margin-bottom: 1em;
+}
+
+.history-entry-labels {
+    text-align: right;
+    vertical-align: top;
+}
+
+.history-entry-labels .label,.badge,.text {
+    text-align: center;
+    font-weight: normal;
+    margin-left: 0.3em;
+    margin-right: 0.3em;
+}
+
+.history-tag-datasource {
+    width: 7em;
+}
+.history-tag-flavor {
+    width: 7em;
+}
+.history-tag-hits {
+    width: 6em;
+}
+.history-tag-narrow {
+    width: 5.25em;
+}
+.history-tag-wide {
+    width: 13em;
+}
+.history-tag-x-wide {
+    width: 17em;
+}
+
+
+/* Expression field chooser */
+/* .bigdrop .select2-container .select2-results__option {max-height: 200px;} */
+.bigdrop .select2-results__option {max-height: 35em;}
+/* .bigdrop .select2-choices {max-height: 150px; overflow-y: auto;} */
+
+
+/* Clipboard modifier */
+.btn-clipboard-modifier {
+    min-width: 30em;
+    min-height: 7em;
+}

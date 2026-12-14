@@ -2,6 +2,12 @@
 
 ## Development
 
+- [ui] Moved component-specific styles from `app.css` into the `export`,
+  `querybuilder`, `pagination`, `stack`, `permalink`, `keywords`, `comment`,
+  `basket`, `project`, and `hotkeys` component stylesheets. Shared layout
+  styles now live in `app/layout/style.css`, and stale selectors for the
+  dissolved `basket-form` and removed pager and query builder navigation
+  elements were dropped.
 - [ui] Restored leaving the zoomed fulltext editor by clicking the active
   "Standard" tab in the query builder.
 - [ui] Moved the "Start search" action next to the top pagination and wrapped
