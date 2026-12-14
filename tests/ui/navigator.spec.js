@@ -56,7 +56,7 @@ test('organizes header navigation from left to right', async ({ page }) => {
 });
 
 for (const mode of ['liveview', 'print']) {
-  test(`hides project and account controls in ${mode} mode`, async ({ page }) => {
+  test(`hides project, account, and divider controls in ${mode} mode`, async ({ page }) => {
     const response = await page.goto(`/navigator/?mode=${mode}`);
 
     expect(response?.ok()).toBe(true);
@@ -64,7 +64,7 @@ for (const mode of ['liveview', 'print']) {
       window.navigatorApp?.options.config.get('mode') === expectedMode &&
       window.navigatorApp?.ui
     ), mode);
-    for (const selector of ['#project-chooser-area', '.header-account']) {
+    for (const selector of ['#project-chooser-area', '.header-account', '.header-divider']) {
       const control = page.locator(selector);
       await expect(control).toBeAttached();
       await expect(control).toHaveCSS('display', 'none');
