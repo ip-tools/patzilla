@@ -174,7 +174,7 @@ test.describe('header actions', () => {
     await expect(menu.locator('.report-issue-problem'))
       .toContainText('Report problem');
     await expect(menu.locator('.report-issue-problem .material-icons'))
-      .toHaveText('support_agent');
+      .toHaveText('feedback');
 
     const signOut = menu.locator('a[href="/logout"]');
     await expect(signOut).toContainText('Sign out');
