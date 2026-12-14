@@ -265,7 +265,7 @@ const UiController = View.extend({
         $('body').toggleClass('mode-print', MODE_PRINT);
         if (MODE_PRINT) {
             $('.do-not-print').hide();
-            navigatorApp.workspace && navigatorApp.workspace.show('search');
+            navigatorApp.repositoryWorkspace && navigatorApp.repositoryWorkspace.show('search');
         }
 
         // hide all navigational- and action-elements when in view-only mode
@@ -273,7 +273,7 @@ const UiController = View.extend({
         $('body').toggleClass('mode-liveview', MODE_LIVEVIEW);
         if (MODE_LIVEVIEW) {
             $('.non-liveview').hide();
-            navigatorApp.workspace && navigatorApp.workspace.show('search');
+            navigatorApp.repositoryWorkspace && navigatorApp.repositoryWorkspace.show('search');
         }
     },
 
