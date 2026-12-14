@@ -19,13 +19,34 @@ export const ExportPlugin = Backbone.Model.extend({
         this.widgets_ready = false;
         this.share_link_request = 0;
         this.share_link_context = undefined;
+        this.prepared_project_id = undefined;
 
         // The workspace layout is available after the application has booted.
         this.listenTo(navigatorApp, 'application:boot', this.setup_panel);
 
+        // Invalidate export while a replacement project is loading.
+        this.listenTo(navigatorApp, 'project:load', this.on_project_load);
+
         // Keep an open export panel in sync with project switches.
         this.listenTo(navigatorApp, 'basket:activated', this.on_basket_activated);
 
+    },
+
+    on_project_load: function() {
+        this.prepared_project_id = undefined;
+        this.share_link_context = undefined;
+        if (!navigatorApp.projectWorkspace || navigatorApp.projectWorkspace.active_tab !== 'export') {
+            return;
+        }
+        this.set_controls_disabled(true);
+    },
+
+    set_controls_disabled: function(disabled) {
+        // Guard actions whose target project is still being loaded.
+        this.dialog.find(
+            '#export-dialog-send-button, #share-link-numberlist-copy, #share-link-numberlist-open, ' +
+            '#share-link-external-copy, #share-link-external-open'
+        ).prop('disabled', disabled);
     },
 
     on_basket_activated: function() {
@@ -35,6 +56,7 @@ export const ExportPlugin = Backbone.Model.extend({
 
         // Empty collections cannot produce export links; return to search.
         if (!navigatorApp.basketModel || navigatorApp.basketModel.empty()) {
+            this.set_controls_disabled(false);
             navigatorApp.projectWorkspace.activate('search');
             navigatorApp.ui.notify(
                 'The selected project has an empty collection.',
@@ -294,6 +316,10 @@ export const ExportPlugin = Backbone.Model.extend({
         dialog.find('#export-dialog-status-text').empty();
         this.ttl_slider && this.ttl_slider.relayout();
 
+        // Re-enable actions only after the panel matches the active project.
+        this.prepared_project_id = navigatorApp.project.id;
+        this.set_controls_disabled(false);
+
         return true;
 
     },
@@ -407,6 +433,13 @@ export const ExportPlugin = Backbone.Model.extend({
         var spinner = $(options.element_spinner);
         var status_text = $(options.element_status);
         spinner.show();
+
+        // Never submit against a project different from the displayed panel.
+        if (!navigatorApp.project || navigatorApp.project.id !== this.prepared_project_id) {
+            spinner.hide();
+            _this.update_status('Project changed. Please reopen Export.', false, true);
+            return;
+        }
 
         if (_.any(state.format)) {
             var format = _.invert(state.format)[true];

@@ -145,6 +145,33 @@ test('keeps a valid external link when a refresh fails', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test('invalidates export while a replacement project loads', async ({ page }) => {
+  await prepareExport(page);
+
+  const dialog = page.locator('#export-dialog');
+  const send = dialog.locator('#export-dialog-send-button');
+  const linkCopy = dialog.locator('#share-link-external-copy');
+  const status = dialog.locator('#export-dialog-status-text');
+
+  await expect(send).toBeEnabled();
+  await expect(linkCopy).toBeEnabled();
+
+  await page.evaluate(() => window.navigatorApp.exporter.on_project_load());
+  await expect(send).toBeDisabled();
+  await expect(linkCopy).toBeDisabled();
+
+  await page.evaluate(() => window.navigatorApp.exporter.prepare_panel());
+  await expect(send).toBeEnabled();
+  await expect(linkCopy).toBeEnabled();
+
+  // Submission must reject a panel prepared for another project.
+  await page.evaluate(() => {
+    window.navigatorApp.exporter.prepared_project_id = 'stale-project';
+  });
+  await send.click();
+  await expect(status).toHaveText('Project changed. Please reopen Export.');
+});
+
 test('updates document content when the panel is reopened', async ({ page }) => {
   await prepareExport(page);
 

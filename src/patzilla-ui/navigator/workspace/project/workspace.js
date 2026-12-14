@@ -57,7 +57,8 @@ const ProjectWorkspaceController = MarionetteController.extend({
             }
 
             event.preventDefault();
-            var tabs = $('[data-workspace-tab]');
+            event.stopPropagation();
+            var tabs = $('[data-workspace-tab]').filter(':visible');
             var index = tabs.index(this);
             if (key === 'ArrowLeft') {
                 index = (index - 1 + tabs.length) % tabs.length;

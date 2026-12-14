@@ -42,6 +42,21 @@ test('navigates the workspace panes', async ({ page }) => {
   await expect(page.locator('#project-workspace-pane-search')).toBeVisible();
 });
 
+test('skips hidden tabs in keyboard navigation', async ({ page }) => {
+  await openNavigator(page);
+  await page.evaluate(() => {
+    document.querySelector('[data-workspace-tab="export"]').style.display = 'none';
+    document.querySelector('[data-workspace-tab="keywords"]').style.display = 'none';
+  });
+
+  const review = page.locator('#project-workspace-tab-review');
+  await review.focus();
+  await review.press('ArrowRight');
+
+  await expect(page.locator('#project-workspace-tab-settings')).toHaveClass(/active/);
+  await expect(page.locator('#project-workspace-pane-settings')).toBeVisible();
+});
+
 test('returns to the search pane from the header search action', async ({ page }) => {
   await openNavigator(page);
 
