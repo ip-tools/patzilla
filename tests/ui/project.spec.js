@@ -36,6 +36,7 @@ async function openActions(page) {
 async function startCreate(page) {
   await page.locator('#menu-region .menu-opener').click();
   await page.locator('#project-create-button').click();
+  await expect(page.locator('#menu-region .dropdown-menu')).toBeHidden();
   await expect(page.locator(editor)).toBeVisible();
 }
 
@@ -85,7 +86,10 @@ test('does not underline the project name on hover', async ({ page }) => {
 });
 
 test('places project creation in the main menu', async ({ page }) => {
-  await expect(page.locator('#menu-region #project-create-button')).toHaveCount(1);
+  const create = page.locator('#menu-region #project-create-button');
+  await expect(create).toHaveCount(1);
+  await expect(create).not.toHaveClass(/disabled/);
+  await expect(create).toHaveAttribute('aria-disabled', 'false');
   await expect(page.locator('#project-actions #project-create-button')).toHaveCount(0);
 });
 

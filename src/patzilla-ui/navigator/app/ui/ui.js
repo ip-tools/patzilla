@@ -262,12 +262,14 @@ const UiController = View.extend({
 
         // hide all navigational- and action-elements when in print mode
         var MODE_PRINT = navigatorApp.options.config.get('mode') == 'print';
+        $('body').toggleClass('mode-print', MODE_PRINT);
         if (MODE_PRINT) {
             $('.do-not-print').hide();
         }
 
         // hide all navigational- and action-elements when in view-only mode
         var MODE_LIVEVIEW = navigatorApp.options.config.get('mode') == 'liveview';
+        $('body').toggleClass('mode-liveview', MODE_LIVEVIEW);
         if (MODE_LIVEVIEW) {
             $('.non-liveview').hide();
         }

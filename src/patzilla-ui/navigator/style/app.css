@@ -269,6 +269,15 @@ ul.breathe li {
     display: flow-root;
 }
 
+/* Liveview documents start flush with the top of the viewport. */
+body.mode-liveview .search-pager-toolbar {
+    margin: 0;
+}
+body.mode-liveview #ops-metadata-region,
+body.mode-liveview .ops-collection-entry {
+    margin-top: 0;
+}
+
 /* Document / result metadata and entry */
 
 #ops-metadata-region,.ops-collection-entry {

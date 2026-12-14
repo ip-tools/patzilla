@@ -83,10 +83,20 @@ test('hides the header in liveview mode', async ({ page }) => {
   ));
   await expect(page.locator('.header-container')).toBeHidden();
 
-  const contentTop = await page.evaluate(() =>
-    document.querySelector('#content-region').getBoundingClientRect().top
-  );
-  expect(contentTop).toBe(0);
+  const tops = await page.evaluate(() => {
+    const top = (selector) => {
+      const element = document.querySelector(selector);
+      return element ? element.getBoundingClientRect().top : null;
+    };
+    return {
+      content: top('#content-region'),
+      toolbar: top('.search-pager-toolbar'),
+      metadata: top('#ops-metadata-region'),
+    };
+  });
+  expect(tops.content).toBe(0);
+  expect(tops.toolbar).toBe(0);
+  expect(tops.metadata).toBe(0);
 });
 
 test('hides product branding on narrow screens', async ({ page }) => {
