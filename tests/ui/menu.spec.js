@@ -132,6 +132,25 @@ test.describe('header actions', () => {
     await expect(search).toHaveAttribute('title', 'Search');
   });
 
+  test('shows search activity in the header search action', async ({ page }) => {
+    await openNavigator(page);
+
+    const search = page.locator('.header-search');
+    const idler = search.locator('.idler');
+    const spinner = search.locator('.spinner');
+
+    await expect(idler).toBeVisible();
+    await expect(spinner).toBeHidden();
+
+    await page.evaluate(() => window.navigatorApp.ui.indicate_activity(true));
+    await expect(idler).toBeHidden();
+    await expect(spinner).toBeVisible();
+
+    await page.evaluate(() => window.navigatorApp.ui.indicate_activity(false));
+    await expect(idler).toBeVisible();
+    await expect(spinner).toBeHidden();
+  });
+
   test('hides the search action in liveview and print modes', async ({ page }) => {
     await openNavigator(page);
 

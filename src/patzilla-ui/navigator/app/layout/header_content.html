@@ -32,7 +32,8 @@ var account_name = user.fullname || user.email || user.username || '';
 
         <button type="button" class="header-action header-search do-not-print non-liveview"
                 aria-label="Search" title="Search" aria-controls="workspace-pane-search">
-            <span class="material-icons" aria-hidden="true">search</span>
+            <span class="material-icons idler" aria-hidden="true">search</span>
+            <span class="material-icons spinner glyphicon-spin" style="display: none" aria-hidden="true">autorenew</span>
         </button>
 
         <span id="menu-region" class="non-liveview"></span>
