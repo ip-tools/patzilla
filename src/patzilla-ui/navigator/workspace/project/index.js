@@ -1,3 +1,3 @@
 require('./style.css');
 
-require('./project-workspace.js');
+require('./workspace.js');

@@ -18,41 +18,41 @@ test('navigates the workspace panes', async ({ page }) => {
     await expect(tabs.nth(index)).toContainText(label);
     await expect(tabs.nth(index).locator('.material-icons')).toHaveText(icons[index]);
   }
-  await expect(page.locator('#workspace-tab-search')).toHaveAttribute('aria-selected', 'true');
-  await expect(page.locator('#workspace-pane-search')).toBeVisible();
+  await expect(page.locator('#project-workspace-tab-search')).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('#project-workspace-pane-search')).toBeVisible();
   await expect(page.locator('.workspace-header #basket-region .basket-status')).toBeVisible();
 
-  await page.locator('#workspace-tab-edit').click();
-  await expect(page.locator('#workspace-tab-edit')).toHaveClass(/active/);
-  await expect(page.locator('#workspace-tab-edit')).toHaveAttribute('aria-selected', 'true');
-  await expect(page.locator('#workspace-pane-edit')).toBeVisible();
-  await expect(page.locator('#workspace-pane-search')).toBeHidden();
+  await page.locator('#project-workspace-tab-edit').click();
+  await expect(page.locator('#project-workspace-tab-edit')).toHaveClass(/active/);
+  await expect(page.locator('#project-workspace-tab-edit')).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('#project-workspace-pane-edit')).toBeVisible();
+  await expect(page.locator('#project-workspace-pane-search')).toBeHidden();
   await expect(page.locator('.workspace-header #basket-region .basket-status')).toBeVisible();
 
-  await page.locator('#workspace-tab-settings').click();
-  await expect(page.locator('#workspace-pane-settings')).toBeVisible();
-  await expect(page.locator('#workspace-pane-edit')).toBeHidden();
-  await expect(page.locator('#workspace-tab-settings')).toHaveAttribute('tabindex', '0');
-  await expect(page.locator('#workspace-tab-search')).toHaveAttribute('tabindex', '-1');
+  await page.locator('#project-workspace-tab-settings').click();
+  await expect(page.locator('#project-workspace-pane-settings')).toBeVisible();
+  await expect(page.locator('#project-workspace-pane-edit')).toBeHidden();
+  await expect(page.locator('#project-workspace-tab-settings')).toHaveAttribute('tabindex', '0');
+  await expect(page.locator('#project-workspace-tab-search')).toHaveAttribute('tabindex', '-1');
   await expect(page.locator('.workspace-header #basket-region .basket-status')).toBeVisible();
 
   // Restore the search view through the tab keyboard navigation.
-  await page.locator('#workspace-tab-settings').press('Home');
-  await expect(page.locator('#workspace-tab-search')).toHaveClass(/active/);
-  await expect(page.locator('#workspace-pane-search')).toBeVisible();
+  await page.locator('#project-workspace-tab-settings').press('Home');
+  await expect(page.locator('#project-workspace-tab-search')).toHaveClass(/active/);
+  await expect(page.locator('#project-workspace-pane-search')).toBeVisible();
 });
 
 test('returns to the search pane from the header search action', async ({ page }) => {
   await openNavigator(page);
 
-  await page.locator('#workspace-tab-edit').click();
-  await expect(page.locator('#workspace-pane-edit')).toBeVisible();
+  await page.locator('#project-workspace-tab-edit').click();
+  await expect(page.locator('#project-workspace-pane-edit')).toBeVisible();
 
   await page.locator('.header-search').click();
-  await expect(page.locator('#workspace-tab-search')).toHaveClass(/active/);
-  await expect(page.locator('#workspace-tab-search')).toHaveAttribute('aria-selected', 'true');
-  await expect(page.locator('#workspace-pane-search')).toBeVisible();
-  await expect(page.locator('#workspace-pane-edit')).toBeHidden();
+  await expect(page.locator('#project-workspace-tab-search')).toHaveClass(/active/);
+  await expect(page.locator('#project-workspace-tab-search')).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('#project-workspace-pane-search')).toBeVisible();
+  await expect(page.locator('#project-workspace-pane-edit')).toBeHidden();
 });
 
 test('runs the review action from the review tab', async ({ page }) => {
@@ -66,13 +66,13 @@ test('runs the review action from the review tab', async ({ page }) => {
     await window.navigatorApp.basketModel.add('EP1000000A1');
   });
 
-  await page.locator('#workspace-tab-review').click();
+  await page.locator('#project-workspace-tab-review').click();
 
   // Review runs the search action and keeps its tab selected.
-  await expect(page.locator('#workspace-tab-review')).toHaveClass(/active/);
-  await expect(page.locator('#workspace-tab-review')).toHaveAttribute('aria-selected', 'true');
-  await expect(page.locator('#workspace-tab-search')).toHaveAttribute('aria-selected', 'false');
-  await expect(page.locator('#workspace-pane-search')).toBeVisible();
+  await expect(page.locator('#project-workspace-tab-review')).toHaveClass(/active/);
+  await expect(page.locator('#project-workspace-tab-review')).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('#project-workspace-tab-search')).toHaveAttribute('aria-selected', 'false');
+  await expect(page.locator('#project-workspace-pane-search')).toBeVisible();
   await expect.poll(() => page.evaluate(() => (
     window.navigatorApp.metadata.get('reviewmode')
   ))).toBe(true);
@@ -83,8 +83,8 @@ test('runs the review action from the review tab', async ({ page }) => {
   await expect(page.locator('.search-pager-toolbar')).toBeAttached();
   await expect(page.locator('#ops-pagination-region-top')).toBeAttached();
 
-  await page.locator('#workspace-tab-search').click();
-  await expect(page.locator('#workspace-tab-search')).toHaveClass(/active/);
+  await page.locator('#project-workspace-tab-search').click();
+  await expect(page.locator('#project-workspace-tab-search')).toHaveClass(/active/);
   await expect(page.locator('#querybuilder-basket-area')).toBeVisible();
   await expect(page.locator('#search-actions-region')).toBeVisible();
 
@@ -96,8 +96,8 @@ test('runs the review action from the review tab', async ({ page }) => {
     event.shiftKey = true;
     $(document).trigger(event);
   });
-  await expect(page.locator('#workspace-tab-review')).toHaveClass(/active/);
-  await expect(page.locator('#workspace-pane-search')).toBeVisible();
+  await expect(page.locator('#project-workspace-tab-review')).toHaveClass(/active/);
+  await expect(page.locator('#project-workspace-pane-search')).toBeVisible();
 });
 
 test('hides the workspace header in embedded mode', async ({ page }) => {
@@ -109,7 +109,7 @@ test('hides the workspace header in embedded mode', async ({ page }) => {
 
 test('persists the fade seen documents feature', async ({ page }) => {
   await openNavigator(page);
-  await page.locator('#workspace-tab-settings').click();
+  await page.locator('#project-workspace-tab-settings').click();
 
   const toggle = page.locator('#mode-seen-fade');
   await expect(toggle).not.toBeChecked();

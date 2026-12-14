@@ -5,7 +5,7 @@ test.use({ storageState: { cookies: [], origins: [] } });
 const chooserName = '#project-chooser-name';
 const editor = '#project-name-editor .editable-container';
 const projectList = '#project-chooser-list';
-const settingsTab = '#workspace-tab-settings';
+const settingsTab = '#project-workspace-tab-settings';
 
 async function waitForActiveProject(page, name) {
 
@@ -30,7 +30,7 @@ async function openNavigator(page) {
 
 async function openSettings(page) {
   await page.locator(settingsTab).click();
-  await expect(page.locator('#workspace-pane-settings')).toBeVisible();
+  await expect(page.locator('#project-workspace-pane-settings')).toBeVisible();
 }
 
 async function startCreate(page) {

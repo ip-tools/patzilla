@@ -5,13 +5,13 @@
 
 <div class="workspace">
 
-    <%= require('../../workspace/project/project-workspace-tabs.html')({config: config}) %>
+    <%= require('../../workspace/project/tabs.html')({config: config}) %>
 
     <div class="workspace-panes">
 
         <!-- Search -->
-        <section class="workspace-pane active" id="workspace-pane-search"
-                 role="tabpanel" aria-labelledby="workspace-tab-search">
+        <section class="workspace-pane active" id="project-workspace-pane-search"
+                 role="tabpanel" aria-labelledby="project-workspace-tab-search">
 
             <div class="main-grid">
 
@@ -58,7 +58,7 @@
 
         </section>
 
-        <%= require('../../workspace/project/project-workspace-panes.html')({}) %>
+        <%= require('../../workspace/project/panes.html')({}) %>
 
     </div>
 

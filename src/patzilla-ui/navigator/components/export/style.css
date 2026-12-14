@@ -4,7 +4,7 @@
 */
 
 /* Export panel */
-#workspace-pane-export:not([hidden]) {
+#project-workspace-pane-export:not([hidden]) {
     display: flex;
     flex-direction: column;
     min-height: calc(100vh - 14rem);

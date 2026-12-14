@@ -238,17 +238,17 @@ test.describe('menu actions', () => {
       window.navigatorApp.keywords.module_available = true;
     });
 
-    await page.locator('#workspace-tab-keywords').click();
+    await page.locator('#project-workspace-tab-keywords').click();
 
     const editor = page.locator('#keyword-editor');
     await expect(editor).toBeVisible();
     await expect(editor).toHaveAttribute('data-ready', 'true');
-    await expect(page.locator('#workspace-tab-keywords')).toHaveClass(/active/);
-    await expect(page.locator('#workspace-pane-keywords')).toBeVisible();
+    await expect(page.locator('#project-workspace-tab-keywords')).toHaveClass(/active/);
+    await expect(page.locator('#project-workspace-pane-keywords')).toBeVisible();
     await expect(editor.locator('#keyword-editor-label')).toHaveText('Keyword editor');
     await expect(editor.locator('thead th')).toHaveText(['Style', 'Keywords']);
 
-    await page.locator('#workspace-tab-search').click();
+    await page.locator('#project-workspace-tab-search').click();
     await expect(editor).toBeHidden();
   });
 
@@ -259,7 +259,7 @@ test.describe('menu actions', () => {
       window.navigatorApp.keywords.module_available = true;
     });
 
-    await page.locator('#workspace-tab-keywords').click();
+    await page.locator('#project-workspace-tab-keywords').click();
 
     const editor = page.locator('#keyword-editor');
     await expect(editor).toBeVisible();
@@ -284,7 +284,7 @@ test.describe('menu actions', () => {
     await page.evaluate(() => {
       window.navigatorApp.keywords.module_available = true;
     });
-    await page.locator('#workspace-tab-keywords').click();
+    await page.locator('#project-workspace-tab-keywords').click();
 
     const editor = page.locator('#keyword-editor');
     await expect(editor).toHaveAttribute('data-ready', 'true');

@@ -12,12 +12,12 @@ const ProjectWorkspaceController = MarionetteController.extend({
 
     // Tabs which are backed by a content pane.
     panes: {
-        search: 'workspace-pane-search',
-        edit: 'workspace-pane-edit',
-        review: 'workspace-pane-search',
-        export: 'workspace-pane-export',
-        keywords: 'workspace-pane-keywords',
-        settings: 'workspace-pane-settings',
+        search: 'project-workspace-pane-search',
+        edit: 'project-workspace-pane-edit',
+        review: 'project-workspace-pane-search',
+        export: 'project-workspace-pane-export',
+        keywords: 'project-workspace-pane-keywords',
+        settings: 'project-workspace-pane-settings',
     },
 
     initialize: function() {

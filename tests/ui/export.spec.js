@@ -5,9 +5,9 @@ test.use({ storageState: { cookies: [], origins: [] } });
 const editor = '#project-name-editor .editable-container';
 const basketEditor = '#basket-editor';
 const projectList = '#project-chooser-list';
-const editTab = '#workspace-tab-edit';
-const searchTab = '#workspace-tab-search';
-const exportTab = '#workspace-tab-export';
+const editTab = '#project-workspace-tab-edit';
+const searchTab = '#project-workspace-tab-search';
+const exportTab = '#project-workspace-tab-export';
 
 async function openNavigator(page) {
   const response = await page.goto('/navigator/');
@@ -55,7 +55,7 @@ async function switchProject(page, name) {
 
 async function pasteNumbers(page, text) {
   await page.locator(editTab).click();
-  await expect(page.locator('#workspace-pane-edit')).toBeVisible();
+  await expect(page.locator('#project-workspace-pane-edit')).toBeVisible();
   await expect(page.locator(basketEditor)).toBeVisible();
 
   await page.locator('#basket').evaluate((element, clipboardText) => {
@@ -81,7 +81,7 @@ async function prepareExport(page) {
   });
 
   await page.locator(exportTab).click();
-  await expect(page.locator('#workspace-pane-export')).toBeVisible();
+  await expect(page.locator('#project-workspace-pane-export')).toBeVisible();
   await expect(page.locator('#export-dialog')).toBeVisible();
 }
 
@@ -98,7 +98,7 @@ test('does not export an empty basket', async ({ page }) => {
   await expect(label).toHaveText(
     "An empty collection can't be exported, please add some documents."
   );
-  await expect(page.locator('#workspace-pane-export')).toBeHidden();
+  await expect(page.locator('#project-workspace-pane-export')).toBeHidden();
 });
 
 test('refreshes the export panel after switching projects', async ({ page }) => {
@@ -120,7 +120,7 @@ test('refreshes the export panel after switching projects', async ({ page }) => 
 
   // Keep Export open while replacing the project, then use its content.
   await switchProject(page, 'Beta');
-  await expect(page.locator('#workspace-tab-export')).toHaveClass(/active/);
+  await expect(page.locator('#project-workspace-tab-export')).toHaveClass(/active/);
   await expect(dialog.locator('#export_title')).toHaveText('Beta');
   await expect(dialog.locator('#result-content-rated')).toHaveValue('US1234567A');
 });

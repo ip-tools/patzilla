@@ -6,9 +6,9 @@ const chooserName = '#project-chooser-name';
 const projectList = '#project-chooser-list';
 const editor = '#project-name-editor .editable-container';
 const basketEditor = '#basket-editor';
-const editTab = '#workspace-tab-edit';
-const searchTab = '#workspace-tab-search';
-const reviewTab = '#workspace-tab-review';
+const editTab = '#project-workspace-tab-edit';
+const searchTab = '#project-workspace-tab-search';
+const reviewTab = '#project-workspace-tab-review';
 
 async function waitForActiveProject(page, name) {
 
@@ -33,14 +33,14 @@ async function openNavigator(page) {
 
 async function openBasketEditor(page) {
   await page.locator(editTab).click();
-  await expect(page.locator('#workspace-pane-edit')).toBeVisible();
+  await expect(page.locator('#project-workspace-pane-edit')).toBeVisible();
   await expect(page.locator(basketEditor)).toBeVisible();
 }
 
 async function closeBasketEditor(page) {
-  if (await page.locator('#workspace-pane-edit').isVisible()) {
+  if (await page.locator('#project-workspace-pane-edit').isVisible()) {
     await page.locator(searchTab).click();
-    await expect(page.locator('#workspace-pane-edit')).toBeHidden();
+    await expect(page.locator('#project-workspace-pane-edit')).toBeHidden();
   }
 }
 
@@ -126,8 +126,8 @@ test('shows the project hierarchy and organizes the workspace into tabs', async 
   for (const [index, label] of ['Search', 'Edit', 'Review', 'Export', 'Keywords', 'Settings'].entries()) {
     await expect(tabs.nth(index)).toContainText(label);
   }
-  await expect(page.locator('#workspace-tab-search')).toHaveAttribute('aria-selected', 'true');
-  await expect(page.locator('#workspace-pane-search')).toBeVisible();
+  await expect(page.locator('#project-workspace-tab-search')).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('#project-workspace-pane-search')).toBeVisible();
   await expect(page.locator(basketEditor)).toBeHidden();
 
   await openBasketEditor(page);
@@ -189,7 +189,7 @@ test('styles collection controls and keeps counter popovers working', async ({ p
 
   await page.locator(editTab).click();
   await expect(page.locator(editTab)).toHaveClass(/active/);
-  await expect(page.locator('#workspace-pane-edit')).toBeVisible();
+  await expect(page.locator('#project-workspace-pane-edit')).toBeVisible();
   await expect(page.locator('.basket-status')).toBeVisible();
 
   await page.locator('#basket-entry-count-button').hover();
