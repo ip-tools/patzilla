@@ -46,6 +46,7 @@ poe test           # run Python tests, including doctests
 poe test-coverage  # run tests with coverage reporting
 poe test-parallel  # run tests with pytest-xdist
 poe test-js        # install Playwright browsers and run UI tests
+poe test-js-coverage # run UI tests and generate browser coverage
 poe docs-html      # build documentation with warnings as errors
 poe watch-py       # run the application with reload
 poe watch-js       # rebuild frontend bundles on change

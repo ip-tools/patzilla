@@ -1,4 +1,4 @@
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('./coverage.fixture');
 
 test('renders the pagination widget with an editable page input', async ({ page }) => {
   const errors = [];

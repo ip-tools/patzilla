@@ -95,7 +95,11 @@ jobs:
       env:
         CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
       with:
+        disable_search: true
         fail_ci_if_error: true
+        files: ./coverage.xml
+        flags: python
+        name: python-${{ matrix.python-version }}
 
   tests-docs:
     runs-on: "ubuntu-latest"
@@ -150,6 +154,7 @@ jobs:
         shell: bash
 
     env:
+      COVERAGE: '1'
       NODE_OPTIONS: --openssl-legacy-provider
       OPS_API_CONSUMER_KEY: ${{ secrets.OPS_API_CONSUMER_KEY }}
       OPS_API_CONSUMER_SECRET: ${{ secrets.OPS_API_CONSUMER_SECRET }}
@@ -192,6 +197,18 @@ jobs:
 
     - name: Run tests
       run: poe test-js
+
+    # https://github.com/codecov/codecov-action
+    - name: Upload JavaScript coverage results to Codecov
+      uses: codecov/codecov-action@v7
+      env:
+        CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+      with:
+        disable_search: true
+        fail_ci_if_error: true
+        files: ./.coverage-reports/js/lcov.info
+        flags: javascript
+        name: javascript-${{ matrix.os }}-node-${{ matrix.node-version }}
 
     - name: Run release build
       run: poe build-js

@@ -1,4 +1,4 @@
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('./coverage.fixture');
 const { readFile } = require('node:fs/promises');
 
 test.use({ storageState: { cookies: [], origins: [] } });

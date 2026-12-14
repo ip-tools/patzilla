@@ -1,4 +1,4 @@
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('./coverage.fixture');
 
 // Each test gets a clean browser context, including a new localforage database.
 test.use({ storageState: { cookies: [], origins: [] } });

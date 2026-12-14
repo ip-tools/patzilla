@@ -1,4 +1,4 @@
-const { test, expect: baseExpect } = require('@playwright/test');
+const { test, expect: baseExpect } = require('./coverage.fixture');
 
 const expect = baseExpect.configure({ timeout: 5_000 });
 

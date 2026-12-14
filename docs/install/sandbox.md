@@ -159,6 +159,19 @@ Run JavaScript software tests:
 poe test-js
 ```
 
+### JavaScript coverage
+
+Run JavaScript software tests with coverage reporting:
+
+```
+poe test-js-coverage
+```
+
+This builds the UI bundles with full source maps, records Chromium coverage
+while the Playwright tests run, and writes an HTML report and `lcov.info` to
+`.coverage-reports/js/`. CI uploads `lcov.info` to Codecov under the
+`javascript` flag, alongside the Python coverage.
+
 Run Nginx/Lua software tests (this requires an installation of Lua and Luarocks):
 
 ```

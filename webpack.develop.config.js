@@ -1,8 +1,14 @@
 // -*- coding: utf-8 -*-
 // (c) 2017-2018 Andreas Motl <andreas.motl@ip-tools.org>
+const path = require('path');
 const config = require('./webpack.config');
 const webpack = require('webpack');
 const WebpackNotifierPlugin = require('webpack-notifier');
+
+// Use full source maps for coverage runs, so browser coverage can be mapped
+// back to the original sources. Coverage runs also emit repo-relative paths
+// to keep the LCOV report usable by Codecov.
+const coverage = process.env.COVERAGE === '1';
 
 // https://www.npmjs.com/package/sourcemapped-stacktrace
 // https://webpack.js.org/configuration/devtool/
@@ -10,7 +16,15 @@ const WebpackNotifierPlugin = require('webpack-notifier');
 // https://github.com/webpack/webpack/issues/5681#issuecomment-345861733
 
 // This is safe wrt. error handling in Chrome
-config.devtool = 'cheap-source-map';
+config.devtool = coverage ? 'source-map' : 'cheap-source-map';
+
+if (coverage) {
+    config.output.devtoolModuleFilenameTemplate = (info) => {
+        const relative = path.relative(__dirname, info.absoluteResourcePath).replace(/\\/g, '/');
+        return `webpack:///${relative}`;
+    };
+    config.output.devtoolFallbackModuleFilenameTemplate = 'webpack:///[resource-path]?[hash]';
+}
 
 // This is fast, but messes up error handling, at least in Chrome
 //config.devtool = 'cheap-module-eval-source-map';

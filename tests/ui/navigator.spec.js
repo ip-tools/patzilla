@@ -1,4 +1,4 @@
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('./coverage.fixture');
 
 test('navigator loads the query builder', async ({ page }) => {
   const response = await page.goto('/navigator/');
