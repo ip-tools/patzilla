@@ -15,7 +15,7 @@ var account_name = user.fullname || user.email || user.username || '';
             <img class="header-brand-icon" src="/static/img/icons/patzilla.svg" width="40" height="40" alt=""/>
         </a>
 
-        <div id="project-chooser-area" class="header-project"></div>
+        <div id="project-chooser-area" class="header-project do-not-print non-liveview"></div>
 
         <span><%= theme['ui.spinner'] %></span>
         <span><%= theme['ui.page.subtitle'] %></span>
@@ -37,7 +37,7 @@ var account_name = user.fullname || user.email || user.username || '';
 
         <span id="menu-region" class="non-liveview"></span>
 
-        <div class="dropdown header-account">
+        <div class="dropdown header-account do-not-print non-liveview">
             <button type="button" class="header-action header-account-button"
                     data-bs-toggle="dropdown" aria-expanded="false"
                     aria-label="Notifications and account">

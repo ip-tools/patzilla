@@ -55,6 +55,24 @@ test('organizes header navigation from left to right', async ({ page }) => {
   expect(layout.account.right).toBeLessThanOrEqual(layout.right.right);
 });
 
+for (const mode of ['liveview', 'print']) {
+  test(`hides project and account controls in ${mode} mode`, async ({ page }) => {
+    const response = await page.goto(`/navigator/?mode=${mode}`);
+
+    expect(response?.ok()).toBe(true);
+    await page.waitForFunction((expectedMode) => (
+      window.navigatorApp?.options.config.get('mode') === expectedMode &&
+      window.navigatorApp?.ui
+    ), mode);
+    for (const selector of ['#project-chooser-area', '.header-account']) {
+      const control = page.locator(selector);
+      await expect(control).toBeAttached();
+      await expect(control).toHaveCSS('display', 'none');
+      await expect(control).toBeHidden();
+    }
+  });
+}
+
 test('hides product branding on narrow screens', async ({ page }) => {
   await page.setViewportSize({ width: 600, height: 800 });
   const response = await page.goto('/navigator/');
