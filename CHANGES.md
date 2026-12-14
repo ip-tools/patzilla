@@ -10,6 +10,10 @@
 - [ui] Move fullscreen mode into the account dropdown, use a lightbulb and a
   feedback icon for feature requests and problem reports, and restore the
   neutral color of the document header menu icon.
+- [ui] Move "Create new project" from the project actions menu into the main
+  navigation menu.
+- [ui] Use the same lightbulb and feedback icons in the issue reporter dialog
+  titles.
 - [ui] Modernized the header using a GitHub- and Discourse-style navigation.
   The PatZilla pictogram and `organization/project` chooser are on the left,
   while the product logo, environment badge, and disabled Search action sit on

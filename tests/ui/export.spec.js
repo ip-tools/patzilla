@@ -2,7 +2,6 @@ const { test, expect } = require('@playwright/test');
 
 test.use({ storageState: { cookies: [], origins: [] } });
 
-const actionsToggle = '#project-actions > button';
 const editor = '#project-name-editor .editable-container';
 const basketEditor = '#basket-editor-dialog';
 
@@ -13,7 +12,7 @@ async function openNavigator(page) {
 }
 
 async function createProject(page, name) {
-  await page.locator(actionsToggle).click();
+  await page.locator('#menu-region .menu-opener').click();
   await page.locator('#project-create-button').click();
   await expect(page.locator(editor)).toBeVisible();
   await page.locator(`${editor} .editable-input input`).fill(name);

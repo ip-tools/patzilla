@@ -212,6 +212,13 @@ ul.breathe li {
 
 /* Modal boxes */
 
+.modal-title .material-icons {
+    font-size: 1.5rem;
+    line-height: 1;
+    vertical-align: -0.2rem;
+    margin-right: 0.25rem;
+}
+
 .modal-not-rounded {
     border-radius: 0;
 }

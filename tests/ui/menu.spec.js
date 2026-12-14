@@ -246,9 +246,9 @@ test.describe('menu actions', () => {
     await expect(editor).toHaveCount(0);
   });
 
-  for (const [selector, kind, title, remark] of [
-    ['.report-issue-feature', 'feature', 'Request feature', 'It would be cool, if ...'],
-    ['.report-issue-problem', 'problem', 'Report problem', 'We experienced a problem with ...'],
+  for (const [selector, kind, title, remark, icon] of [
+    ['.report-issue-feature', 'feature', 'Request feature', 'It would be cool, if ...', 'lightbulb'],
+    ['.report-issue-problem', 'problem', 'Report problem', 'We experienced a problem with ...', 'feedback'],
   ]) {
     test(`opens the ${kind} report dialog without submitting`, async ({ page }) => {
       await openNavigator(page);
@@ -258,6 +258,8 @@ test.describe('menu actions', () => {
       const dialog = page.locator('#issue-reporter-dialog');
       await expect(dialog).toBeVisible();
       await expect(dialog.locator('#issue-reporter-label')).toContainText(title);
+      await expect(dialog.locator('#issue-reporter-label .material-icons'))
+        .toHaveText(icon);
       await expect(dialog.locator('#issue-reporter-what')).toHaveValue(kind);
       await expect(dialog.locator('#issue-reporter-remark')).toHaveValue(remark);
 

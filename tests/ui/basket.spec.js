@@ -4,7 +4,6 @@ test.use({ storageState: { cookies: [], origins: [] } });
 
 const chooserName = '#project-chooser-name';
 const projectList = '#project-chooser-list';
-const actionsToggle = '#project-actions > button';
 const editor = '#project-name-editor .editable-container';
 const basketEditor = '#basket-editor-dialog';
 
@@ -50,7 +49,7 @@ async function closeBasketEditor(page) {
 }
 
 async function createProject(page, name) {
-  await page.locator(actionsToggle).click();
+  await page.locator('#menu-region .menu-opener').click();
   await page.locator('#project-create-button').click();
   await expect(page.locator(editor)).toBeVisible();
   await page.locator(`${editor} .editable-input input`).fill(name);

@@ -34,7 +34,7 @@ async function openActions(page) {
 }
 
 async function startCreate(page) {
-  await openActions(page);
+  await page.locator('#menu-region .menu-opener').click();
   await page.locator('#project-create-button').click();
   await expect(page.locator(editor)).toBeVisible();
 }
@@ -82,6 +82,11 @@ test('does not underline the project name on hover', async ({ page }) => {
   const projectName = page.locator(chooserName);
   await projectName.hover();
   await expect(projectName).toHaveCSS('text-decoration-line', 'none');
+});
+
+test('places project creation in the main menu', async ({ page }) => {
+  await expect(page.locator('#menu-region #project-create-button')).toHaveCount(1);
+  await expect(page.locator('#project-actions #project-create-button')).toHaveCount(0);
 });
 
 test('keeps project actions at the right edge without basket controls', async ({ page }) => {

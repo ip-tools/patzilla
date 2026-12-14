@@ -92,6 +92,25 @@ const MenuView = View.extend({
     initialize: function() {
         //log('MenuView::initialize');
     },
+    onRender: function() {
+        this.setup_ui();
+    },
+    setup_ui: function() {
+        // Bind directly so stopping propagation prevents x-editable from
+        // immediately closing the project name editor opened below.
+        $(this.el).find('#project-create-button')
+            .off('click.project-create')
+            .on('click.project-create', function(event) {
+                event.preventDefault();
+                event.stopPropagation();
+
+                var dropdown_menu = $(this).parents('.dropdown-menu');
+                var dropdown_toggle = dropdown_menu.siblings('.dropdown-toggle')[0];
+                dropdown_toggle && bootstrap.Dropdown.getOrCreateInstance(dropdown_toggle).hide();
+
+                navigatorApp.projectChooserView.start_create_project();
+            });
+    },
     /*
     templateContext: {
         component_enabled: navigatorApp.component_enabled;
