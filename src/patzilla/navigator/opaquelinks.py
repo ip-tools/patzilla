@@ -39,6 +39,10 @@ class OpaqueParameters:
 def decode_opaque_parameters(signer, token: Optional[str]) -> OpaqueParameters:
     """
     Decode the opaque parameters token. Errors are reported within `meta`.
+
+    The `meta.errors` list contains structured objects with `location`, `name`,
+    and `description` attributes. The frontend uses these to render
+    user-friendly messages.
     """
     opaque = OpaqueParameters()
     if not token:
@@ -57,18 +61,35 @@ def decode_opaque_parameters(signer, token: Optional[str]) -> OpaqueParameters:
             log.error('metadata of opaque parameter token is empty. meta=%s, token=%s', meta, token)
 
     except JwtExpiryError as ex:
-        info: Dict = cast(dict, ex.args[0])
-        expiry_iso = datetime_iso(unixtime_to_datetime(info['jwt_expiry']))
-        msg = f'Opaque parameter token expired: expiry={expiry_iso}'
-        opaque.meta.update({'status': 'error', 'errors': [msg]})
+        info = _error_info(ex)
+        info['jwt_expiry_iso'] = datetime_iso(unixtime_to_datetime(info['jwt_expiry']))
+        opaque.meta.update({'status': 'error', 'errors': [info]})
         log.error(exception_traceback())
 
     except JwtVerifyError as ex:
-        msg = f'Decoding opaque parameter token failed: {ex}'
-        opaque.meta.update({'status': 'error', 'errors': [msg]})
+        info = _error_info(ex)
+        opaque.meta.update({'status': 'error', 'errors': [info]})
         log.error(exception_traceback())
 
     return opaque
+
+
+def _error_info(ex: Exception) -> Dict:
+    """
+    Extract the structured error information from a JWT error.
+
+    Only propagate the attributes required for rendering messages, so token
+    diagnostics like header and payload don't end up in the page.
+    """
+    source: Dict = cast(dict, ex.args[0]) if ex.args and isinstance(ex.args[0], dict) else {}
+    info = {
+        'location': source.get('location', 'JSON Web Token'),
+        'name': source.get('name', ex.__class__.__name__),
+        'description': source.get('description', str(ex)),
+    }
+    if 'jwt_expiry' in source:
+        info['jwt_expiry'] = source['jwt_expiry']
+    return info
 
 
 @router.post("/api/opaquelinks/token", name="opaquelinks-token", summary="opaquelinks token generator")

@@ -2,6 +2,10 @@
 
 ## Development
 
+- [ui] Restored the user-friendly message for expired permalinks. Backend
+  errors had been flattened to plain strings, so the navigator displayed the
+  raw technical error instead. The contact sentence is omitted when no
+  purchase address is configured.
 - [ui] Moved navigator header styles from `app.css` into a dedicated
   `header.css` stylesheet.
 - [ui] Hide the header project chooser, account dropdown, divider, and search
