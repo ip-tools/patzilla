@@ -3,9 +3,74 @@
 // (c) 2013-2026 Andreas Motl <andreas.motl@ip-tools.org>
 */
 
+/* Workspace navigation */
+.workspace {
+    padding-top: 0.5rem;
+}
+
+body.mode-liveview .workspace {
+    padding-top: 0;
+}
+
+.workspace-tabbar {
+    display: flex;
+    flex-flow: row wrap;
+    align-items: flex-end;
+    gap: 0.25rem;
+    margin-bottom: 1rem;
+    border-bottom: 1px solid #d0d7de;
+}
+
+.workspace-tab {
+    appearance: none;
+    margin-bottom: -1px;
+    padding: 0.5rem 0.8rem;
+    color: #57606a;
+    font-weight: 500;
+    background: transparent;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
+    cursor: pointer;
+}
+
+.workspace-tab:hover,
+.workspace-tab:focus-visible {
+    color: #24292f;
+    border-bottom-color: #d0d7de;
+}
+
+.workspace-tab:focus-visible {
+    outline: 2px solid #17a2b8;
+    outline-offset: -2px;
+}
+
+.workspace-tab.active {
+    color: #24292f;
+    border-bottom-color: #24292f;
+}
+
+/* Content panes */
+.workspace-pane[hidden] {
+    display: none;
+}
+
+.workspace-panel {
+    padding: 1rem 1.25rem;
+    background-color: #fff;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+}
+
+.workspace-panel-title {
+    margin-top: 0;
+    margin-bottom: 0.5rem;
+    font-size: 1.25rem;
+}
+
 /* Query builder and basket area above the search results */
 #querybuilder-basket-area {
-    margin-top: 1.2em;
+    margin-top: 0.25em;
 }
 
 /* Search actions and pager toolbar */
@@ -23,23 +88,9 @@
     min-width: 0;
 }
 
-/* Project navigation and basket controls */
-.project-basket-toolbar {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 0.75rem;
-    margin-bottom: 0.75rem;
-}
-
-#basket-region {
-    /* Controls consume remaining space and stay right-aligned. */
-    flex: 1 1 auto;
-    min-width: 0;
-}
-
-#project-actions-area {
-    /* Pin the project actions to the far right. */
-    flex: 0 0 auto;
-    margin-left: auto;
+@media (max-width: 767.98px) {
+    .workspace-tab {
+        padding-right: 0.55rem;
+        padding-left: 0.55rem;
+    }
 }

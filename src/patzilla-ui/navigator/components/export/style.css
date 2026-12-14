@@ -3,9 +3,19 @@
 // (c) 2016-2026 Andreas Motl <andreas.motl@ip-tools.org>
 */
 
-/* Export dialog */
-#export-dialog .modal-body {
+/* Export panel */
+.export-panel .export-body {
     overflow-y: auto;
+}
+
+.export-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid #dee2e6;
 }
 
 /* Keep the teal highlight for selected export options. */
@@ -23,7 +33,7 @@
     pointer-events: none;
 }
 
-#export-dialog .modal-body .row {
+#export-dialog .export-body .row {
     margin-bottom: 0.5em;
 }
 
@@ -36,7 +46,7 @@
     white-space: nowrap !important;
 }
 
-/* Section and footer labels within the export dialog. */
+/* Section and footer labels within the export panel. */
 .lead.inline {
     margin: inherit;
     vertical-align: middle;

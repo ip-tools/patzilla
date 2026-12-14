@@ -3,12 +3,15 @@ const { test, expect } = require('@playwright/test');
 test.use({ storageState: { cookies: [], origins: [] } });
 
 const editor = '#project-name-editor .editable-container';
-const basketEditor = '#basket-editor-dialog';
+const basketEditor = '#basket-editor';
+const editTab = '#workspace-tab-edit';
+const searchTab = '#workspace-tab-search';
+const exportTab = '#workspace-tab-export';
 
 async function openNavigator(page) {
   const response = await page.goto('/navigator/');
   expect(response?.ok()).toBe(true);
-  await expect(page.locator('#basket-editor-button')).toBeVisible();
+  await expect(page.locator('#querybuilder-area')).toBeVisible();
 }
 
 async function createProject(page, name) {
@@ -30,7 +33,8 @@ async function createProject(page, name) {
 }
 
 async function pasteNumbers(page, text) {
-  await page.locator('#basket-editor-button').click();
+  await page.locator(editTab).click();
+  await expect(page.locator('#workspace-pane-edit')).toBeVisible();
   await expect(page.locator(basketEditor)).toBeVisible();
 
   await page.locator('#basket').evaluate((element, clipboardText) => {
@@ -42,9 +46,6 @@ async function pasteNumbers(page, text) {
       clipboardData,
     }));
   }, text);
-
-  await page.locator(basketEditor).locator('.modal-footer .btn').click();
-  await expect(page.locator(basketEditor)).toBeHidden();
 }
 
 async function prepareExport(page) {
@@ -52,13 +53,14 @@ async function prepareExport(page) {
   await pasteNumbers(page, 'EP1000000A1');
   await expect(page.locator('.basket-entry-count')).toHaveText('1');
 
-  // Isolate dialog mechanics from live-view URL generation.
+  // Isolate panel mechanics from live-view URL generation.
   await page.evaluate(() => {
     window.navigatorApp.basketModel.get_numberlist_url_liveview = () =>
       Promise.resolve('https://example.test/shared');
   });
 
-  await page.locator('#dossier-export-button').click();
+  await page.locator(exportTab).click();
+  await expect(page.locator('#workspace-pane-export')).toBeVisible();
   await expect(page.locator('#export-dialog')).toBeVisible();
 }
 
@@ -68,31 +70,26 @@ test.beforeEach(async ({ page }) => {
 
 test('does not export an empty basket', async ({ page }) => {
   await expect(page.locator('.basket-entry-count')).toHaveText('0');
-  await page.locator('#dossier-export-button').click();
+  await page.locator(exportTab).click();
 
   const label = page.locator('md-gb-snackbar [part="label"]');
   await expect(label).toBeVisible();
   await expect(label).toHaveText(
     "An empty collection can't be exported, please add some documents."
   );
-  await expect(page.locator('#export-dialog')).toBeHidden();
+  await expect(page.locator('#workspace-pane-export')).toBeHidden();
 });
 
-test('updates document content when the dialog is reopened', async ({ page }) => {
+test('updates document content when the panel is reopened', async ({ page }) => {
   await prepareExport(page);
 
   const dialog = page.locator('#export-dialog');
   const display = dialog.locator('label[for="export-format-display"]');
   const share = dialog.locator('label[for="export-format-link-embed"]');
 
-  const footerBox = await dialog.locator('.modal-footer').boundingBox();
-  const closeBox = await dialog
-    .getByRole('button', { name: 'Close', exact: true })
-    .last()
-    .boundingBox();
-  expect(closeBox.x).toBeGreaterThan(footerBox.x + footerBox.width / 2);
-
   await expect(dialog.locator('#export_title')).toHaveText('Export test');
+  await expect(dialog.locator('#export-dialog-send-button')).toBeVisible();
+  await expect(dialog.locator('.export-footer')).toBeVisible();
   await display.click();
   await expect(dialog.locator('#output-format')).toHaveText('Display');
   await expect(dialog.locator('#display-content')).toBeVisible();
@@ -114,12 +111,12 @@ test('updates document content when the dialog is reopened', async ({ page }) =>
     .evaluate((element) => parseFloat(element.style.left));
   expect(firstTickLeft).toBeGreaterThanOrEqual(0);
 
-  await dialog.getByRole('button', { name: 'Close', exact: true }).last().click();
+  await page.locator(searchTab).click();
   await expect(dialog).toBeHidden();
 
   await pasteNumbers(page, 'US1234567A');
   await expect(page.locator('.basket-entry-count')).toHaveText('2');
-  await page.locator('#dossier-export-button').click();
+  await page.locator(exportTab).click();
   await expect(dialog).toBeVisible();
   await display.click();
 

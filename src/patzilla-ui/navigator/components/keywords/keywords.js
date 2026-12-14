@@ -29,7 +29,6 @@ const KeywordMapModel = Backbone.RelationalModel.extend({
 
 const KeywordMapCollection = Backbone.Collection.extend({
     sync: Backbone.localforage.sync('KeywordMap'),
-    find: Backbone.localforage.find,
     model: KeywordMapModel,
 
     // initialize model
@@ -65,83 +64,62 @@ const KeywordEditorView = CollectionView.extend({
 
     tagName: "div",
     id: "keyword-editor",
-    // Close synchronously so Bootstrap cleans up before Marionette removes the view.
-    className: "modal",
-    attributes: {
-        tabindex: "-1",
-    },
+    className: "workspace-panel",
     template: require('./keyword-editor.html'),
     childView: KeywordEditorEntryView,
     childViewContainer: 'tbody',
 
     initialize: function() {
         console.log('KeywordEditorView.initialize');
+        this.data_loaded = false;
     },
 
     setup_ui: function() {
-        this.collection.fetch({success: function(response) {
+        var view = this;
 
-            _.each(response.models, function(model) {
-                var class_name = 'highlight-strong-' + model.get('name');
-                var style = model.get('style');
-                style = _(style).extend(navigatorApp.keywords.styles_strong);
+        // Load data before rendering the editor rows.
+        if (!this.data_loaded) {
+            this.data_loaded = true;
+            this.collection.fetch({success: function() {
+                view.render();
+                view.setup_ui();
+            }});
+            return;
+        }
 
-                // apply style
-                $('.' + class_name).css(style);
+        // Apply the configured highlighting styles.
+        this.collection.each(function(model) {
+            var class_name = 'highlight-strong-' + model.get('name');
+            var style = model.get('style');
+            style = _(style).extend(navigatorApp.keywords.styles_strong);
+            $('.' + class_name).css(style);
+        });
 
-            });
-        }});
-    },
-
-    templateContext: {
+        this.bind_actions();
     },
 
     onAttach: function() {
-        var view = this;
-        var alive = true;
-        var shown = false;
-
-        this.once('destroy', function() {
-            alive = false;
-        });
-
-        $(this.el).one('shown.bs.modal', function() {
-            shown = true;
-        });
-
-        $(this.el).one('hidden.bs.modal', function() {
-            view.destroy();
-        });
-
         this.setup_ui();
-
-        var modal = bootstrap.Modal.getOrCreateInstance(this.el);
-
-        $('#keyword-editor-save-button').one('click', function() {
-            $.when(view.save_models()).then(function() {
-                if (!alive) {
-                    return;
-                }
-
-                // Bootstrap ignores hide calls during the opening transition.
-                if (shown) {
-                    modal.hide();
-                } else {
-                    $(view.el).one('shown.bs.modal', function() {
-                        modal.hide();
-                    });
-                }
-
-                navigatorApp.keywords.unhighlight();
-                navigatorApp.keywords.highlight();
-            });
-        });
-
-        modal.show();
     },
 
     onBeforeDestroy: function() {
-        $(this.el).off('.keywordEditor');
+        $('#keyword-editor-save-button').off('.keywordEditor');
+    },
+
+    bind_actions: function() {
+        var view = this;
+
+        $('#keyword-editor-save-button')
+            .off('click.keywordEditor')
+            .on('click.keywordEditor', function() {
+                $.when(view.save_models()).then(function() {
+                    navigatorApp.keywords.unhighlight();
+                    navigatorApp.keywords.highlight();
+                    navigatorApp.ui.notify(
+                        'Keywords saved.',
+                        {type: 'success', icon: 'glyphicon-edit'});
+                });
+            });
     },
 
     save_models: function() {
@@ -248,31 +226,33 @@ const KeywordsController = MarionetteController.extend({
 
         var _this = this;
 
+        // Switch to the keywords workspace instead of opening a modal.
         $('.action-keyword-editor').off('click').on('click', function(event) {
             event.preventDefault();
-            if (_this.module_available) {
-
-                // Do not replace an editor while its modal is open or closing.
-                if (_this.keyword_editor) {
-                    return;
-                }
-
-                var editor = new KeywordEditorView({collection: _this.keywordmaps});
-                _this.keyword_editor = editor;
-
-                editor.once('destroy', function() {
-                    if (_this.keyword_editor === editor) {
-                        _this.keyword_editor = null;
-                    }
-                });
-
-                _this.keyword_modal = new Region({el: '#modal-area'});
-                _this.keyword_modal.show(editor);
-            } else {
+            if (!_this.module_available) {
                 navigatorApp.ui.notify_module_locked(_this.module_name);
+                return;
             }
+            navigatorApp.workspace.activate('keywords');
         });
 
+    },
+
+    open_editor: function() {
+
+        // The keyword editor is available to subscribers only.
+        if (!this.module_available) {
+            navigatorApp.ui.notify_module_locked(this.module_name);
+            return false;
+        }
+
+        // Create and mount the editor once.
+        if (!this.keyword_editor) {
+            this.keyword_editor = new KeywordEditorView({collection: this.keywordmaps});
+            this.keyword_region = new Region({el: '#keyword-editor-region'});
+            this.keyword_region.show(this.keyword_editor);
+        }
+        return true;
     },
 
     highlight: function(element) {

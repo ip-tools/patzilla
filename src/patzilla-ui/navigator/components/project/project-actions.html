@@ -1,55 +1,62 @@
 <%
 // -*- coding: utf-8 -*-
-// (c) 2014-2017 Andreas Motl, Elmyra UG
+// (c) 2014-2026 Andreas Motl, Elmyra UG
 %>
 
-<div id="project-actions" class="btn-group do-not-print">
-    <button class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-label="Project actions">
-        <i class="glyphicon glyphicon-tasks"></i>
-    </button>
-    <ul class="dropdown-menu dropdown-menu-end">
+<div id="project-actions" class="workspace-panel settings-panel">
 
-        <li>
+    <h2 class="workspace-panel-title">Settings</h2>
+    <p class="text-muted">
+        Configure the display behavior and manage the data of the current project.
+    </p>
 
-            <!-- A. project -->
-            <div class="dropdown-section-header">Project</div>
+    <!-- Features -->
+    <section class="settings-section">
+        <h3 class="settings-section-title">Features</h3>
 
-            <!-- delete project -->
-            <a id="project-delete-button" class="dropdown-item">
-                <i class="glyphicon glyphicon-trash glyphicon-large"></i> &nbsp; Delete current project
-            </a>
+        <label class="form-check form-switch settings-toggle" id="mode-seen-fade-button" for="mode-seen-fade">
+            <input type="checkbox" class="form-check-input" id="mode-seen-fade">
+            <span class="form-check-label">Fade »seen« documents</span>
+        </label>
+        <p class="form-text">
+            Display documents which have already been reviewed with reduced opacity.
+        </p>
+    </section>
 
-            <hr class="dropdown-divider"/>
+    <!-- Danger Zone -->
+    <section class="settings-section settings-danger-zone">
+        <h3 class="settings-section-title">Danger Zone</h3>
 
-
-            <!-- Import project -->
-            <a id="project-import-button" class="dropdown-item">
-                <i class="glyphicon glyphicon-folder-open glyphicon-large"></i> &nbsp; Import from JSON file
-            </a>
-            <input type="file" id="project-import-file" class="display-none"/>
-
-            <!-- Export project -->
-            <a id="project-export-button" class="dropdown-item">
-                <i class="glyphicon glyphicon-save glyphicon-large"></i> &nbsp; Export to JSON file
-            </a>
-
-            <hr class="dropdown-divider"/>
-
-
-            <!-- B. mode -->
-            <div class="dropdown-section-header">
-                Display mode
+        <div class="settings-action">
+            <div class="settings-action-text">
+                <strong>Delete current project</strong>
+                <p class="form-text">Remove the project, its queries, and its collection.</p>
             </div>
+            <button id="project-delete-button" type="button" class="btn btn-outline-danger">
+                <i class="glyphicon glyphicon-trash glyphicon-large"></i> &nbsp; Delete current project
+            </button>
+        </div>
 
-            <!-- fade "seen" mode -->
-            <a id="mode-seen-fade-button" class="dropdown-item">
-                <div class="form-check">
-                    <input type="checkbox" class="form-check-input" id="mode-seen-fade">
-                    <label class="form-check-label" for="mode-seen-fade">Fade »seen« documents</label>
-                </div>
-            </a>
+        <div class="settings-action">
+            <div class="settings-action-text">
+                <strong>Import from JSON file</strong>
+                <p class="form-text">Import a previously exported project into this browser database.</p>
+            </div>
+            <button id="project-import-button" type="button" class="btn btn-outline-secondary">
+                <i class="glyphicon glyphicon-folder-open glyphicon-large"></i> &nbsp; Import from JSON file
+            </button>
+            <input type="file" id="project-import-file" class="display-none"/>
+        </div>
 
-        </li>
-    </ul>
+        <div class="settings-action">
+            <div class="settings-action-text">
+                <strong>Export to JSON file</strong>
+                <p class="form-text">Download the current project including its collection and comments.</p>
+            </div>
+            <button id="project-export-button" type="button" class="btn btn-outline-secondary">
+                <i class="glyphicon glyphicon-save glyphicon-large"></i> &nbsp; Export to JSON file
+            </button>
+        </div>
+    </section>
 
 </div>

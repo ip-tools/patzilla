@@ -11,47 +11,74 @@ import {SelectionState} from "patzilla.lib.selection";
 
 export const ExportPlugin = Backbone.Model.extend({
 
-    initialize: function(options) {
+    initialize: function() {
 
         console.log('Initialize ExportPlugin');
 
-        // Load dialog html from template and append to DOM
-        var html = require('./export.html');
-        $('body').append(html);
-        this.dialog = $('#export-dialog');
+        this.dialog = $();
+        this.widgets_ready = false;
 
-        // When dialog has been attached to DOM, continue initialization
-        var _this = this;
-        this.dialog.ready(function() {
+        // The workspace layout is available after the application has booted.
+        this.listenTo(navigatorApp, 'application:boot', this.setup_panel);
 
-            // Define expiration time steps.
-            var expiration_steps = ["short", "medium", "long"];
+    },
 
-            // Extend share time when having special permissions.
-            if (navigatorApp.options.theme.get('ui.sharing.extra_long')) {
-                expiration_steps.push("extra-long");
-            }
+    setup_panel: function() {
 
-            // Initialize expiration time slider.
-            _this.ttl_element = _this.dialog.find('#expiration-time-slider');
-            _this.ttl_slider = new Slider('#expiration-time-slider', {
-                ticks: _.range(1, expiration_steps.length + 1),
-                ticks_labels: expiration_steps,
-                min: 1,
-                max: expiration_steps.length,
-                step: 1,
-                value: 1,
-                tooltip: 'hide',
-            });
+        // Load panel html from template and mount it into the workspace.
+        if (this.dialog.length) {
+            return true;
+        }
 
-            // Track the native Bootstrap button-group selection.
-            _this.selection = new SelectionState({
-                container: _this.dialog,
-                elements: _this.dialog.find('.export-format,.export-content'),
-            });
-            _this.setup_dialog();
+        var container = $('#export-region');
+        if (!container.length) {
+            console.warn('Export panel container not available.');
+            return false;
+        }
 
+        this.dialog = $(require('./export.html')({}));
+        this.dialog.appendTo(container);
+        return true;
+
+    },
+
+    setup_widgets: function() {
+
+        // Slider and selection widgets require a visible panel.
+        if (this.widgets_ready || !this.dialog.length) {
+            return;
+        }
+
+        var dialog = this.dialog;
+
+        // Define expiration time steps.
+        var expiration_steps = ["short", "medium", "long"];
+
+        // Extend share time when having special permissions.
+        if (navigatorApp.options.theme.get('ui.sharing.extra_long')) {
+            expiration_steps.push("extra-long");
+        }
+
+        // Initialize expiration time slider.
+        this.ttl_element = dialog.find('#expiration-time-slider');
+        this.ttl_slider = new Slider('#expiration-time-slider', {
+            ticks: _.range(1, expiration_steps.length + 1),
+            ticks_labels: expiration_steps,
+            min: 1,
+            max: expiration_steps.length,
+            step: 1,
+            value: 1,
+            tooltip: 'hide',
         });
+
+        // Track the native Bootstrap button-group selection.
+        this.selection = new SelectionState({
+            container: dialog,
+            elements: dialog.find('.export-format,.export-content'),
+        });
+        this.setup_dialog();
+
+        this.widgets_ready = true;
 
     },
 
@@ -218,32 +245,34 @@ export const ExportPlugin = Backbone.Model.extend({
 
     },
 
-    open_dialog: function(options) {
+    prepare_panel: function(options) {
 
-        var _this = this;
+        options = options || {};
+
+        // Ensure the panel exists and the application state is usable.
+        if (!this.setup_panel()) {
+            return false;
+        }
+        if (!navigatorApp.project || !navigatorApp.basketModel) {
+            navigatorApp.ui.notify('Project subsystem not started.', {type: 'warning'});
+            return false;
+        }
+
         var dialog = this.dialog;
 
-        // ------------------------------------------
-        // Setup dialog metadata
-        // ------------------------------------------
-        // Add project name to dialog header
+        // Setup the panel widgets after it became visible.
+        this.setup_widgets();
+
+        // Add project name to panel header.
         dialog.find('#export_title').html(navigatorApp.project.get('name'));
 
-        // ------------------------------------------
-        // Setup dialog screens
-        // ------------------------------------------
+        // Setup panel screens.
         this.setup_screens(options);
 
-        // ------------------------------------------
-        // Show dialog
-        // ------------------------------------------
-        bootstrap.Modal.getOrCreateInstance(dialog[0]).show();
-
-        // Prevent displaying the modal under backdrop
-        // https://weblog.west-wind.com/posts/2016/Sep/14/Bootstrap-Modal-Dialog-showing-under-Modal-Background
-        dialog.appendTo("body");
-
         dialog.find('#export-dialog-status-text').empty();
+        this.ttl_slider && this.ttl_slider.relayout();
+
+        return true;
 
     },
 

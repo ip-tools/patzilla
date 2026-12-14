@@ -27,3 +27,10 @@
     color:#333;
     font-weight:600;
 }
+
+/* Keyword editor panel actions */
+.keyword-editor-actions {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 1rem;
+}

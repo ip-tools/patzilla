@@ -575,40 +575,21 @@ export const ProjectActionsView = View.extend({
 
         var _this = this;
 
-        // Bind display mode, create/delete, import, and export actions.
-        // setup mode buttons
-        var mode_seen_button = $(this.el).find('#mode-seen-fade-button');
-        var mode_seen_checkbox = mode_seen_button.find('#mode-seen-fade');
-
-        // propagate checkbox state from data model to user interface
+        // Bind display mode and project actions.
+        // Propagate checkbox state from data model to user interface.
+        var mode_seen_checkbox = $(this.el).find('#mode-seen-fade');
         var mode_seen_user = this.model.get('mode_fade_seen');
-        if (mode_seen_user) {
-            mode_seen_checkbox.prop('checked', true);
-        }
+        mode_seen_checkbox.prop('checked', Boolean(mode_seen_user));
 
-        // bind click event
-        mode_seen_button.off('click');
-        mode_seen_button.on('click', function(e) {
-
-            //log('CLICK SEEN');
-
-            // boilerplate
-            e.stopPropagation();
-            e.preventDefault();
-
-            // manually toggle ui state, was suppressed by e.stopPropagation() and e.preventDefault()
-            mode_seen_checkbox.toggleCheck();
-
-            // propagate checkbox state from user interface to data model
-            var mode_seen_ui = mode_seen_checkbox.prop('checked');
-            //log('mode_seen_ui:', mode_seen_ui);
+        // Persist the "Fade seen documents" feature setting.
+        mode_seen_checkbox.off('change.fade-seen').on('change.fade-seen', function() {
+            var mode_seen_ui = $(this).prop('checked');
             _this.model.set('mode_fade_seen', mode_seen_ui);
             _this.model.save();
 
             if (!mode_seen_ui) {
                 navigatorApp.document_base.bright('.ops-collection-entry');
             }
-
         });
 
 

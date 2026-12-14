@@ -5,6 +5,10 @@
 - [mw] Normalized OPS error response header names to lowercase. Upstream now
   sends headers like `Content-Type` instead of `content-type`, which broke JSON
   Pointer lookups in error envelopes and the backend error panel.
+- [ui] Reorganized the navigator content area into workspace tabs for Search,
+  Edit, Review, Export, Keywords, and Settings. The collection editor, export,
+  and keyword dialogs became dedicated panels. Project import and export plus
+  the "Fade seen documents" option moved into the Settings panel.
 - [ui] Restored the user-friendly message for expired permalinks. Backend
   errors had been flattened to plain strings, so the navigator displayed the
   raw technical error instead. The contact sentence is omitted when no

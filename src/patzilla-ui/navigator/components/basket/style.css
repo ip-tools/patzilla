@@ -26,12 +26,30 @@
     margin-left: auto;
 }
 
+/* Collection controls start at the left edge in the edit panel. */
+.workspace-panel .basket-controls {
+    justify-content: flex-start;
+}
+
+.workspace-panel .basket-actions {
+    margin-left: 0;
+}
+
 /* Stick icon and text together; don't wrap. */
 .basket-controls .btn {
     white-space: nowrap !important;
 }
 
 /* Document collection editor */
+.basket-editor {
+    margin-top: 1rem;
+}
+
+.basket-editor-title {
+    margin-bottom: 0.5rem;
+    font-size: 1.1rem;
+}
+
 #basket {
     font-size: smaller;
 }

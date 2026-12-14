@@ -212,7 +212,7 @@ test.describe('menu actions', () => {
     }
   });
 
-  test('closes the keyword editor with Escape', async ({ page }) => {
+  test('opens the keyword editor in the keywords tab', async ({ page }) => {
     await openNavigator(page);
 
     await page.evaluate(() => {
@@ -224,14 +224,17 @@ test.describe('menu actions', () => {
 
     const editor = page.locator('#keyword-editor');
     await expect(editor).toBeVisible();
-    await page.keyboard.press('Escape');
-    await expect(editor).toHaveCount(0);
+    await expect(page.locator('#workspace-tab-keywords')).toHaveClass(/active/);
+    await expect(page.locator('#workspace-pane-keywords')).toBeVisible();
+    await expect(editor.locator('#keyword-editor-label')).toHaveText('Keyword editor');
+
+    await page.locator('#workspace-tab-search').click();
+    await expect(editor).toBeHidden();
   });
 
-  test('opens and closes the keyword editor', async ({ page }) => {
+  test('saves keyword maps from the keywords panel', async ({ page }) => {
     await openNavigator(page);
 
-    // Exercise the editor even when the test user has no keywords-user module.
     await page.evaluate(() => {
       window.navigatorApp.keywords.module_available = true;
     });
@@ -241,9 +244,13 @@ test.describe('menu actions', () => {
 
     const editor = page.locator('#keyword-editor');
     await expect(editor).toBeVisible();
-    await expect(editor.locator('#keyword-editor-label')).toHaveText('Keyword editor');
-    await editor.getByRole('button', { name: 'Close', exact: true }).last().click();
-    await expect(editor).toHaveCount(0);
+    await editor.locator('#keywords-yellow').fill('laser, optic');
+    await editor.locator('#keyword-editor-save-button').click();
+
+    await expect.poll(async () => page.evaluate(() => {
+      const model = window.navigatorApp.keywords.keywordmaps.findWhere({name: 'yellow'});
+      return model && model.get('keywords');
+    })).toEqual(['laser', 'optic']);
   });
 
   for (const [selector, kind, title, remark, icon] of [

@@ -5,7 +5,7 @@ test.use({ storageState: { cookies: [], origins: [] } });
 const chooserName = '#project-chooser-name';
 const editor = '#project-name-editor .editable-container';
 const projectList = '#project-chooser-list';
-const actionsToggle = '#project-actions > button';
+const settingsTab = '#workspace-tab-settings';
 
 async function waitForActiveProject(page, name) {
 
@@ -19,18 +19,18 @@ async function waitForActiveProject(page, name) {
   }, name);
 
   await expect(page.locator(chooserName)).toHaveText(name);
-  await expect(page.locator('#basket-editor-button')).toBeVisible();
 }
 
 async function openNavigator(page) {
   const response = await page.goto('/navigator/');
   expect(response?.ok()).toBe(true);
   await expect(page.locator(chooserName)).toBeVisible();
-  await expect(page.locator('#basket-editor-button')).toBeVisible();
+  await expect(page.locator('#querybuilder-area')).toBeVisible();
 }
 
-async function openActions(page) {
-  await page.locator(actionsToggle).click();
+async function openSettings(page) {
+  await page.locator(settingsTab).click();
+  await expect(page.locator('#workspace-pane-settings')).toBeVisible();
 }
 
 async function startCreate(page) {
@@ -93,11 +93,18 @@ test('places project creation in the main menu', async ({ page }) => {
   await expect(page.locator('#project-actions #project-create-button')).toHaveCount(0);
 });
 
-test('keeps project actions at the right edge without basket controls', async ({ page }) => {
-  await page.locator('#basket-region').evaluate((region) => region.remove());
-  const toolbar = await page.locator('#project-basket-toolbar').boundingBox();
-  const actions = await page.locator('#project-actions-area').boundingBox();
-  expect(actions.x + actions.width).toBeCloseTo(toolbar.x + toolbar.width, 1);
+test('groups project data actions into a danger zone', async ({ page }) => {
+  await openSettings(page);
+
+  const dangerZone = page.locator('.settings-danger-zone');
+  await expect(dangerZone.locator('.settings-section-title')).toHaveText('Danger Zone');
+  await expect(dangerZone.locator('#project-delete-button')).toContainText('Delete current project');
+  await expect(dangerZone.locator('#project-import-button')).toContainText('Import from JSON file');
+  await expect(dangerZone.locator('#project-export-button')).toContainText('Export to JSON file');
+
+  const features = page.locator('.settings-section').filter({ hasText: 'Features' });
+  await expect(features.locator('#mode-seen-fade')).toHaveCount(1);
+  await expect(features).toContainText('Fade »seen« documents');
 });
 
 test('renders the organization name as text', async ({ page }) => {
@@ -179,7 +186,7 @@ test('cancels and confirms project deletion', async ({ page }) => {
   await createProject(page, 'Beta');
   const betaId = await projectId(page);
 
-  await openActions(page);
+  await openSettings(page);
   await page.locator('#project-delete-button').click();
 
   var dialog = page.locator('md-dialog');
@@ -189,7 +196,7 @@ test('cancels and confirms project deletion', async ({ page }) => {
   await waitForActiveProject(page, 'Beta');
   expect((await storedProject(page, betaId))?.name).toBe('Beta');
 
-  await openActions(page);
+  await openSettings(page);
   await page.locator('#project-delete-button').click();
 
   dialog = page.locator('md-dialog');

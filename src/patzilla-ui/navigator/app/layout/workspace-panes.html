@@ -1,0 +1,42 @@
+<%
+// -*- coding: utf-8 -*-
+// (c) 2026 Andreas Motl <andreas.motl@ip-tools.org>
+%>
+
+<!-- Edit -->
+<section class="workspace-pane" id="workspace-pane-edit"
+         role="tabpanel" aria-labelledby="workspace-tab-edit" hidden>
+    <div class="workspace-panel">
+        <h2 class="workspace-panel-title">Edit collection</h2>
+        <p class="text-muted">
+            Manage the documents collected for the current project. Paste a list of
+            document numbers into the editor to add them to the collection.
+        </p>
+
+        <!-- basket controls -->
+        <% if (config.get('ship-mode') != 'single-bibdata') { %>
+        <div id="basket-region" class="non-liveview"></div>
+        <% } %>
+
+        <!-- collection editor -->
+        <div id="basket-editor-panel"></div>
+    </div>
+</section>
+
+<!-- Export -->
+<section class="workspace-pane" id="workspace-pane-export"
+         role="tabpanel" aria-labelledby="workspace-tab-export" hidden>
+    <div id="export-region"></div>
+</section>
+
+<!-- Keywords -->
+<section class="workspace-pane" id="workspace-pane-keywords"
+         role="tabpanel" aria-labelledby="workspace-tab-keywords" hidden>
+    <div id="keyword-editor-region"></div>
+</section>
+
+<!-- Settings -->
+<section class="workspace-pane" id="workspace-pane-settings"
+         role="tabpanel" aria-labelledby="workspace-tab-settings" hidden>
+    <div id="project-actions-area"></div>
+</section>

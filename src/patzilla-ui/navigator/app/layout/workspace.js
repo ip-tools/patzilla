@@ -1,0 +1,198 @@
+// -*- coding: utf-8 -*-
+// (c) 2026 Andreas Motl <andreas.motl@ip-tools.org>
+'use strict';
+
+import {MarionetteController} from "patzilla.lib.marionette";
+
+/**
+ * Controls the workspace navigation for search, collection, export,
+ * keywords, and project settings.
+ */
+const WorkspaceController = MarionetteController.extend({
+
+    // Tabs which are backed by a content pane.
+    panes: {
+        search: 'workspace-pane-search',
+        edit: 'workspace-pane-edit',
+        export: 'workspace-pane-export',
+        keywords: 'workspace-pane-keywords',
+        settings: 'workspace-pane-settings',
+    },
+
+    initialize: function() {
+        this.active_tab = 'search';
+        this.listenTo(navigatorApp, 'application:boot', this.setup_ui);
+
+        // Keep search results visible when a search starts from another pane.
+        this.listenTo(navigatorApp, 'search:before', function() {
+            this.show('search');
+        });
+    },
+
+    setup_ui: function() {
+        var _this = this;
+
+        // Only offer tabs whose subsystem is available.
+        $('[data-workspace-tab="keywords"]').toggle(navigatorApp.component_enabled('keywords'));
+        $('[data-workspace-tab="export"]').toggle(navigatorApp.component_enabled('export'));
+
+        // Bind the workspace tabs once the application layout is available.
+        $('[data-workspace-tab]').off('click.workspace').on('click.workspace', function(event) {
+            event.preventDefault();
+            _this.activate($(this).data('workspace-tab'));
+        });
+
+        // Support keyboard navigation between tabs.
+        $('[data-workspace-tab]').off('keydown.workspace').on('keydown.workspace', function(event) {
+            var key = event.key;
+            if (!_(['ArrowLeft', 'ArrowRight', 'Home', 'End']).contains(key)) {
+                return;
+            }
+
+            event.preventDefault();
+            var tabs = $('[data-workspace-tab]');
+            var index = tabs.index(this);
+            if (key === 'ArrowLeft') {
+                index = (index - 1 + tabs.length) % tabs.length;
+            } else if (key === 'ArrowRight') {
+                index = (index + 1) % tabs.length;
+            } else if (key === 'Home') {
+                index = 0;
+            } else if (key === 'End') {
+                index = tabs.length - 1;
+            }
+            var tab = tabs.eq(index).trigger('focus');
+            // Focus the review action without running it accidentally.
+            if (tab.data('workspace-tab') !== 'review') {
+                tab.trigger('click');
+            }
+        });
+
+        this.show(this.active_tab);
+    },
+
+    /**
+     * Activate a workspace tab or run its associated action.
+     */
+    activate: function(name) {
+        if (name === 'review') {
+            return this.review();
+        }
+
+        // The export panel measures its widgets, so display it first.
+        if (name === 'export') {
+            if (!this.check_export()) {
+                return;
+            }
+            this.show(name);
+            this.prepare_export();
+            return;
+        }
+
+        // Prepare components before displaying their pane.
+        if (name === 'keywords' && !this.prepare_keywords()) {
+            return;
+        }
+
+        this.show(name);
+
+        if (name === 'edit') {
+            this.prepare_edit();
+        }
+    },
+
+    /**
+     * Display the pane associated with the given tab.
+     */
+    show: function(name) {
+        var pane = this.panes[name];
+        if (!pane) {
+            console.warn('Unknown workspace tab:', name);
+            return;
+        }
+
+        this.active_tab = name;
+
+        $('[data-workspace-tab]').each(function() {
+            var selected = $(this).data('workspace-tab') === name;
+            $(this)
+                .toggleClass('active', selected)
+                .attr('aria-selected', selected ? 'true' : 'false')
+                .attr('tabindex', selected ? 0 : -1);
+        });
+
+        $('.workspace-pane').each(function() {
+            var selected = this.id === pane;
+            if (!selected && $.contains(this, document.activeElement)) {
+                document.activeElement.blur();
+            }
+            $(this).prop('hidden', !selected).toggleClass('active', selected);
+        });
+    },
+
+    /**
+     * Run the review action for the current collection and display its results.
+     */
+    review: function() {
+        var basketView = navigatorApp.basketView;
+        if (!basketView) {
+            navigatorApp.ui.notify('Collection subsystem not started.', {type: 'warning'});
+            return;
+        }
+
+        if (basketView.check_empty({kind: 'review', icon: 'glyphicon-indent-left', seen: false})) {
+            return;
+        }
+
+        navigatorApp.metadata.resetSomeDefaults(['pagination_current_page', 'page_size']);
+        basketView.model.review();
+        this.show('search');
+    },
+
+    prepare_edit: function() {
+        var basketView = navigatorApp.basketView;
+        if (!basketView) {
+            return;
+        }
+        basketView.prepare_editor();
+    },
+
+    check_export: function() {
+        if (!navigatorApp.component_enabled('export')) {
+            navigatorApp.ui.notify('Export feature not enabled.', {type: 'warning', icon: 'glyphicon-save'});
+            return false;
+        }
+        if (!navigatorApp.project || !navigatorApp.basketModel) {
+            navigatorApp.ui.notify('Project subsystem not started.', {type: 'warning'});
+            return false;
+        }
+        var basketView = navigatorApp.basketView;
+        if (basketView && basketView.check_empty({kind: 'export'})) {
+            return false;
+        }
+        return true;
+    },
+
+    prepare_export: function() {
+        if (!navigatorApp.exporter) {
+            navigatorApp.ui.notify('Export subsystem not started.', {type: 'warning'});
+            return false;
+        }
+        return navigatorApp.exporter.prepare_panel();
+    },
+
+    prepare_keywords: function() {
+        if (!navigatorApp.keywords) {
+            navigatorApp.ui.notify('Keywords subsystem not started.', {type: 'warning'});
+            return false;
+        }
+        return navigatorApp.keywords.open_editor();
+    },
+
+});
+
+
+// Setup component
+navigatorApp.on("before:start", function(options) {
+    this.workspace = new WorkspaceController();
+});

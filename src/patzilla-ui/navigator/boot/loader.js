@@ -13,6 +13,7 @@ console.info('Load foundation');
 // Application core
 console.info('Load application');
 require('patzilla.navigator.app.main');
+require('patzilla.navigator.app.layout/workspace');
 require('patzilla.navigator.app.ui');
 require('patzilla.navigator.app.document');
 

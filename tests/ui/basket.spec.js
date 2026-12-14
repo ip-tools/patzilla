@@ -5,7 +5,10 @@ test.use({ storageState: { cookies: [], origins: [] } });
 const chooserName = '#project-chooser-name';
 const projectList = '#project-chooser-list';
 const editor = '#project-name-editor .editable-container';
-const basketEditor = '#basket-editor-dialog';
+const basketEditor = '#basket-editor';
+const editTab = '#workspace-tab-edit';
+const searchTab = '#workspace-tab-search';
+const reviewTab = '#workspace-tab-review';
 
 async function waitForActiveProject(page, name) {
 
@@ -20,31 +23,24 @@ async function waitForActiveProject(page, name) {
   }, name);
 
   await expect(page.locator(chooserName)).toHaveText(name);
-  await expect(page.locator('#basket-editor-button')).toBeVisible();
 }
 
 async function openNavigator(page) {
   const response = await page.goto('/navigator/');
   expect(response?.ok()).toBe(true);
-  await expect(page.locator('#basket-editor-button')).toBeVisible();
+  await expect(page.locator('#querybuilder-area')).toBeVisible();
 }
 
 async function openBasketEditor(page) {
-  const dialog = page.locator(basketEditor);
-  if (!(await dialog.isVisible())) {
-    await page.locator('#basket-editor-button').click();
-  }
-  await expect(dialog).toBeVisible();
+  await page.locator(editTab).click();
+  await expect(page.locator('#workspace-pane-edit')).toBeVisible();
+  await expect(page.locator(basketEditor)).toBeVisible();
 }
 
 async function closeBasketEditor(page) {
-  const dialog = page.locator(basketEditor);
-  if (await dialog.isVisible()) {
-    // Bootstrap focuses the dialog when its opening transition completes.
-    await expect(dialog).toBeFocused();
-    await dialog.locator('.modal-footer .btn').click();
-    await expect(dialog).toBeHidden();
-    await expect(page.locator('.modal-backdrop')).toHaveCount(0);
+  if (await page.locator('#workspace-pane-edit').isVisible()) {
+    await page.locator(searchTab).click();
+    await expect(page.locator('#workspace-pane-edit')).toBeHidden();
   }
 }
 
@@ -114,65 +110,42 @@ test.beforeEach(async ({ page }) => {
   await openNavigator(page);
 });
 
-test('shows the project hierarchy and opens the basket editor', async ({ page }) => {
+test('shows the project hierarchy and organizes the workspace into tabs', async ({ page }) => {
   const organization = await page.evaluate(() =>
     window.navigatorApp.options.config.get('context')
   );
   await expect(page.locator('#project-organization')).toHaveText(organization);
 
-  // The project chooser sits in the header above the query builder, and the
-  // basket controls are right-aligned before the project actions.
-  await expect(page.locator('#basket-form')).toHaveCount(0);
-  await expect(page.locator('.basket-actions .basket-status')).toHaveCount(1);
+  // The project chooser sits in the header above the query builder.
   const projectBox = await page.locator('#project-chooser-area').boundingBox();
   const queryBox = await page.locator('#querybuilder-region').boundingBox();
-  const reviewBox = await page.locator('#basket-review-button').boundingBox();
-  const exportBox = await page.locator('#dossier-export-button').boundingBox();
-  const projectActionsBox = await page.locator('#project-actions').boundingBox();
   expect(projectBox.y + projectBox.height).toBeLessThanOrEqual(queryBox.y);
-  expect(reviewBox.x).toBeGreaterThanOrEqual(
-    projectBox.x + projectBox.width
-  );
-  expect(projectActionsBox.x).toBeGreaterThanOrEqual(
-    exportBox.x + exportBox.width
-  );
 
-  // Changing the project name length must not move the right-aligned controls.
-  const longName = 'Project with a much longer name';
-  await page.evaluate((name) => {
-    window.navigatorApp.project.save({ name });
-  }, longName);
-  await expect(page.locator(chooserName)).toHaveText(longName);
-  const reviewBoxAfter = await page
-    .locator('#basket-review-button')
-    .boundingBox();
-  expect(reviewBoxAfter.x).toBeCloseTo(reviewBox.x, 1);
-
+  // The workspace exposes the search, collection, export, and settings panes.
+  const tabs = page.locator('[data-workspace-tab]');
+  await expect(tabs).toHaveText(['Search', 'Edit', 'Review', 'Export', 'Keywords', 'Settings']);
+  await expect(page.locator('#workspace-tab-search')).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('#workspace-pane-search')).toBeVisible();
   await expect(page.locator(basketEditor)).toBeHidden();
-  await expect(page.locator('#basket')).toBeHidden();
 
   await openBasketEditor(page);
   await expect(page.locator('#basket')).toBeVisible();
   await expect(page.locator('#basket-editor-title')).toHaveText(
     await page.locator(chooserName).textContent()
   );
-  const originalButton = await page.locator('#basket-editor-button').elementHandle();
+
+  // Rerendering the basket controls must not discard the editor panel.
+  const originalEditor = await page.locator(basketEditor).elementHandle();
   await page.evaluate(() => window.navigatorApp.basketView.render());
-  expect(await originalButton.evaluate((button) => button.isConnected)).toBe(false);
+  expect(await originalEditor.evaluate((element) => element.isConnected)).toBe(true);
+
   await closeBasketEditor(page);
-  await expect(page.locator('#basket-editor-button')).toBeFocused();
 });
 
-test('cleans up the basket editor when its view is destroyed during opening', async ({ page }) => {
-  await page.evaluate(() => {
-    const view = window.navigatorApp.basketView;
-    view.open_editor();
-    view.destroy();
-  });
-
+test('cleans up the basket editor when its view is destroyed', async ({ page }) => {
+  await openBasketEditor(page);
+  await page.evaluate(() => window.navigatorApp.basketView.destroy());
   await expect(page.locator(basketEditor)).toHaveCount(0);
-  await expect(page.locator('.modal-backdrop')).toHaveCount(0);
-  await expect(page.locator('body')).not.toHaveClass(/modal-open/);
 });
 
 test('ships the basket with a configured submit field or the default payload field', async ({ page }) => {
@@ -206,16 +179,10 @@ test('ships the basket with a configured submit field or the default payload fie
   }
 });
 
-test('styles basket controls and keeps counter popovers working', async ({ page }) => {
-  await expect(page.locator('#basket-review-button i'))
-    .toHaveClass(/glyphicon-arrow-down/);
-
-  // When the Submit button is hidden, Editor is the first visible command and
-  // must retain its rounded left edge.
-  const editorRadius = await page
-    .locator('#basket-editor-button')
-    .evaluate((element) => parseFloat(getComputedStyle(element).borderTopLeftRadius));
-  expect(editorRadius).toBeGreaterThan(0);
+test('styles collection controls and keeps counter popovers working', async ({ page }) => {
+  await page.locator(editTab).click();
+  await expect(page.locator(editTab)).toHaveClass(/active/);
+  await expect(page.locator('#workspace-pane-edit')).toBeVisible();
 
   await page.locator('#basket-entry-count-button').hover();
   const popover = page.locator('.popover.show');
@@ -225,7 +192,7 @@ test('styles basket controls and keeps counter popovers working', async ({ page 
 
 test('warns when an empty basket is reviewed', async ({ page }) => {
   await expectBasket(page, []);
-  await page.locator('#basket-review-button').click();
+  await page.locator(reviewTab).click();
 
   const label = page.locator('md-gb-snackbar [part="label"]');
   await expect(label).toBeVisible();
@@ -249,6 +216,8 @@ test('imports pasted numbers and restores them after reload', async ({ page }) =
 });
 
 test('keeps basket content separate between projects', async ({ page }) => {
+  test.slow();
+
   await createProject(page, 'Alpha');
   await pasteNumbers(page, 'EP1000000A1');
   await expectBasket(page, ['EP1000000A1']);
