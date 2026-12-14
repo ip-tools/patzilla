@@ -14,7 +14,7 @@ from jsonpointer import JsonPointer, resolve_pointer, set_pointer, JsonPointerEx
 from starlette.exceptions import HTTPException
 
 from patzilla.access.epo.ops.model import OpsFamilyAwareSearchResult
-from patzilla.navigator.util import object_attributes_to_dict
+from patzilla.navigator.util import headers_to_dict, object_attributes_to_dict
 from patzilla.util.data.container import jpath
 from patzilla.util.image.convert import pdf_join, pdf_set_metadata, pdf_make_metadata
 from patzilla.access.generic.exceptions import NoResultsException, ServiceError
@@ -867,6 +867,10 @@ def handle_error(response, location):
     Convert an erroneous OPS response into a `ServiceError`.
     """
     response_dict = object_attributes_to_dict(response, ['url', 'status_code', 'reason', 'headers', 'content', 'text'])
+
+    # Normalize header names, because HTTP header names are case-insensitive,
+    # while consumers of the error envelope use lowercase JSON Pointer paths.
+    response_dict['headers'] = headers_to_dict(response_dict['headers'])
 
     # Compute name
     name = 'http-response'
