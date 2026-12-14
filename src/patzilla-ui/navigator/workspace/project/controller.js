@@ -52,6 +52,13 @@ const ProjectWorkspaceController = MarionetteController.extend({
         // Support keyboard navigation between tabs.
         $('[data-workspace-tab]').off('keydown.workspace').on('keydown.workspace', function(event) {
             var key = event.key;
+
+            // Let Space reach the focused button's native activation.
+            if (key === ' ') {
+                event.stopPropagation();
+                return;
+            }
+
             if (!_(['ArrowLeft', 'ArrowRight', 'Home', 'End']).contains(key)) {
                 return;
             }
@@ -70,10 +77,8 @@ const ProjectWorkspaceController = MarionetteController.extend({
                 index = tabs.length - 1;
             }
             var tab = tabs.eq(index).trigger('focus');
-            // Focus the review action without running it accidentally.
-            if (tab.data('workspace-tab') !== 'review') {
-                tab.trigger('click');
-            }
+            // Activate the focused tab, including the Review action.
+            _this.activate(tab.data('workspace-tab'));
         });
 
         this.show(this.active_tab);
@@ -152,6 +157,7 @@ const ProjectWorkspaceController = MarionetteController.extend({
         }
 
         if (basketView.check_empty({kind: 'review', icon: 'glyphicon-indent-left', seen: false})) {
+            this.show('review');
             return;
         }
 

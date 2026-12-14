@@ -40,6 +40,12 @@ test('navigates the workspace panes', async ({ page }) => {
   await page.locator('#project-workspace-tab-settings').press('Home');
   await expect(page.locator('#project-workspace-tab-search')).toHaveClass(/active/);
   await expect(page.locator('#project-workspace-pane-search')).toBeVisible();
+
+  // Arrow navigation must also update the active indicator.
+  await page.locator('#project-workspace-tab-search').focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('#project-workspace-tab-edit')).toHaveClass(/active/);
+  await expect(page.locator('#project-workspace-pane-edit')).toBeVisible();
 });
 
 test('skips hidden tabs in keyboard navigation', async ({ page }) => {
@@ -55,6 +61,17 @@ test('skips hidden tabs in keyboard navigation', async ({ page }) => {
 
   await expect(page.locator('#project-workspace-tab-settings')).toHaveClass(/active/);
   await expect(page.locator('#project-workspace-pane-settings')).toBeVisible();
+});
+
+test('activates tabs with Space', async ({ page }) => {
+  await openNavigator(page);
+
+  const edit = page.locator('#project-workspace-tab-edit');
+  await edit.focus();
+  await edit.press(' ');
+
+  await expect(edit).toHaveClass(/active/);
+  await expect(page.locator('#project-workspace-pane-edit')).toBeVisible();
 });
 
 test('returns to the search pane from the header search action', async ({ page }) => {
@@ -81,7 +98,9 @@ test('runs the review action from the review tab', async ({ page }) => {
     await window.navigatorApp.basketModel.add('EP1000000A1');
   });
 
-  await page.locator('#project-workspace-tab-review').click();
+  await page.locator('#project-workspace-tab-edit').click();
+  await page.locator('#project-workspace-tab-edit').focus();
+  await page.keyboard.press('ArrowRight');
 
   // Review runs the search action and keeps its tab selected.
   await expect(page.locator('#project-workspace-tab-review')).toHaveClass(/active/);
