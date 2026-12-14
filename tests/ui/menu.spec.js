@@ -123,13 +123,14 @@ test.describe('menu content', () => {
 });
 
 test.describe('header actions', () => {
-  test('shows a disabled search action', async ({ page }) => {
+  test('shows an enabled search action', async ({ page }) => {
     await openNavigator(page);
 
     const search = page.locator('.header-search');
     await expect(search).toBeVisible();
-    await expect(search).toBeDisabled();
+    await expect(search).toBeEnabled();
     await expect(search).toHaveAttribute('aria-label', 'Search');
+    await expect(search).toHaveAttribute('title', 'Search');
   });
 
   test('hides the search action in liveview and print modes', async ({ page }) => {

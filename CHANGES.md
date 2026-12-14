@@ -8,7 +8,10 @@
 - [ui] Reorganized the navigator content area into workspace tabs for Search,
   Edit, Review, Export, Keywords, and Settings. The collection editor, export,
   and keyword dialogs became dedicated panels. Project import and export plus
-  the "Fade seen documents" option moved into the Settings panel.
+  the "Fade seen documents" option moved into the Settings panel. Collection
+  counters stay visible in the workspace header across all tabs.
+- [ui] Enabled the header search action to return to the Search workspace tab.
+- [ui] Made the export panel fill the page and pinned its footer to the bottom.
 - [ui] Restored the user-friendly message for expired permalinks. Backend
   errors had been flattened to plain strings, so the navigator displayed the
   raw technical error instead. The contact sentence is omitted when no

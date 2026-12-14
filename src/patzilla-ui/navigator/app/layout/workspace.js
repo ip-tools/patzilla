@@ -14,6 +14,7 @@ const WorkspaceController = MarionetteController.extend({
     panes: {
         search: 'workspace-pane-search',
         edit: 'workspace-pane-edit',
+        review: 'workspace-pane-search',
         export: 'workspace-pane-export',
         keywords: 'workspace-pane-keywords',
         settings: 'workspace-pane-settings',
@@ -40,6 +41,12 @@ const WorkspaceController = MarionetteController.extend({
         $('[data-workspace-tab]').off('click.workspace').on('click.workspace', function(event) {
             event.preventDefault();
             _this.activate($(this).data('workspace-tab'));
+        });
+
+        // Let the header search action jump back to the search pane.
+        $('.header-search').off('click.workspace').on('click.workspace', function(event) {
+            event.preventDefault();
+            _this.activate('search');
         });
 
         // Support keyboard navigation between tabs.
@@ -146,7 +153,7 @@ const WorkspaceController = MarionetteController.extend({
 
         navigatorApp.metadata.resetSomeDefaults(['pagination_current_page', 'page_size']);
         basketView.model.review();
-        this.show('search');
+        this.show('review');
     },
 
     prepare_edit: function() {

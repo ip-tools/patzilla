@@ -3,36 +3,44 @@
 // (c) 2026 Andreas Motl <andreas.motl@ip-tools.org>
 %>
 
-<nav class="workspace-tabbar do-not-print non-liveview" role="tablist" aria-label="Workspace">
-    <button type="button" class="workspace-tab active" id="workspace-tab-search"
-            role="tab" data-workspace-tab="search"
-            aria-controls="workspace-pane-search" aria-selected="true">
-        Search
-    </button>
-    <button type="button" class="workspace-tab" id="workspace-tab-edit"
-            role="tab" data-workspace-tab="edit"
-            aria-controls="workspace-pane-edit" aria-selected="false">
-        Edit
-    </button>
-    <button type="button" class="workspace-tab workspace-tab-action" id="workspace-tab-review"
-            role="tab" data-workspace-tab="review"
-            aria-controls="workspace-pane-search" aria-selected="false"
-            title="Review the current collection">
-        Review
-    </button>
-    <button type="button" class="workspace-tab" id="workspace-tab-export"
-            role="tab" data-workspace-tab="export"
-            aria-controls="workspace-pane-export" aria-selected="false">
-        Export
-    </button>
-    <button type="button" class="workspace-tab" id="workspace-tab-keywords"
-            role="tab" data-workspace-tab="keywords"
-            aria-controls="workspace-pane-keywords" aria-selected="false">
-        Keywords
-    </button>
-    <button type="button" class="workspace-tab" id="workspace-tab-settings"
-            role="tab" data-workspace-tab="settings"
-            aria-controls="workspace-pane-settings" aria-selected="false">
-        Settings
-    </button>
-</nav>
+<div class="workspace-header do-not-print non-liveview">
+
+    <nav class="workspace-tabbar" role="tablist" aria-label="Workspace">
+        <button type="button" class="workspace-tab active" id="workspace-tab-search"
+                role="tab" data-workspace-tab="search"
+                aria-controls="workspace-pane-search" aria-selected="true">
+            Search
+        </button>
+        <button type="button" class="workspace-tab" id="workspace-tab-edit"
+                role="tab" data-workspace-tab="edit"
+                aria-controls="workspace-pane-edit" aria-selected="false">
+            Edit
+        </button>
+        <button type="button" class="workspace-tab workspace-tab-action" id="workspace-tab-review"
+                role="tab" data-workspace-tab="review"
+                aria-controls="workspace-pane-search" aria-selected="false"
+                title="Review the current collection">
+            Review
+        </button>
+        <button type="button" class="workspace-tab" id="workspace-tab-export"
+                role="tab" data-workspace-tab="export"
+                aria-controls="workspace-pane-export" aria-selected="false">
+            Export
+        </button>
+        <button type="button" class="workspace-tab" id="workspace-tab-keywords"
+                role="tab" data-workspace-tab="keywords"
+                aria-controls="workspace-pane-keywords" aria-selected="false">
+            Keywords
+        </button>
+        <button type="button" class="workspace-tab" id="workspace-tab-settings"
+                role="tab" data-workspace-tab="settings"
+                aria-controls="workspace-pane-settings" aria-selected="false">
+            Settings
+        </button>
+    </nav>
+
+    <% if (config.get('ship-mode') != 'single-bibdata') { %>
+    <div id="basket-region" class="workspace-basket-status"></div>
+    <% } %>
+
+</div>

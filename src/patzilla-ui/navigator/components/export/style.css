@@ -4,7 +4,27 @@
 */
 
 /* Export panel */
+#workspace-pane-export:not([hidden]) {
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100vh - 14rem);
+}
+
+#export-region {
+    display: flex;
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+.export-panel {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+}
+
 .export-panel .export-body {
+    flex: 1 1 auto;
     overflow-y: auto;
 }
 
@@ -13,7 +33,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 1rem;
-    margin-top: 1rem;
+    margin-top: auto;
     padding-top: 1rem;
     border-top: 1px solid #dee2e6;
 }

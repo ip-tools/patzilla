@@ -4,12 +4,12 @@
 */
 
 /* Keep popovers on the read-only counters working. */
-.basket-status .btn.disabled {
+.basket-counters .btn.disabled {
     pointer-events: auto;
 }
 
-/* Right-align all basket controls in the toolbar. */
-.basket-controls {
+/* Collection counters and commands in the workspace header. */
+.basket-status {
     display: flex;
     align-items: center;
     justify-content: flex-end;
@@ -17,26 +17,8 @@
     gap: 0.5rem;
 }
 
-/* Keep command groups together and anchored right. */
-.basket-actions {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-    margin-left: auto;
-}
-
-/* Collection controls start at the left edge in the edit panel. */
-.workspace-panel .basket-controls {
-    justify-content: flex-start;
-}
-
-.workspace-panel .basket-actions {
-    margin-left: 0;
-}
-
 /* Stick icon and text together; don't wrap. */
-.basket-controls .btn {
+.basket-status .btn {
     white-space: nowrap !important;
 }
 

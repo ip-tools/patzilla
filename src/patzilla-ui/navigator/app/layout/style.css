@@ -12,13 +12,28 @@ body.mode-liveview .workspace {
     padding-top: 0;
 }
 
-.workspace-tabbar {
+.workspace-header {
     display: flex;
     flex-flow: row wrap;
     align-items: flex-end;
-    gap: 0.25rem;
+    justify-content: space-between;
+    gap: 1rem;
     margin-bottom: 1rem;
     border-bottom: 1px solid #d0d7de;
+}
+
+.workspace-tabbar {
+    display: flex;
+    flex: 1 1 auto;
+    flex-flow: row wrap;
+    align-items: flex-end;
+    gap: 0.25rem;
+    margin-bottom: -1px;
+}
+
+.workspace-basket-status {
+    flex: 0 0 auto;
+    padding-bottom: 0.35rem;
 }
 
 .workspace-tab {

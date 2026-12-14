@@ -5,7 +5,7 @@
 
 <div class="workspace">
 
-    <%= require('./workspace-tabs.html')({}) %>
+    <%= require('./workspace-tabs.html')({config: config}) %>
 
     <div class="workspace-panes">
 
@@ -58,7 +58,7 @@
 
         </section>
 
-        <%= require('./workspace-panes.html')({config: config}) %>
+        <%= require('./workspace-panes.html')({}) %>
 
     </div>
 

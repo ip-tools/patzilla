@@ -90,6 +90,13 @@ test('updates document content when the panel is reopened', async ({ page }) => 
   await expect(dialog.locator('#export_title')).toHaveText('Export test');
   await expect(dialog.locator('#export-dialog-send-button')).toBeVisible();
   await expect(dialog.locator('.export-footer')).toBeVisible();
+
+  // The export panel fills the page and pins its footer to the bottom.
+  const panelBox = await dialog.boundingBox();
+  const footerBox = await dialog.locator('.export-footer').boundingBox();
+  expect(panelBox.height).toBeGreaterThan(400);
+  expect(panelBox.y + panelBox.height - (footerBox.y + footerBox.height))
+    .toBeLessThan(32);
   await display.click();
   await expect(dialog.locator('#output-format')).toHaveText('Display');
   await expect(dialog.locator('#display-content')).toBeVisible();

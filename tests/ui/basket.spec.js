@@ -180,9 +180,14 @@ test('ships the basket with a configured submit field or the default payload fie
 });
 
 test('styles collection controls and keeps counter popovers working', async ({ page }) => {
+  await expect(page.locator('.basket-status')).toBeVisible();
+  await expect(page.locator('.basket-controls')).toHaveCount(0);
+  await expect(page.locator('.basket-actions')).toHaveCount(0);
+
   await page.locator(editTab).click();
   await expect(page.locator(editTab)).toHaveClass(/active/);
   await expect(page.locator('#workspace-pane-edit')).toBeVisible();
+  await expect(page.locator('.basket-status')).toBeVisible();
 
   await page.locator('#basket-entry-count-button').hover();
   const popover = page.locator('.popover.show');
