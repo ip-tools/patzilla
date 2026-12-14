@@ -343,18 +343,6 @@ img.pdf-svg[src*=svg] { height/*\**/: 18px; width/*\**/: 18px; }
     justify-self: end;
 }
 
-/* Keep the document header menu opener neutral instead of link blue. */
-.btn-menu {
-    color: #333333;
-}
-.btn-menu:hover,
-.btn-menu:focus,
-.btn-menu:active,
-.btn-menu.show {
-    color: #333333;
-    text-decoration: none;
-}
-
 
 /* Rating */
 .dismiss {

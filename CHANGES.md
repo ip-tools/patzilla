@@ -9,9 +9,8 @@
   "Report problem" actions from the main menu into the account dropdown.
 - [ui] Hide the navigator header entirely in liveview mode and remove remaining
   top margins so documents start flush with the viewport.
-- [ui] Move fullscreen mode into the account dropdown, use a lightbulb and a
-  feedback icon for feature requests and problem reports, and restore the
-  neutral color of the document header menu icon.
+- [ui] Move fullscreen mode into the account dropdown and use a lightbulb and a
+  feedback icon for feature requests and problem reports.
 - [ui] Move "Create new project" from the project actions menu into the main
   navigation menu.
 - [ui] Use the same lightbulb and feedback icons in the issue reporter dialog

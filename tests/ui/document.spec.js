@@ -158,20 +158,6 @@ test('keeps documents with a full publication cycle within the viewport', async 
   expect(layout.scrollWidth).toBeLessThanOrEqual(layout.viewport);
 });
 
-test('keeps the document header menu icon neutral', async ({ page }) => {
-  await mockOpsDocument(page);
-
-  const response = await page.goto('/navigator/view/pn/EP0666667A2');
-  expect(response && response.ok()).toBeTruthy();
-
-  const entry = page.locator('.ops-collection-entry');
-  await expect(entry.locator('.document-title')).toContainText('EP0666667A2');
-
-  const menu = entry.locator('.btn-menu');
-  await expect(menu).toHaveCSS('color', 'rgb(51, 51, 51)');
-  await expect(menu.locator('.glyphicon')).toHaveCSS('color', 'rgb(51, 51, 51)');
-});
-
 test('links non-patent literature citations to Crossref metadata search', async ({ page }) => {
   await mockOpsDocument(page);
 
