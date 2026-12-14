@@ -132,9 +132,10 @@ test('shows the project hierarchy and organizes the workspace into tabs', async 
 
   await openBasketEditor(page);
   await expect(page.locator('#basket')).toBeVisible();
-  await expect(page.locator('#basket-editor-title')).toHaveText(
-    await page.locator(chooserName).textContent()
-  );
+  const projectName = await page.locator(chooserName).textContent();
+  await expect(page.locator('#basket-editor-title')).toHaveText(projectName);
+  await expect(page.locator('#basket-editor-label'))
+    .toHaveText(`Edit collection »${projectName}«`);
 
   // Rerendering the basket controls must not discard the editor panel.
   const originalEditor = await page.locator(basketEditor).elementHandle();
