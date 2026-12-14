@@ -185,7 +185,9 @@ It is and will always be **free and open source software**.
 Use of the source code included here is governed by the
 [GNU Affero General Public License][gnu-agpl-3.0] and the
 [European Union Public License][eupl-1.2].
-Please also have a look at the [notices about licenses of third-party components].
+Additional terms pursuant to Section 7 of the AGPL, restricting, for example,
+making PatZilla available to third parties as a service, are stated in the
+[NOTICE] file, which also has the [notices about licenses of third-party components].
 
 ## Support
 
@@ -216,7 +218,8 @@ development of PatZilla.
 [issue]: https://github.com/ip-tools/patzilla/issues
 [mtc depa.tech]: https://depa.tech/
 [nasa-public-domain demo]: https://patentview.ip-tools.io/?op=eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJkYXRhIjp7ImNvbnRleHQiOiJ2aWV3ZXIiLCJkYXRhc291cmNlIjoicmV2aWV3IiwibW9kZSI6ImxpdmV2aWV3IiwibnVtYmVybGlzdCI6IlVTNTY4OTAwNCxVUzcwMDg2MDUsVVM3MDIzMTE4LFVTNzQzODAzMCxVUzc3NzMzNjIsVVM3NzkwMTI4LFVTNzgwODM1MyxVUzc5MDA0MzYsVVM3OTMzMDI3LFVTODIxMjEzOCxVUzgyNTkxMDQsVVM4NDA3OTc5LFVTODc2MzM2MixVUzg5Mzg5NzQsVVM5MDE2NjMyLFVTOTAyMTc4MixVUzkwOTE0OTAsVVM5MTk0MzM0LFVTOTE5NDMzNEIxIiwicHJvamVjdCI6Ik5BU0EgcHVibGljIGRvbWFpbiIsInR0bCI6IjE1NzIxMjAwIn0sImV4cCI6MTgxMjk0MjA2MCwiaWF0IjoxNzk3MjIwODYwLCJqdGkiOiJIYkpBX1R0ZmIxc0ZnWEs0N3p5aFBBIiwibmJmIjoxNzk3MjIwODYwfQ.RmmQM5uRIHoRLsS8uazUvGiq6sfjtf8ZCeBBcqKzWgirnQptPIEYiLnHcSUlG-_30Ax6OlrcNWQLGDmcl61qixogOQOfno-jOa4zPsjWm2t9tJGRePhPwSc8YNzR_ktZ
-[notices about licenses of third-party components]: https://github.com/ip-tools/patzilla/blob/main/THIRD-PARTY-NOTICES.rst
+[notice]: https://github.com/ip-tools/patzilla/blob/main/NOTICE
+[notices about licenses of third-party components]: https://github.com/ip-tools/patzilla/blob/main/NOTICE
 [numberlist demo]: https://patentview.ip-tools.io/?numberlist=DE102011075997A1%2CDE102011076020A1%2CDE102011076022A1%2CDE102011076035A1&mode=liveview
 [public domain nasa technologies]: https://technology.nasa.gov/patents
 [search demo]: https://patentview.ip-tools.io/?op=eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJkYXRhIjp7ImNvbnRleHQiOiJ2aWV3ZXIiLCJkYXRhc291cmNlIjoib3BzIiwibW9kZSI6ImxpdmV2aWV3IiwicHJvamVjdCI6InF1ZXJ5LXBlcm1hbGluayIsInF1ZXJ5IjoidHh0PShTUzcgb3IgKHRlbGVjb21tdW5pY2F0aW9uIG9yIGNvbW11bmljYXRpb24gb3IgY29tdW5pY2FjaVx1MDBmM24pIG9yIChtb2JpbGUgb3IgTW9iaWxmdW5rbmV0eikgb3IgKG5ldHdvcmsgb3IgKHNlY3VyaXR5IG9yIFNpY2hlcnVuZykpKSBhbmRcbnBhPShtb2JpbCBvciBrb21tdW5pa2F0aW9uKSBhbmRcbmNsPShIMDRXMTIvMTIgb3IgSDA0TDYzLzAyODEgb3IgSDA0TDYzLzA0MTQpXG5ub3QgcG49KENOIG9yIENBIG9yIEpQKVxuIiwidHRsIjoiNjMwNzIwMDAifSwiZXhwIjoxODYwMjkxNDg3LCJpYXQiOjE3OTcyMTk0ODcsImp0aSI6IktxbmZNZU52WXRpMGs5bWpGUTBldGciLCJuYmYiOjE3OTcyMTk0ODd9.UqjYL3TEaVxv2HK3FNNWxK2zYRqPnFPRaMyizfpYGhVDE1ShzI79cDz2tZp2D1c_-UOMF7zXkcNYCevOWxE4o8M0R2ES_ExtFsjP9UEET1gCubEMc19ZErJHCwUTRDRt

@@ -50,7 +50,7 @@ keywords = [
   "uspto",
 ]
 license = "AGPL-3.0"
-license-files = [ "LICENSE" ]
+license-files = [ "LICENSE", "NOTICE" ]
 authors = [
   { name = "Andreas Motl", email = "andreas.motl@ip-tools.org" },
 ]

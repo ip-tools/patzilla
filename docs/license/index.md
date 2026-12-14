@@ -10,6 +10,11 @@ Use of the source code included here is governed by the
 [GNU Affero General Public License][gnu-agpl-3.0] and the
 [European Union Public License][eupl-1.2].
 
+Additional terms pursuant to Section 7 of the AGPL, restricting, for example,
+making PatZilla available to third parties as a service, are stated in the
+{download}`NOTICE <NOTICE>` file. It also enumerates the third-party
+components.
+
 This program uses third-party libraries or other resources that may
 be distributed under licenses different from this software itself.
 Further information can be found at:
