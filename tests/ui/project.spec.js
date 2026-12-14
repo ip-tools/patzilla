@@ -198,6 +198,17 @@ test('renames a project from the settings panel', async ({ page }) => {
   await page.locator('#mode-seen-fade-button').click();
   await expect(input).toHaveValue('Gamma');
 
+  // A same-project reload must keep the unfinished draft too.
+  await page.evaluate(() => {
+    window.__basketReloaded = false;
+    window.navigatorApp.once('basket:activated', () => {
+      window.__basketReloaded = true;
+    });
+    window.navigatorApp.project_reload();
+  });
+  await page.waitForFunction(() => window.__basketReloaded === true);
+  await expect(input).toHaveValue('Gamma');
+
   await input.fill('Alpha');
   await button.click();
   await expect(error).toHaveText('Project name already exists.');

@@ -17,6 +17,7 @@ export const ExportPlugin = Backbone.Model.extend({
 
         this.dialog = $();
         this.widgets_ready = false;
+        this.share_link_request = 0;
 
         // The workspace layout is available after the application has booted.
         this.listenTo(navigatorApp, 'application:boot', this.setup_panel);
@@ -357,7 +358,16 @@ export const ExportPlugin = Backbone.Model.extend({
 
         var basket = navigatorApp.basketModel;
         var _this = this;
-        basket.get_numberlist_url_liveview(expiration).then(function(url) {
+        var request = ++this.share_link_request;
+        var promise = basket.get_numberlist_url_liveview(expiration);
+        if (!promise) {
+            return;
+        }
+        promise.then(function(url) {
+            // Ignore links which arrive after a newer project refresh.
+            if (request !== _this.share_link_request) {
+                return;
+            }
             if (url) {
                 _this.dialog.find('#share-link-external').val(url);
             } else {

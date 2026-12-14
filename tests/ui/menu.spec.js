@@ -248,9 +248,15 @@ test.describe('menu actions', () => {
     await editor.locator('#keywords-yellow').fill('laser, optic');
     await editor.locator('#keyword-editor-save-button').click();
 
-    await expect.poll(async () => page.evaluate(() => {
-      const model = window.navigatorApp.keywords.keywordmaps.findWhere({name: 'yellow'});
-      return model && model.get('keywords');
+    await expect(page.locator('md-gb-snackbar [part="label"]'))
+      .toHaveText('Keywords saved.');
+
+    // Read back from localforage, not just the in-memory model.
+    await expect.poll(async () => page.evaluate(async () => {
+      const app = window.navigatorApp;
+      const model = app.keywords.keywordmaps.findWhere({name: 'yellow'});
+      const dump = await app.storage.dump();
+      return dump.database[`KeywordMap/${model.id}`]?.keywords;
     })).toEqual(['laser', 'optic']);
   });
 

@@ -68,11 +68,20 @@ export const SettingsView = View.extend({
             _this.rename_draft = projectname;
             _this.model.save({name: projectname}, {
                 success: function() {
+                    if (_this.model !== navigatorApp.project) {
+                        return;
+                    }
                     // The storage adapter may swallow write errors; verify.
                     _this.model.fetch({
                         success: function() {
+                            if (_this.model !== navigatorApp.project) {
+                                return;
+                            }
                             if (_this.model.get('name') === projectname) {
-                                _this.rename_draft = undefined;
+                                // Do not discard newer edits typed during readback.
+                                if (_this.rename_draft === projectname) {
+                                    _this.rename_draft = undefined;
+                                }
                                 set_rename_error('');
                                 navigatorApp.ui.notify(
                                     'Project renamed to "' + projectname + '".',
@@ -82,12 +91,18 @@ export const SettingsView = View.extend({
                             }
                         },
                         error: function() {
-                            _this.model.set('name', previous_name);
-                            set_rename_error('Could not rename project.');
+                            // The write may have succeeded; do not roll back here.
+                            if (_this.model !== navigatorApp.project) {
+                                return;
+                            }
+                            set_rename_error('Could not verify project rename.');
                         },
                     });
                 },
                 error: function() {
+                    if (_this.model !== navigatorApp.project) {
+                        return;
+                    }
                     _this.model.set('name', previous_name);
                     set_rename_error('Could not rename project.');
                 },
@@ -128,7 +143,7 @@ export const SettingsView = View.extend({
         delete_button.off('click');
         delete_button.on('click', function(e) {
 
-            var projectname = navigatorApp.options.config.get('project');
+            var projectname = _this.model.get('name');
             navigatorApp.ui.confirm('This will delete the current project "' + projectname + '". Are you sure?').then(function() {
 
                 _this.model.destroy({success: function() {

@@ -80,6 +80,7 @@ const KeywordEditorView = CollectionView.extend({
         // Load data before rendering the editor rows.
         if (!this.data_loaded) {
             this.data_loaded = true;
+            this.set_loading(true);
             this.collection.fetch({success: function() {
                 view.render();
                 view.setup_ui();
@@ -96,8 +97,14 @@ const KeywordEditorView = CollectionView.extend({
         });
 
         // Mark the editor ready after the fetch-driven rerender.
+        this.set_loading(false);
         this.el.dataset.ready = 'true';
         this.bind_actions();
+    },
+
+    set_loading: function(loading) {
+        // Prevent edits until the fetched rows are stable.
+        $(this.el).find('textarea, #keyword-editor-save-button').prop('disabled', loading);
     },
 
     onAttach: function() {
@@ -128,32 +135,44 @@ const KeywordEditorView = CollectionView.extend({
             });
     },
 
+    get_editor_keywords: function() {
+        // Read the expected state from the visible editor controls.
+        var expected = {};
+        $(this.el).find('textarea[data-name]').each(function() {
+            var name = $(this).data('name');
+            expected[name] = _.map($(this).val().split(','), function(item) {
+                return item.trim();
+            });
+        });
+        return expected;
+    },
+
     save_models: function() {
         var deferred = $.Deferred();
         var _this = this;
+        var expected = this.get_editor_keywords();
+
+        if (_.isEmpty(expected)) {
+            deferred.resolve();
+            return deferred.promise();
+        }
+
         this.collection.fetch({success: function(response) {
 
-            var expected = {};
             var saves = [];
+            var missing = false;
 
-            _.each(response.models, function(model) {
+            _.each(expected, function(keywords, name) {
 
-                // get keywords from user interface
-                var name = model.get('name');
-                var container = $('textarea[data-name="' + name + '"]');
-                var value = container.val();
-                if (value == undefined) { return; }
-
-                // parse keywords
-                var keywords = _.map(value.split(','), function(item) {
-                    return item.trim();
+                // Find the matching keyword map by its stable name.
+                var map = _.find(_this.collection.models, function(model) {
+                    return model.get('name') === name;
                 });
-                expected[name] = keywords;
+                if (!map) {
+                    missing = true;
+                    return false;
+                }
 
-                // find proper keyword map data model, modify and save
-                var records = _this.collection.where({name: name});
-                if (!records) { return; }
-                var map = records[0];
                 var save = $.Deferred();
                 saves.push(save.promise());
                 map.set('keywords', keywords);
@@ -168,8 +187,8 @@ const KeywordEditorView = CollectionView.extend({
 
             });
 
-            if (_.isEmpty(saves)) {
-                deferred.resolve();
+            if (missing) {
+                deferred.reject();
                 return;
             }
 
@@ -194,6 +213,8 @@ const KeywordEditorView = CollectionView.extend({
                 deferred.reject();
             });
 
+        }, error: function() {
+            deferred.reject();
         }});
 
         return deferred.promise();
