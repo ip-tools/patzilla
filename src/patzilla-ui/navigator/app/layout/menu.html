@@ -6,31 +6,38 @@
 <!-- Menu -->
 <span class="btn-group btn-popover do-not-print">
 
-    <button class="btn btn-link btn-menu menu-opener" data-bs-toggle="dropdown">
-        <i class="glyphicon glyphicon-menu-hamburger gi-3x"></i>
+    <button type="button" class="header-action menu-opener" data-bs-toggle="dropdown"
+            aria-expanded="false" aria-label="Navigation menu">
+        <span class="material-icons" aria-hidden="true">menu</span>
     </button>
-    <ul class="dropdown-menu">
+    <ul class="dropdown-menu dropdown-menu-end">
 
         <li>
 
+            <!-- Project -->
+            <div class="dropdown-header">Project</div>
+
+            <a id="project-create-button" class="dropdown-item" href="#" tabindex="0">
+                <i class="glyphicon glyphicon-plus"></i>
+                &nbsp;
+                Create new project
+            </a>
+
+            <hr class="dropdown-divider"/>
+
+
+            <% if (navigatorApp.component_enabled('keywords')) { %>
             <!-- Actions -->
             <div class="dropdown-header">Actions</div>
 
-            <% if (navigatorApp.component_enabled('keywords')) { %>
             <a class="dropdown-item action-keyword-editor" href="#" tabindex="0">
                 <i class="glyphicon glyphicon-edit"></i>
                 &nbsp;
                 Edit keywords for highlighting
             </a>
-            <% } %>
-
-            <a class="dropdown-item action-fullscreen" target="_blank" href="#" tabindex="0">
-                <i class="glyphicon glyphicon-fullscreen"></i>
-                &nbsp;
-                Enable fullscreen mode
-            </a>
 
             <hr class="dropdown-divider"/>
+            <% } %>
 
 
             <% if (navigatorApp.component_enabled('storage')) { %>
@@ -58,7 +65,7 @@
 
 
             <!-- Online help -->
-            <div class="dropdown-header">Online help and feedback</div>
+            <div class="dropdown-header">Online help</div>
 
             <a class="dropdown-item action-help-shortcuts" target="_blank" href="#" tabindex="0">
                 <i class="glyphicon glyphicon-question-sign"></i>
@@ -73,25 +80,6 @@
                 Searching with IFI CLAIMS
             </a>
             <% } %>
-
-            <a class="dropdown-item report-issue-feature" href="#" tabindex="0">
-                <i class="glyphicon glyphicon-thumbs-up"></i>
-                &nbsp;
-                Request feature
-            </a>
-            <a class="dropdown-item report-issue-problem" href="#" tabindex="0">
-                <i class="glyphicon glyphicon-thumbs-down"></i>
-                &nbsp;
-                Report problem
-            </a>
-
-
-            <hr class="dropdown-divider"/>
-            <a class="dropdown-item" href="/logout" tabindex="0">
-                <i class="glyphicon glyphicon-log-out"></i>
-                &nbsp;
-                Sign out
-            </a>
 
         </li>
 

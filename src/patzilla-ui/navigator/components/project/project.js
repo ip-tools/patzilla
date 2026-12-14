@@ -655,23 +655,6 @@ export const ProjectActionsView = View.extend({
             });
         });
 
-        $(this.el).find('#project-create-button').off();
-        $(this.el).find('#project-create-button').on('click', function(e) {
-
-            e.stopPropagation();
-            e.preventDefault();
-            var popover = bootstrap.Popover.getInstance(this);
-            popover && popover.hide();
-
-            // When going into editing mode, hide the dropdown menu.
-            var dropdown_menu = $(this).parents('.dropdown-menu');
-            var dropdown_toggle = dropdown_menu.siblings('.dropdown-toggle')[0];
-            dropdown_toggle && bootstrap.Dropdown.getOrCreateInstance(dropdown_toggle).hide();
-
-            navigatorApp.projectChooserView.start_create_project();
-
-        });
-
         // Import database from file.
         // https://developer.mozilla.org/en-US/docs/Using_files_from_web_applications
         $('#project-import-file').off('change');

@@ -4,7 +4,6 @@ test.use({ storageState: { cookies: [], origins: [] } });
 
 const chooserName = '#project-chooser-name';
 const projectList = '#project-chooser-list';
-const actionsToggle = '#project-actions > button';
 const editor = '#project-name-editor .editable-container';
 const basketEditor = '#basket-editor-dialog';
 
@@ -50,7 +49,7 @@ async function closeBasketEditor(page) {
 }
 
 async function createProject(page, name) {
-  await page.locator(actionsToggle).click();
+  await page.locator('#menu-region .menu-opener').click();
   await page.locator('#project-create-button').click();
   await expect(page.locator(editor)).toBeVisible();
   await page.locator(`${editor} .editable-input input`).fill(name);
@@ -121,8 +120,8 @@ test('shows the project hierarchy and opens the basket editor', async ({ page })
   );
   await expect(page.locator('#project-organization')).toHaveText(organization);
 
-  // The project chooser sits above the query builder, and the basket controls
-  // are part of the same toolbar, right-aligned before the project actions.
+  // The project chooser sits in the header above the query builder, and the
+  // basket controls are right-aligned before the project actions.
   await expect(page.locator('#basket-form')).toHaveCount(0);
   await expect(page.locator('.basket-actions .basket-status')).toHaveCount(1);
   const projectBox = await page.locator('#project-chooser-area').boundingBox();

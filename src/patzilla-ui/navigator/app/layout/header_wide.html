@@ -1,17 +1,8 @@
 <%
 // -*- coding: utf-8 -*-
-// (c) 2018 Andreas Motl <andreas.motl@ip-tools.org>
+// (c) 2018-2026 Andreas Motl <andreas.motl@ip-tools.org>
 %>
 
-<div class="container-fluid nopadding header-container">
-    <div class="row header-content align-middle">
-        <div class="col-4 header-content-left">
-            <span id="menu-region" class="menu-wide non-liveview"></span>
-        </div>
-        <div class="col-8 header-content-right">
-            <div class="align-right">
-                <div class="header-content-right-inner"><%= theme['ui.productname.rich'] %></div>
-            </div>
-        </div>
-    </div>
+<div class="container-fluid nopadding header-container header-container-wide non-liveview">
+    <%= require('./header_content.html')({theme: theme, config: config}) %>
 </div>

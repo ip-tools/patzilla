@@ -90,7 +90,38 @@ const MenuView = View.extend({
     template: require('./menu.html'),
     tagName: 'span',
     initialize: function() {
-        //log('MenuView::initialize');
+        this.listenTo(navigatorApp, 'project:ready', this.update_create_project_state);
+    },
+    onRender: function() {
+        this.setup_ui();
+        this.update_create_project_state();
+    },
+    setup_ui: function() {
+        // Bind directly so stopping propagation prevents x-editable from
+        // immediately closing the project name editor opened below.
+        $(this.el).find('#project-create-button')
+            .off('click.project-create')
+            .on('click.project-create', function(event) {
+                event.preventDefault();
+                event.stopPropagation();
+
+                var dropdown_menu = $(this).parents('.dropdown-menu');
+                var dropdown_toggle = dropdown_menu.siblings('[data-bs-toggle="dropdown"]')[0];
+                dropdown_toggle && bootstrap.Dropdown.getOrCreateInstance(dropdown_toggle).hide();
+
+                if (!navigatorApp.projectChooserView) {
+                    return;
+                }
+                navigatorApp.projectChooserView.start_create_project();
+            });
+    },
+    update_create_project_state: function() {
+        // The chooser is created asynchronously after the project store loads.
+        var available = Boolean(navigatorApp.projectChooserView);
+        $(this.el).find('#project-create-button')
+            .toggleClass('disabled', !available)
+            .attr('aria-disabled', available ? 'false' : 'true')
+            .attr('tabindex', available ? 0 : -1);
     },
     /*
     templateContext: {

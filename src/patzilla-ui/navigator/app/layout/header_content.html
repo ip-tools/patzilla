@@ -1,0 +1,93 @@
+<%
+// -*- coding: utf-8 -*-
+// (c) 2013-2026 Andreas Motl, Elmyra UG
+
+var user = config.user || {};
+var account_name = user.fullname || user.email || user.username || '';
+%>
+
+<div class="header-content">
+
+    <!-- Brand and project hierarchy -->
+    <div class="header-content-left">
+        <a class="header-brand" href="<%- config.baseurl %>" title="<%- theme['ui.productname'] %>"
+           aria-label="<%- theme['ui.productname'] %> home">
+            <img class="header-brand-icon" src="/static/img/icons/patzilla.svg" width="40" height="40" alt=""/>
+        </a>
+
+        <div id="project-chooser-area" class="header-project do-not-print non-liveview"></div>
+
+        <span><%= theme['ui.spinner'] %></span>
+        <span><%= theme['ui.page.subtitle'] %></span>
+        <div><%= theme['ui.page.statusline'] %></div>
+    </div>
+
+    <!-- Product branding, search, navigation menu, and account -->
+    <div class="header-content-right">
+        <div class="header-product">
+            <span class="environment-badge"><%= theme['ui.environment.badge'] %></span>
+            <span class="header-title"><%= theme['ui.productname.rich'] %></span>
+            <span class="header-divider do-not-print non-liveview" aria-hidden="true"></span>
+        </div>
+
+        <button type="button" class="header-action header-search do-not-print non-liveview"
+                disabled="disabled" aria-label="Search" title="Search (coming soon)">
+            <span class="material-icons" aria-hidden="true">search</span>
+        </button>
+
+        <span id="menu-region" class="non-liveview"></span>
+
+        <div class="dropdown header-account do-not-print non-liveview">
+            <button type="button" class="header-action header-account-button"
+                    data-bs-toggle="dropdown" aria-expanded="false"
+                    aria-label="Notifications and account">
+                <span class="material-icons" aria-hidden="true">account_circle</span>
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end">
+                <li>
+                    <div class="dropdown-header">
+                        <% if (account_name) { %>
+                        Signed in as <strong><%- account_name %></strong>
+                        <% } else { %>
+                        Account
+                        <% } %>
+                    </div>
+                </li>
+                <li><hr class="dropdown-divider"/></li>
+                <li>
+                    <div class="dropdown-header">Display</div>
+                </li>
+                <li>
+                    <a class="dropdown-item action-fullscreen" target="_blank" href="#" tabindex="0">
+                        <i class="glyphicon glyphicon-fullscreen"></i>&nbsp;
+                        Enable fullscreen mode
+                    </a>
+                </li>
+                <li><hr class="dropdown-divider"/></li>
+                <li>
+                    <div class="dropdown-header">Feedback</div>
+                </li>
+                <li>
+                    <a class="dropdown-item report-issue-feature" href="#" tabindex="0">
+                        <span class="material-icons" aria-hidden="true">lightbulb</span>&nbsp;
+                        Request feature
+                    </a>
+                </li>
+                <li>
+                    <a class="dropdown-item report-issue-problem" href="#" tabindex="0">
+                        <span class="material-icons" aria-hidden="true">feedback</span>&nbsp;
+                        Report problem
+                    </a>
+                </li>
+                <li><hr class="dropdown-divider"/></li>
+                <li>
+                    <a class="dropdown-item" href="/logout">
+                        <i class="glyphicon glyphicon-log-out"></i>&nbsp;
+                        Sign out
+                    </a>
+                </li>
+            </ul>
+        </div>
+    </div>
+
+</div>

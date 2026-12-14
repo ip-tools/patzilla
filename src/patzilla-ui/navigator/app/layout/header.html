@@ -1,20 +1,8 @@
 <%
 // -*- coding: utf-8 -*-
-// (c) 2013-2017 Andreas Motl, Elmyra UG
+// (c) 2013-2026 Andreas Motl, Elmyra UG
 %>
 
-<div class="container-fluid header-container">
-    <div class="container-fluid header-content align-middle">
-        <div class="header-content-left">
-            <span id="menu-region" class="non-liveview"></span>
-            <span class="header-title"><%= theme['ui.page.title'] %></span>
-            <span class="environment-badge"><%= theme['ui.environment.badge'] %></span>
-            <span><%= theme['ui.spinner'] %></span>
-            <span><%= theme['ui.page.subtitle'] %></span>
-            <div><%= theme['ui.page.statusline'] %></div>
-        </div>
-        <div class="header-content-right">
-            <%= theme['ui.productname.rich'] %>
-        </div>
-    </div>
+<div class="container-fluid header-container non-liveview">
+    <%= require('./header_content.html')({theme: theme, config: config}) %>
 </div>

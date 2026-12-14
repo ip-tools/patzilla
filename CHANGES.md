@@ -2,6 +2,24 @@
 
 ## Development
 
+- [ui] Moved navigator header styles from `app.css` into a dedicated
+  `header.css` stylesheet.
+- [ui] Hide the header project chooser, account dropdown, divider, and search
+  action in liveview and print modes, and move the "Request feature" and
+  "Report problem" actions from the main menu into the account dropdown.
+- [ui] Hide the navigator header entirely in liveview mode and remove remaining
+  top margins so documents start flush with the viewport.
+- [ui] Move fullscreen mode into the account dropdown and use a lightbulb and a
+  feedback icon for feature requests and problem reports.
+- [ui] Move "Create new project" from the project actions menu into the main
+  navigation menu.
+- [ui] Use the same lightbulb and feedback icons in the issue reporter dialog
+  titles.
+- [ui] Modernized the header using a GitHub- and Discourse-style navigation.
+  The PatZilla pictogram and `organization/project` chooser are on the left,
+  while the product logo, environment badge, and disabled Search action sit on
+  the right. The account menu with "Sign out" is the rightmost action, and
+  "Sign out" moved from the main menu into the account dropdown.
 - [ui] Moved component-specific styles from `app.css` into the `export`,
   `querybuilder`, `pagination`, `stack`, `permalink`, `keywords`, `comment`,
   `basket`, `project`, and `hotkeys` component stylesheets. Shared layout

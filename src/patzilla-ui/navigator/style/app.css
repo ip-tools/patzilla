@@ -31,76 +31,6 @@ body {
 }
 
 
-/* Header */
-.header-container #menu-region {
-    margin-right: 1.2em;
-}
-
-.header-content {
-
-    display: flex;
-    flex-direction: row;
-    flex-wrap: nowrap;
-
-    min-height: 5rem;
-
-}
-
-.header-content-left {
-    flex: 1 1 auto;
-    min-width: 0;
-
-    display: flex;
-    flex-direction: row;
-    flex-wrap: nowrap;
-
-    align-items: center;
-}
-
-.header-content-right {
-    flex: 0 0 auto;
-    white-space: nowrap;
-    text-align: right;
-
-    display: flex;
-    flex-direction: row;
-    flex-wrap: nowrap;
-
-    align-items: center;
-    justify-content: flex-end;
-}
-
-.header-title {
-    font-size: 1.8rem;
-    font-weight: bold;
-    text-rendering: optimizelegibility;
-    line-height: 40px;
-}
-
-.header-image {
-    max-height: 4rem;
-    margin: 1rem;
-}
-
-
-.environment-badge {
-    margin-left: 2rem;
-}
-
-
-/* Tweak menu opener based on layout */
-.menu-wide {
-    align-self: center;
-    margin-left: 1rem;
-}
-/*
-.menu-wide .icon-bars {
-    font-size: 2em;
-}
-*/
-
-
-
 /* Footer */
 .footer-container {
     margin-top: 50px
@@ -148,16 +78,6 @@ body {
     --bs-btn-disabled-border-color: #17a2b8;
 }
 
-/* Menu opener button */
-.btn-menu {
-    color: #333;
-}
-.btn-menu:hover, .btn-menu:focus {
-    text-decoration-line: none;
-}
-
-
-
 /** Text enhancements. **/
 
 .text-muted {
@@ -178,19 +98,6 @@ body {
     border-radius: 0.3rem !important;
 }
 
-
-
-/* Icons */
-i.circle-icon {
-    border: 4px solid #000000;
-    border-radius: 50%;
-    display: inline-block;
-    font-size: 1.1em;
-    width: 48px;
-    height: 48px;
-    vertical-align: middle;
-    text-align: center;
-}
 
 
 /* Links */
@@ -305,6 +212,13 @@ ul.breathe li {
 
 /* Modal boxes */
 
+.modal-title .material-icons {
+    font-size: 1.5rem;
+    line-height: 1;
+    vertical-align: -0.2rem;
+    margin-right: 0.25rem;
+}
+
 .modal-not-rounded {
     border-radius: 0;
 }
@@ -348,6 +262,21 @@ ul.breathe li {
     height: 550px;
 }
 
+
+/* Keep child margins inside the content region, so the hidden header in
+ * liveview mode does not create a top gap through margin collapsing. */
+#content-region {
+    display: flow-root;
+}
+
+/* Liveview documents start flush with the top of the viewport. */
+body.mode-liveview .search-pager-toolbar {
+    margin: 0;
+}
+body.mode-liveview #ops-metadata-region,
+body.mode-liveview .ops-collection-entry {
+    margin-top: 0;
+}
 
 /* Document / result metadata and entry */
 

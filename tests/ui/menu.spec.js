@@ -51,6 +51,14 @@ async function openMenu(page) {
   await expect(menu).toBeVisible();
 }
 
+async function openAccountMenu(page) {
+  const menu = page.locator('.header-account .dropdown-menu');
+  if (!(await menu.isVisible())) {
+    await page.locator('.header-account-button').click();
+  }
+  await expect(menu).toBeVisible();
+}
+
 async function renderMenuWith(page, flags) {
   await page.evaluate(({ keywords, storage, ificlaims }) => {
     const app = window.navigatorApp;
@@ -101,15 +109,76 @@ test.describe('menu content', () => {
           await expect(menu.locator('.action-help-ificlaims'))
             .toHaveCount(ificlaims ? 1 : 0);
 
-          await expect(menu.locator('.action-fullscreen')).toHaveCount(1);
+          await expect(menu.locator('.dropdown-header', { hasText: 'Actions' }))
+            .toHaveCount(keywords ? 1 : 0);
+          await expect(menu.locator('.action-fullscreen')).toHaveCount(0);
           await expect(menu.locator('.action-help-shortcuts')).toHaveCount(1);
-          await expect(menu.locator('.report-issue-feature')).toHaveCount(1);
-          await expect(menu.locator('.report-issue-problem')).toHaveCount(1);
-          await expect(menu.locator('a[href="/logout"]')).toContainText('Sign out');
+          await expect(menu.locator('.report-issue-feature')).toHaveCount(0);
+          await expect(menu.locator('.report-issue-problem')).toHaveCount(0);
+          await expect(menu.locator('a[href="/logout"]')).toHaveCount(0);
         });
       }
     }
   }
+});
+
+test.describe('header actions', () => {
+  test('shows a disabled search action', async ({ page }) => {
+    await openNavigator(page);
+
+    const search = page.locator('.header-search');
+    await expect(search).toBeVisible();
+    await expect(search).toBeDisabled();
+    await expect(search).toHaveAttribute('aria-label', 'Search');
+  });
+
+  test('hides the search action in liveview and print modes', async ({ page }) => {
+    await openNavigator(page);
+
+    const search = page.locator('.header-search');
+    for (const mode of ['liveview', 'print']) {
+      await page.evaluate((nextMode) => {
+        document.querySelectorAll('.do-not-print, .non-liveview')
+          .forEach((element) => element.style.removeProperty('display'));
+        window.navigatorApp.options.config.set('mode', nextMode);
+        window.navigatorApp.ui.do_element_visibility();
+      }, mode);
+      await expect(search).toBeHidden();
+    }
+  });
+
+  test('opens the account menu with feedback and sign out actions', async ({ page }) => {
+    await openNavigator(page);
+
+    const account = page.locator('.header-account-button');
+    await expect(account).toHaveAttribute(
+      'aria-label',
+      'Notifications and account'
+    );
+
+    const menu = page.locator('.header-account .dropdown-menu');
+    await expect(menu).toBeHidden();
+    await account.click();
+    await expect(menu).toBeVisible();
+
+    await expect(menu.locator('.dropdown-header', { hasText: 'Display' }))
+      .toHaveCount(1);
+    await expect(menu.locator('.action-fullscreen'))
+      .toContainText('Enable fullscreen mode');
+    await expect(menu.locator('.dropdown-header', { hasText: 'Feedback' }))
+      .toHaveCount(1);
+    await expect(menu.locator('.report-issue-feature'))
+      .toContainText('Request feature');
+    await expect(menu.locator('.report-issue-feature .material-icons'))
+      .toHaveText('lightbulb');
+    await expect(menu.locator('.report-issue-problem'))
+      .toContainText('Report problem');
+    await expect(menu.locator('.report-issue-problem .material-icons'))
+      .toHaveText('feedback');
+
+    const signOut = menu.locator('a[href="/logout"]');
+    await expect(signOut).toContainText('Sign out');
+  });
 });
 
 test.describe('menu actions', () => {
@@ -177,18 +246,20 @@ test.describe('menu actions', () => {
     await expect(editor).toHaveCount(0);
   });
 
-  for (const [selector, kind, title, remark] of [
-    ['.report-issue-feature', 'feature', 'Request feature', 'It would be cool, if ...'],
-    ['.report-issue-problem', 'problem', 'Report problem', 'We experienced a problem with ...'],
+  for (const [selector, kind, title, remark, icon] of [
+    ['.report-issue-feature', 'feature', 'Request feature', 'It would be cool, if ...', 'lightbulb'],
+    ['.report-issue-problem', 'problem', 'Report problem', 'We experienced a problem with ...', 'feedback'],
   ]) {
     test(`opens the ${kind} report dialog without submitting`, async ({ page }) => {
       await openNavigator(page);
-      await openMenu(page);
-      await page.locator(`#menu-region ${selector}`).click();
+      await openAccountMenu(page);
+      await page.locator(`.header-account ${selector}`).click();
 
       const dialog = page.locator('#issue-reporter-dialog');
       await expect(dialog).toBeVisible();
       await expect(dialog.locator('#issue-reporter-label')).toContainText(title);
+      await expect(dialog.locator('#issue-reporter-label .material-icons'))
+        .toHaveText(icon);
       await expect(dialog.locator('#issue-reporter-what')).toHaveValue(kind);
       await expect(dialog.locator('#issue-reporter-remark')).toHaveValue(remark);
 
@@ -307,8 +378,8 @@ test.describe('menu actions', () => {
     const supported = await page.evaluate(() => document.fullscreenEnabled);
     test.skip(!supported, 'Fullscreen is not enabled in this browser.');
 
-    await openMenu(page);
-    const action = page.locator('#menu-region .action-fullscreen');
+    await openAccountMenu(page);
+    const action = page.locator('.header-account .action-fullscreen');
 
     // Prevent the link's target="_blank" navigation without blocking its handler.
     await action.evaluate((element) => {
