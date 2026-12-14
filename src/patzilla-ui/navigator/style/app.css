@@ -32,17 +32,15 @@ body {
 
 
 /* Header */
-.header-container #menu-region {
-    margin-right: 1.2em;
-}
-
 .header-content {
 
     display: flex;
     flex-direction: row;
     flex-wrap: nowrap;
 
-    min-height: 5rem;
+    align-items: center;
+    gap: 1rem;
+    min-height: 4.5rem;
 
 }
 
@@ -55,6 +53,7 @@ body {
     flex-wrap: nowrap;
 
     align-items: center;
+    gap: 0.75rem;
 }
 
 .header-content-right {
@@ -68,13 +67,59 @@ body {
 
     align-items: center;
     justify-content: flex-end;
+    gap: 0.25rem;
+}
+
+.header-brand {
+    display: inline-flex;
+    flex: 0 0 auto;
+    border-radius: 0.7rem;
+}
+
+.header-brand:focus-visible {
+    outline: 2px solid #17a2b8;
+    outline-offset: 2px;
+}
+
+.header-brand-icon {
+    display: block;
+    width: 2.5rem;
+    height: 2.5rem;
+}
+
+.header-project {
+    flex: 0 1 auto;
+    min-width: 0;
+}
+
+.header-project .project-chooser {
+    flex-wrap: nowrap;
+}
+
+.header-project .project-hierarchy {
+    overflow: hidden;
+}
+
+.header-project #project-name-editor {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.header-divider {
+    flex: 0 0 auto;
+    width: 1px;
+    height: 1.75rem;
+    background-color: #b8b8b8;
 }
 
 .header-title {
-    font-size: 1.8rem;
-    font-weight: bold;
+    font-size: 1.15rem;
+    font-weight: 600;
+    color: #495057;
     text-rendering: optimizelegibility;
-    line-height: 40px;
+    line-height: 1.2;
+    white-space: nowrap;
 }
 
 .header-image {
@@ -84,20 +129,64 @@ body {
 
 
 .environment-badge {
-    margin-left: 2rem;
+    margin-left: 0;
 }
 
+/* Square icon buttons in the header */
+.header-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
 
-/* Tweak menu opener based on layout */
-.menu-wide {
-    align-self: center;
-    margin-left: 1rem;
+    width: 2.5rem;
+    height: 2.5rem;
+    padding: 0;
+
+    color: #333333;
+    background-color: transparent;
+    border: 0;
+    border-radius: 0.5rem;
+
+    cursor: pointer;
 }
-/*
-.menu-wide .icon-bars {
-    font-size: 2em;
+
+.header-action:hover,
+.header-action:focus-visible {
+    color: #000000;
+    background-color: rgba(0, 0, 0, 0.08);
 }
-*/
+
+.header-action:focus-visible {
+    outline: 2px solid #17a2b8;
+    outline-offset: 1px;
+}
+
+.header-action:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.header-action .material-icons {
+    font-size: 1.5rem;
+    line-height: 1;
+}
+
+#menu-region,
+#menu-region .btn-group {
+    display: flex;
+    align-items: center;
+}
+
+@media (max-width: 575.98px) {
+    .header-divider,
+    .header-title {
+        display: none;
+    }
+    .header-content {
+        gap: 0.5rem;
+    }
+}
 
 
 
@@ -147,16 +236,6 @@ body {
     --bs-btn-disabled-color: #17a2b8;
     --bs-btn-disabled-border-color: #17a2b8;
 }
-
-/* Menu opener button */
-.btn-menu {
-    color: #333;
-}
-.btn-menu:hover, .btn-menu:focus {
-    text-decoration-line: none;
-}
-
-
 
 /** Text enhancements. **/
 

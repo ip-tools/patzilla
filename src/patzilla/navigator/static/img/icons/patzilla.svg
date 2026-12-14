@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="PatZilla">
+  <defs>
+    <linearGradient id="patzilla-background" x1="8" y1="4" x2="56" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#1c8ca1"/>
+      <stop offset="1" stop-color="#12515f"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="url(#patzilla-background)"/>
+  <ellipse cx="32" cy="33" rx="24" ry="9.5" fill="none" stroke="#ffffff" stroke-opacity=".38" stroke-width="2.5" transform="rotate(-32 32 33)"/>
+  <path d="M22 47V18h10.5a10 10 0 0 1 0 20H29" fill="none" stroke="#ffffff" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="48.5" cy="18.5" r="3.2" fill="#f8b62b"/>
+</svg>

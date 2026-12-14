@@ -32,11 +32,6 @@
     margin-bottom: 0.75rem;
 }
 
-#project-chooser-area {
-    /* Keep the project chooser at its natural width. */
-    flex: 0 0 auto;
-}
-
 #basket-region {
     /* Controls consume remaining space and stay right-aligned. */
     flex: 1 1 auto;

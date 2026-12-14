@@ -2,6 +2,11 @@
 
 ## Development
 
+- [ui] Modernized the header using a GitHub- and Discourse-style navigation.
+  The PatZilla pictogram and `organization/project` chooser are on the left,
+  while a disabled Search action, the account menu with "Sign out", and the
+  navigation menu are on the right. "Sign out" moved from the main menu into
+  the account dropdown.
 - [ui] Moved component-specific styles from `app.css` into the `export`,
   `querybuilder`, `pagination`, `stack`, `permalink`, `keywords`, `comment`,
   `basket`, `project`, and `hotkeys` component stylesheets. Shared layout

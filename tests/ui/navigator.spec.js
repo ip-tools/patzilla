@@ -18,6 +18,36 @@ test('uses the previous info palette and environment badge', async ({ page }) =>
     .toHaveCSS('background-color', 'rgb(23, 162, 184)');
 });
 
+test('organizes header navigation from left to right', async ({ page }) => {
+  const response = await page.goto('/navigator/');
+
+  expect(response?.ok()).toBe(true);
+  await expect(page.locator('#project-chooser-name')).toBeVisible();
+  await expect(page.locator('.header-brand-icon'))
+    .toHaveAttribute('src', '/static/img/icons/patzilla.svg');
+
+  const layout = await page.evaluate(() => {
+    const box = (selector) =>
+      document.querySelector(selector).getBoundingClientRect();
+    return {
+      brand: box('.header-brand'),
+      project: box('#project-chooser-area'),
+      search: box('.header-search'),
+      account: box('.header-account-button'),
+      menu: box('#menu-region .menu-opener'),
+      left: box('.header-content-left'),
+      right: box('.header-content-right'),
+    };
+  });
+
+  expect(layout.brand.left).toBeLessThan(layout.project.left);
+  expect(layout.project.right).toBeLessThanOrEqual(layout.left.right);
+  expect(layout.left.right).toBeLessThan(layout.right.left);
+  expect(layout.search.left).toBeLessThan(layout.account.left);
+  expect(layout.account.left).toBeLessThan(layout.menu.left);
+  expect(layout.menu.right).toBeLessThanOrEqual(layout.right.right);
+});
+
 test.describe('result count formatting', () => {
   test.use({ locale: 'en-US' });
 

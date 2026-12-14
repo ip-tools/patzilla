@@ -105,11 +105,40 @@ test.describe('menu content', () => {
           await expect(menu.locator('.action-help-shortcuts')).toHaveCount(1);
           await expect(menu.locator('.report-issue-feature')).toHaveCount(1);
           await expect(menu.locator('.report-issue-problem')).toHaveCount(1);
-          await expect(menu.locator('a[href="/logout"]')).toContainText('Sign out');
+          await expect(menu.locator('a[href="/logout"]')).toHaveCount(0);
         });
       }
     }
   }
+});
+
+test.describe('header actions', () => {
+  test('shows a disabled search action', async ({ page }) => {
+    await openNavigator(page);
+
+    const search = page.locator('.header-search');
+    await expect(search).toBeVisible();
+    await expect(search).toBeDisabled();
+    await expect(search).toHaveAttribute('aria-label', 'Search');
+  });
+
+  test('opens the account menu with the sign out action', async ({ page }) => {
+    await openNavigator(page);
+
+    const account = page.locator('.header-account-button');
+    await expect(account).toHaveAttribute(
+      'aria-label',
+      'Notifications and account'
+    );
+
+    const menu = page.locator('.header-account .dropdown-menu');
+    await expect(menu).toBeHidden();
+    await account.click();
+    await expect(menu).toBeVisible();
+
+    const signOut = menu.locator('a[href="/logout"]');
+    await expect(signOut).toContainText('Sign out');
+  });
 });
 
 test.describe('menu actions', () => {
