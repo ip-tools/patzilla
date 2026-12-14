@@ -85,6 +85,25 @@
     cursor: pointer;
 }
 
+.settings-rename {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    max-width: 40rem;
+}
+
+.settings-rename .form-control {
+    flex: 1 1 18rem;
+    min-width: 0;
+}
+
+.settings-error {
+    min-height: 1.25rem;
+    margin-top: 0.35rem;
+    color: #dc3545;
+    font-size: 0.875rem;
+}
+
 .settings-danger-zone {
     padding: 1rem;
     border: 1px solid #dc3545;

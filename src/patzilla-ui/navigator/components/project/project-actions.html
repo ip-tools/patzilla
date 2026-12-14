@@ -10,6 +10,21 @@
         Configure the display behavior and manage the data of the current project.
     </p>
 
+    <!-- Rename project -->
+    <section class="settings-section">
+        <h3 class="settings-section-title">Rename project</h3>
+
+        <label class="form-label" for="project-settings-name">Project name</label>
+        <div class="settings-rename">
+            <input id="project-settings-name" type="text" class="form-control"
+                   autocomplete="off" aria-describedby="project-rename-error">
+            <button id="project-rename-button" type="button" class="btn btn-outline-secondary">
+                Rename
+            </button>
+        </div>
+        <div id="project-rename-error" class="settings-error" role="alert"></div>
+    </section>
+
     <!-- Features -->
     <section class="settings-section">
         <h3 class="settings-section-title">Features</h3>

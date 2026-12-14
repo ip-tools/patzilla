@@ -181,6 +181,38 @@ test('validates and persists a renamed project', async ({ page }) => {
   expect(await projectId(page)).toBe(id);
 });
 
+test('renames a project from the settings panel', async ({ page }) => {
+  await createProject(page, 'Alpha');
+  await createProject(page, 'Beta');
+  const id = await projectId(page);
+
+  await openSettings(page);
+  const input = page.locator('#project-settings-name');
+  const button = page.locator('#project-rename-button');
+  const error = page.locator('#project-rename-error');
+
+  await expect(input).toHaveValue('Beta');
+
+  await input.fill('Alpha');
+  await button.click();
+  await expect(error).toHaveText('Project name already exists.');
+  await expect(input).toHaveClass(/is-invalid/);
+
+  await input.fill('');
+  await button.click();
+  await expect(error).toHaveText('Project name must not be empty.');
+
+  await input.fill('Gamma');
+  await button.click();
+  await expect(page.locator(chooserName)).toHaveText('Gamma');
+  await expect(error).toHaveText('');
+  await expect(input).toHaveValue('Gamma');
+
+  await expect
+    .poll(async () => (await storedProject(page, id))?.name)
+    .toBe('Gamma');
+});
+
 test('cancels and confirms project deletion', async ({ page }) => {
   await createProject(page, 'Alpha');
   await createProject(page, 'Beta');

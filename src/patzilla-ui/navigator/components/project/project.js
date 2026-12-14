@@ -34,6 +34,20 @@ if (!setup_editable_buttons()) {
     });
 }
 
+// Validate project names for creation and renaming.
+function project_name_validation_error(collection, projectname) {
+    if (!projectname) {
+        return 'Project name must not be empty.';
+    }
+
+    var duplicate = _.find(collection.models, function(project) {
+        return project.get('name') === projectname;
+    });
+    if (duplicate) {
+        return 'Project name already exists.';
+    }
+}
+
 const QueryModel = Backbone.RelationalModel.extend({
 
     sync: Backbone.localforage.sync('Query'),
@@ -432,18 +446,7 @@ export const ProjectChooserView = View.extend({
     },
 
     projectname_validate: function(projectname) {
-
-        // reject empty project names
-        if (!projectname) {
-            return 'Project name must not be empty.';
-        }
-
-        // reject renaming if project name already exists
-        var results = this.collection.where({name: projectname});
-        if (!_.isEmpty(results)) {
-            return 'Project name already exists.';
-        }
-
+        return project_name_validation_error(this.collection, projectname);
     },
 
     setup_ui: function() {
@@ -574,6 +577,55 @@ export const ProjectActionsView = View.extend({
         console.log('ProjectActionsView.setup_ui');
 
         var _this = this;
+
+        // Rename the project from the settings panel.
+        var rename_input = $(this.el).find('#project-settings-name');
+        var rename_button = $(this.el).find('#project-rename-button');
+        var rename_error = $(this.el).find('#project-rename-error');
+
+        rename_input.val(this.model.get('name') || '');
+
+        function set_rename_error(message) {
+            rename_error.text(message || '');
+            rename_input.toggleClass('is-invalid', Boolean(message));
+        }
+
+        function rename_project() {
+            var projectname = $.trim(rename_input.val());
+            if (projectname === _this.model.get('name')) {
+                set_rename_error('');
+                return;
+            }
+
+            var error = project_name_validation_error(_this.collection, projectname);
+            if (error) {
+                set_rename_error(error);
+                rename_input.trigger('focus');
+                return;
+            }
+
+            _this.model.save({name: projectname}, {
+                success: function() {
+                    navigatorApp.ui.notify(
+                        'Project renamed to "' + projectname + '".',
+                        {type: 'success', icon: 'glyphicon-edit'});
+                },
+                error: function() {
+                    set_rename_error('Could not rename project.');
+                },
+            });
+        }
+
+        rename_button.off('click.rename').on('click.rename', function(event) {
+            event.preventDefault();
+            rename_project();
+        });
+        rename_input.off('keydown.rename').on('keydown.rename', function(event) {
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                rename_project();
+            }
+        });
 
         // Bind display mode and project actions.
         // Propagate checkbox state from data model to user interface.
