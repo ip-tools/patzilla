@@ -136,19 +136,22 @@ test.describe('header actions', () => {
     await openNavigator(page);
 
     const search = page.locator('.header-search');
-    const idler = search.locator('.idler');
-    const spinner = search.locator('.spinner');
+    const icon = search.locator('.material-icons');
 
-    await expect(idler).toBeVisible();
-    await expect(spinner).toBeHidden();
+    await expect(icon).toBeVisible();
+    await expect(icon).toHaveText('search');
+    await expect(search).not.toHaveClass(/searching/);
 
     await page.evaluate(() => window.navigatorApp.ui.indicate_activity(true));
-    await expect(idler).toBeHidden();
-    await expect(spinner).toBeVisible();
+    await expect(search).toHaveClass(/searching/);
+    await expect(icon).toBeVisible();
+    await expect(icon).toHaveText('search');
+    await expect(icon).toHaveCSS('animation-name', 'spin');
 
     await page.evaluate(() => window.navigatorApp.ui.indicate_activity(false));
-    await expect(idler).toBeVisible();
-    await expect(spinner).toBeHidden();
+    await expect(search).not.toHaveClass(/searching/);
+    await expect(icon).toBeVisible();
+    await expect(icon).toHaveCSS('animation-name', 'none');
   });
 
   test('hides the search action in liveview and print modes', async ({ page }) => {

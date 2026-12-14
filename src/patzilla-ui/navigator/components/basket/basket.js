@@ -665,8 +665,6 @@ export const BasketView = View.extend({
         if (!this.editorEl) {
             return;
         }
-        var project = navigatorApp.project;
-        this.editorEl.find('#basket-editor-title').text(project ? project.get('name') : '');
         var data = this.serializeData();
         this.editorEl.find('#basket').val(data['numbers_display'] || '');
     },

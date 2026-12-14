@@ -114,14 +114,15 @@ test('refreshes the export panel after switching projects', async ({ page }) => 
 
   const dialog = page.locator('#export-dialog');
   const display = dialog.locator('label[for="export-format-display"]');
-  await expect(dialog.locator('#export_title')).toHaveText('Alpha');
+  await expect(dialog.locator('#export-dialog-label')).toHaveText('Export');
   await display.click();
   await expect(dialog.locator('#result-content-rated')).toHaveValue('EP1000000A1');
 
   // Keep Export open while replacing the project, then use its content.
   await switchProject(page, 'Beta');
   await expect(page.locator('#project-workspace-tab-export')).toHaveClass(/active/);
-  await expect(dialog.locator('#export_title')).toHaveText('Beta');
+  await expect(dialog.locator('#export-dialog-label')).toHaveText('Export');
+  await expect(dialog.locator('#export-dialog-label')).not.toContainText('Beta');
   await expect(dialog.locator('#result-content-rated')).toHaveValue('US1234567A');
 });
 
@@ -179,7 +180,7 @@ test('updates document content when the panel is reopened', async ({ page }) => 
   const display = dialog.locator('label[for="export-format-display"]');
   const share = dialog.locator('label[for="export-format-link-embed"]');
 
-  await expect(dialog.locator('#export_title')).toHaveText('Export test');
+  await expect(dialog.locator('#export-dialog-label')).toHaveText('Export');
   await expect(dialog.locator('#export-dialog-send-button')).toBeVisible();
   await expect(dialog.locator('.export-footer')).toBeVisible();
 

@@ -191,6 +191,11 @@ i.circle-icon {
     line-height: 1;
 }
 
+/* Indicate search activity by spinning the magnifying glass in place. */
+.header-search.searching .material-icons {
+    animation: spin 1000ms infinite linear;
+}
+
 #menu-region,
 #menu-region .btn-group {
     display: flex;

@@ -120,6 +120,9 @@ const UiController = View.extend({
     },
 
     indicate_activity: function(active) {
+        // Spin the header search icon without hiding it.
+        $('.header-search').toggleClass('searching', active);
+
         if (active) {
             $('.idler').hide();
             $('.spinner').show();

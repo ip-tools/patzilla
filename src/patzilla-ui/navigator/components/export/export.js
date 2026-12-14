@@ -307,9 +307,6 @@ export const ExportPlugin = Backbone.Model.extend({
         // Setup the panel widgets after it became visible.
         this.setup_widgets();
 
-        // Add project name to panel header.
-        dialog.find('#export_title').html(navigatorApp.project.get('name'));
-
         // Setup panel screens.
         this.setup_screens(options);
 
