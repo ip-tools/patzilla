@@ -3,8 +3,10 @@
 // (c) 2026 Andreas Motl <andreas.motl@ip-tools.org>
 %>
 
+<!-- Workspace tabs and persistent collection status -->
 <div class="workspace-header do-not-print non-liveview">
 
+    <!-- Primary workspace navigation -->
     <nav class="workspace-tabbar" role="tablist" aria-label="Workspace">
         <button type="button" class="workspace-tab active" id="workspace-tab-search"
                 role="tab" data-workspace-tab="search"
@@ -39,6 +41,7 @@
         </button>
     </nav>
 
+    <!-- Collection counters and submit action stay visible across tabs -->
     <% if (config.get('ship-mode') != 'single-bibdata') { %>
     <div id="basket-region" class="workspace-basket-status"></div>
     <% } %>

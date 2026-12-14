@@ -88,6 +88,12 @@ body.mode-liveview .workspace {
     margin-top: 0.25em;
 }
 
+/* Review shows results and pager, but no query builder or search actions. */
+.workspace-review #querybuilder-basket-area,
+.workspace-review #search-actions-region {
+    display: none;
+}
+
 /* Search actions and pager toolbar */
 .search-pager-toolbar {
     display: flex;

@@ -222,22 +222,6 @@ const KeywordsController = MarionetteController.extend({
 
     },
 
-    setup_ui: function() {
-
-        var _this = this;
-
-        // Switch to the keywords workspace instead of opening a modal.
-        $('.action-keyword-editor').off('click').on('click', function(event) {
-            event.preventDefault();
-            if (!_this.module_available) {
-                navigatorApp.ui.notify_module_locked(_this.module_name);
-                return;
-            }
-            navigatorApp.workspace.activate('keywords');
-        });
-
-    },
-
     open_editor: function() {
 
         // The keyword editor is available to subscribers only.
@@ -327,11 +311,7 @@ const KeywordsController = MarionetteController.extend({
 // setup plugin
 navigatorApp.on("before:start", function(options) {
     this.keywords = new KeywordsController();
-    this.listenTo(this, 'application:ready', function() {
-        this.keywords.setup_ui();
-    });
     this.listenTo(this, 'results:ready', function() {
-        this.keywords.setup_ui();
         this.keywords.highlight();
     });
     this.register_component('keywords');

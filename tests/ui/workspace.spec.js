@@ -73,6 +73,17 @@ test('runs the review action from the review tab', async ({ page }) => {
   await expect.poll(() => page.evaluate(() => (
     window.navigatorApp.metadata.get('reviewmode')
   ))).toBe(true);
+
+  // Review hides search controls but keeps the pager toolbar.
+  await expect(page.locator('#querybuilder-basket-area')).toBeHidden();
+  await expect(page.locator('#search-actions-region')).toBeHidden();
+  await expect(page.locator('.search-pager-toolbar')).toBeAttached();
+  await expect(page.locator('#ops-pagination-region-top')).toBeAttached();
+
+  await page.locator('#workspace-tab-search').click();
+  await expect(page.locator('#workspace-tab-search')).toHaveClass(/active/);
+  await expect(page.locator('#querybuilder-basket-area')).toBeVisible();
+  await expect(page.locator('#search-actions-region')).toBeVisible();
 });
 
 test('persists the fade seen documents feature', async ({ page }) => {

@@ -135,6 +135,9 @@ const WorkspaceController = MarionetteController.extend({
             }
             $(this).prop('hidden', !selected).toggleClass('active', selected);
         });
+
+        // Review reuses the result pane without its search controls.
+        $('.workspace').toggleClass('workspace-review', name === 'review');
     },
 
     /**

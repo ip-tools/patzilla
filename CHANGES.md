@@ -13,6 +13,10 @@
   workspace header across all tabs.
 - [ui] Enabled the header search action to return to the Search workspace tab.
 - [ui] Made the export panel fill the page and pinned its footer to the bottom.
+- [ui] The Review tab now shows results and pagination without the query builder
+  or search actions. Export format controls align with the result columns,
+  keyword styles precede their keyword inputs, and the redundant keyword
+  editor item was removed from the main menu.
 - [ui] Restored the user-friendly message for expired permalinks. Backend
   errors had been flattened to plain strings, so the navigator displayed the
   raw technical error instead. The contact sentence is omitted when no

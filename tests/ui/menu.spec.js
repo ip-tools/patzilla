@@ -94,8 +94,7 @@ test.describe('menu content', () => {
 
           const menu = page.locator('#menu-region .dropdown-menu');
 
-          await expect(menu.locator('.action-keyword-editor'))
-            .toHaveCount(keywords ? 1 : 0);
+          await expect(menu.locator('.action-keyword-editor')).toHaveCount(0);
           await expect(menu.locator('#data-import-button'))
             .toHaveCount(storage ? 1 : 0);
           await expect(menu.locator('#data-import-file'))
@@ -110,7 +109,7 @@ test.describe('menu content', () => {
             .toHaveCount(ificlaims ? 1 : 0);
 
           await expect(menu.locator('.dropdown-header', { hasText: 'Actions' }))
-            .toHaveCount(keywords ? 1 : 0);
+            .toHaveCount(0);
           await expect(menu.locator('.action-fullscreen')).toHaveCount(0);
           await expect(menu.locator('.action-help-shortcuts')).toHaveCount(1);
           await expect(menu.locator('.report-issue-feature')).toHaveCount(0);
@@ -220,14 +219,14 @@ test.describe('menu actions', () => {
       window.navigatorApp.keywords.module_available = true;
     });
 
-    await openMenu(page);
-    await page.locator('#menu-region .action-keyword-editor').click();
+    await page.locator('#workspace-tab-keywords').click();
 
     const editor = page.locator('#keyword-editor');
     await expect(editor).toBeVisible();
     await expect(page.locator('#workspace-tab-keywords')).toHaveClass(/active/);
     await expect(page.locator('#workspace-pane-keywords')).toBeVisible();
     await expect(editor.locator('#keyword-editor-label')).toHaveText('Keyword editor');
+    await expect(editor.locator('thead th')).toHaveText(['Style', 'Keywords']);
 
     await page.locator('#workspace-tab-search').click();
     await expect(editor).toBeHidden();
@@ -240,8 +239,7 @@ test.describe('menu actions', () => {
       window.navigatorApp.keywords.module_available = true;
     });
 
-    await openMenu(page);
-    await page.locator('#menu-region .action-keyword-editor').click();
+    await page.locator('#workspace-tab-keywords').click();
 
     const editor = page.locator('#keyword-editor');
     await expect(editor).toBeVisible();

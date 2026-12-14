@@ -105,6 +105,11 @@ test('updates document content when the panel is reopened', async ({ page }) => 
   await expect(dialog.locator('#result-count-seen')).toHaveText('#0');
   await expect(dialog.locator('#result-content-seen')).toHaveValue('');
 
+  // The format chooser and the following content columns share a left edge.
+  const formatBox = await dialog.locator('.btn-group[data-name="format"]').boundingBox();
+  const ratedBox = await dialog.locator('#display-content .lead.section').first().boundingBox();
+  expect(Math.abs(formatBox.x - ratedBox.x)).toBeLessThan(2);
+
   await share.click();
   await expect(dialog.locator('#display-content')).toBeHidden();
   await expect(dialog.locator('#link-embed-content')).toBeVisible();
