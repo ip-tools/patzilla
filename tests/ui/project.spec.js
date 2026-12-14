@@ -105,6 +105,17 @@ test('groups project data actions into a danger zone', async ({ page }) => {
   const features = page.locator('.settings-section').filter({ hasText: 'Features' });
   await expect(features.locator('#mode-seen-fade')).toHaveCount(1);
   await expect(features).toContainText('Fade »seen« documents');
+
+  const alignment = await features.evaluate((section) => {
+    const left = (selector) => section.querySelector(selector).getBoundingClientRect().left;
+    return {
+      heading: left('.settings-section-title'),
+      toggle: left('#mode-seen-fade-button'),
+      description: left('.form-text'),
+    };
+  });
+  expect(Math.abs(alignment.toggle - alignment.heading)).toBeLessThan(2);
+  expect(Math.abs(alignment.description - alignment.heading)).toBeLessThan(2);
 });
 
 test('renders the organization name as text', async ({ page }) => {
