@@ -52,13 +52,6 @@ const ProjectWorkspaceController = MarionetteController.extend({
         // Support keyboard navigation between tabs.
         $('[data-workspace-tab]').off('keydown.workspace').on('keydown.workspace', function(event) {
             var key = event.key;
-
-            // Let Space reach the focused button's native activation.
-            if (key === ' ') {
-                event.stopPropagation();
-                return;
-            }
-
             if (!_(['ArrowLeft', 'ArrowRight', 'Home', 'End']).contains(key)) {
                 return;
             }
@@ -66,19 +59,32 @@ const ProjectWorkspaceController = MarionetteController.extend({
             event.preventDefault();
             event.stopPropagation();
             var tabs = $('[data-workspace-tab]').filter(':visible');
-            var index = tabs.index(this);
-            if (key === 'ArrowLeft') {
-                index = (index - 1 + tabs.length) % tabs.length;
-            } else if (key === 'ArrowRight') {
-                index = (index + 1) % tabs.length;
-            } else if (key === 'Home') {
-                index = 0;
+            var current = tabs.index(this);
+            var length = tabs.length;
+            var candidates = [];
+
+            if (key === 'Home') {
+                for (var index = 0; index < length; index++) candidates.push(index);
             } else if (key === 'End') {
-                index = tabs.length - 1;
+                for (var index = length - 1; index >= 0; index--) candidates.push(index);
+            } else {
+                var direction = key === 'ArrowRight' ? 1 : -1;
+                for (var offset = 1; offset <= length; offset++) {
+                    candidates.push((current + direction * offset + length) % length);
+                }
             }
-            var tab = tabs.eq(index).trigger('focus');
-            // Activate the focused tab, including the Review action.
-            _this.activate(tab.data('workspace-tab'));
+
+            // Skip tabs whose action cannot activate, keeping focus and marker aligned.
+            for (var i = 0; i < candidates.length; i++) {
+                var candidate = tabs.eq(candidates[i]);
+                if (_this.activate(candidate.data('workspace-tab'))) {
+                    candidate.trigger('focus');
+                    return;
+                }
+            }
+
+            // Restore focus when no other tab can be activated.
+            $('[data-workspace-tab].active').trigger('focus');
         });
 
         this.show(this.active_tab);
@@ -95,16 +101,16 @@ const ProjectWorkspaceController = MarionetteController.extend({
         // The export panel measures its widgets, so display it first.
         if (name === 'export') {
             if (!this.check_export()) {
-                return;
+                return false;
             }
             this.show(name);
             this.prepare_export();
-            return;
+            return true;
         }
 
         // Prepare components before displaying their pane.
         if (name === 'keywords' && !this.prepare_keywords()) {
-            return;
+            return false;
         }
 
         this.show(name);
@@ -112,6 +118,7 @@ const ProjectWorkspaceController = MarionetteController.extend({
         if (name === 'edit') {
             this.prepare_edit();
         }
+        return true;
     },
 
     /**
@@ -153,17 +160,18 @@ const ProjectWorkspaceController = MarionetteController.extend({
         var basketView = navigatorApp.basketView;
         if (!basketView) {
             navigatorApp.ui.notify('Collection subsystem not started.', {type: 'warning'});
-            return;
+            return false;
         }
 
         if (basketView.check_empty({kind: 'review', icon: 'glyphicon-indent-left', seen: false})) {
             this.show('review');
-            return;
+            return true;
         }
 
         navigatorApp.metadata.resetSomeDefaults(['pagination_current_page', 'page_size']);
         basketView.model.review();
         this.show('review');
+        return true;
     },
 
     prepare_edit: function() {

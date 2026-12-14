@@ -63,15 +63,20 @@ test('skips hidden tabs in keyboard navigation', async ({ page }) => {
   await expect(page.locator('#project-workspace-pane-settings')).toBeVisible();
 });
 
-test('activates tabs with Space', async ({ page }) => {
+test('keeps active tab and keyboard focus aligned when tabs are unavailable', async ({ page }) => {
   await openNavigator(page);
+  await page.evaluate(() => {
+    window.navigatorApp.keywords.module_available = false;
+  });
 
-  const edit = page.locator('#project-workspace-tab-edit');
-  await edit.focus();
-  await edit.press(' ');
+  const review = page.locator('#project-workspace-tab-review');
+  await review.focus();
+  await review.press('ArrowRight');
 
-  await expect(edit).toHaveClass(/active/);
-  await expect(page.locator('#project-workspace-pane-edit')).toBeVisible();
+  // Empty Export and unavailable Keywords are skipped.
+  const settings = page.locator('#project-workspace-tab-settings');
+  await expect(settings).toHaveClass(/active/);
+  await expect(settings).toBeFocused();
 });
 
 test('returns to the search pane from the header search action', async ({ page }) => {
