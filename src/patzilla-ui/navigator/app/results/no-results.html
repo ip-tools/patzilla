@@ -4,9 +4,9 @@
 %>
 
 <%
-var query_display_html = htmlentities(query_display);
+var query_display_html = _.escape(query_display);
 %>
-Searching for <pre class="inline"><%= query_display %></pre> at data source
+Searching for <span class="font-monospace text-break"><%= query_display_html %></span> at data source
 <strong><%= datasource || 'n/a' %></strong> did not match any documents.
 Please try refining search criteria or expression.
 <br/>
