@@ -125,6 +125,26 @@ test('refreshes the export panel after switching projects', async ({ page }) => 
   await expect(dialog.locator('#result-content-rated')).toHaveValue('US1234567A');
 });
 
+test('keeps a valid external link when a refresh fails', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+
+  await prepareExport(page);
+  const dialog = page.locator('#export-dialog');
+  const external = dialog.locator('#share-link-external');
+  await expect(external).toHaveValue('https://example.test/shared');
+
+  await page.evaluate(() => {
+    window.navigatorApp.basketModel.get_numberlist_url_liveview = () =>
+      Promise.reject(new Error('forced failure'));
+    window.navigatorApp.exporter.update_expiration_time();
+  });
+
+  // A failed refresh with unchanged inputs must not drop the usable link.
+  await expect(external).toHaveValue('https://example.test/shared');
+  expect(errors).toEqual([]);
+});
+
 test('updates document content when the panel is reopened', async ({ page }) => {
   await prepareExport(page);
 

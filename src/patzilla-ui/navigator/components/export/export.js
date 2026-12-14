@@ -18,6 +18,7 @@ export const ExportPlugin = Backbone.Model.extend({
         this.dialog = $();
         this.widgets_ready = false;
         this.share_link_request = 0;
+        this.share_link_context = undefined;
 
         // The workspace layout is available after the application has booted.
         this.listenTo(navigatorApp, 'application:boot', this.setup_panel);
@@ -359,8 +360,20 @@ export const ExportPlugin = Backbone.Model.extend({
         var basket = navigatorApp.basketModel;
         var _this = this;
         var request = ++this.share_link_request;
-        // Drop the previous project's link before requesting the new one.
-        this.dialog.find('#share-link-external').val('');
+        var context = [
+            navigatorApp.project && navigatorApp.project.id,
+            navigatorApp.project && navigatorApp.project.get('name'),
+            basket.id,
+            basket.get_numbers().join(','),
+            this.ttl_slider.getValue(),
+        ].join('|');
+
+        // Keep a valid link for unchanged inputs; clear it when they change.
+        if (context !== this.share_link_context) {
+            this.share_link_context = context;
+            this.dialog.find('#share-link-external').val('');
+        }
+
         var promise = basket.get_numberlist_url_liveview(expiration);
         if (!promise) {
             return;
@@ -374,6 +387,11 @@ export const ExportPlugin = Backbone.Model.extend({
                 _this.dialog.find('#share-link-external').val(url);
             } else {
                 console.error('Project collection is empty or link generation failed.');
+            }
+        }, function(error) {
+            // Keep the previous link when a same-context refresh fails.
+            if (request === _this.share_link_request) {
+                console.error('Could not generate share link:', error);
             }
         });
 
