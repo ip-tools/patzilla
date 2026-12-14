@@ -51,6 +51,14 @@ async function openMenu(page) {
   await expect(menu).toBeVisible();
 }
 
+async function openAccountMenu(page) {
+  const menu = page.locator('.header-account .dropdown-menu');
+  if (!(await menu.isVisible())) {
+    await page.locator('.header-account-button').click();
+  }
+  await expect(menu).toBeVisible();
+}
+
 async function renderMenuWith(page, flags) {
   await page.evaluate(({ keywords, storage, ificlaims }) => {
     const app = window.navigatorApp;
@@ -103,8 +111,8 @@ test.describe('menu content', () => {
 
           await expect(menu.locator('.action-fullscreen')).toHaveCount(1);
           await expect(menu.locator('.action-help-shortcuts')).toHaveCount(1);
-          await expect(menu.locator('.report-issue-feature')).toHaveCount(1);
-          await expect(menu.locator('.report-issue-problem')).toHaveCount(1);
+          await expect(menu.locator('.report-issue-feature')).toHaveCount(0);
+          await expect(menu.locator('.report-issue-problem')).toHaveCount(0);
           await expect(menu.locator('a[href="/logout"]')).toHaveCount(0);
         });
       }
@@ -122,7 +130,22 @@ test.describe('header actions', () => {
     await expect(search).toHaveAttribute('aria-label', 'Search');
   });
 
-  test('opens the account menu with the sign out action', async ({ page }) => {
+  test('hides the search action in liveview and print modes', async ({ page }) => {
+    await openNavigator(page);
+
+    const search = page.locator('.header-search');
+    for (const mode of ['liveview', 'print']) {
+      await page.evaluate((nextMode) => {
+        document.querySelectorAll('.do-not-print, .non-liveview')
+          .forEach((element) => element.style.removeProperty('display'));
+        window.navigatorApp.options.config.set('mode', nextMode);
+        window.navigatorApp.ui.do_element_visibility();
+      }, mode);
+      await expect(search).toBeHidden();
+    }
+  });
+
+  test('opens the account menu with feedback and sign out actions', async ({ page }) => {
     await openNavigator(page);
 
     const account = page.locator('.header-account-button');
@@ -135,6 +158,13 @@ test.describe('header actions', () => {
     await expect(menu).toBeHidden();
     await account.click();
     await expect(menu).toBeVisible();
+
+    await expect(menu.locator('.dropdown-header', { hasText: 'Feedback' }))
+      .toHaveCount(1);
+    await expect(menu.locator('.report-issue-feature'))
+      .toContainText('Request feature');
+    await expect(menu.locator('.report-issue-problem'))
+      .toContainText('Report problem');
 
     const signOut = menu.locator('a[href="/logout"]');
     await expect(signOut).toContainText('Sign out');
@@ -212,8 +242,8 @@ test.describe('menu actions', () => {
   ]) {
     test(`opens the ${kind} report dialog without submitting`, async ({ page }) => {
       await openNavigator(page);
-      await openMenu(page);
-      await page.locator(`#menu-region ${selector}`).click();
+      await openAccountMenu(page);
+      await page.locator(`.header-account ${selector}`).click();
 
       const dialog = page.locator('#issue-reporter-dialog');
       await expect(dialog).toBeVisible();
