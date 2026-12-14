@@ -268,6 +268,7 @@ const config = {
             'patzilla.navigator.app.application':            path.resolve(__ui, 'navigator', 'app', 'application'),
 
             'patzilla.navigator.app.layout':                 path.resolve(__ui, 'navigator', 'app', 'layout'),
+            'patzilla.navigator.app.workspace':              path.resolve(__ui, 'navigator', 'app', 'workspace'),
             'patzilla.navigator.app.ui':                     path.resolve(__ui, 'navigator', 'app', 'ui'),
             'patzilla.navigator.app.results':                path.resolve(__ui, 'navigator', 'app', 'results'),
             'patzilla.navigator.app.document':               path.resolve(__ui, 'navigator', 'app', 'document'),

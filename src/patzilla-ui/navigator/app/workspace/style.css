@@ -1,0 +1,105 @@
+/*
+// -*- coding: utf-8 -*-
+// (c) 2026 Andreas Motl <andreas.motl@ip-tools.org>
+*/
+
+/* Workspace navigation */
+.workspace {
+    padding-top: 0.5rem;
+}
+
+body.mode-liveview .workspace {
+    padding-top: 0;
+}
+
+.workspace-header {
+    display: flex;
+    flex-flow: row wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1rem;
+    border-bottom: 1px solid #d0d7de;
+}
+
+.workspace-tabbar {
+    display: flex;
+    flex: 1 1 auto;
+    flex-flow: row wrap;
+    align-items: flex-end;
+    gap: 0.25rem;
+    margin-bottom: -1px;
+}
+
+.workspace-basket-status {
+    flex: 0 0 auto;
+    padding-bottom: 0.35rem;
+}
+
+.workspace-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    appearance: none;
+    margin-bottom: -1px;
+    padding: 0.5rem 0.8rem;
+    color: #57606a;
+    font-weight: 500;
+    background: transparent;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
+    cursor: pointer;
+}
+
+.workspace-tab .material-icons {
+    font-size: 1.1rem;
+    line-height: 1;
+}
+
+.workspace-tab:hover,
+.workspace-tab:focus-visible {
+    color: #24292f;
+    border-bottom-color: #d0d7de;
+}
+
+.workspace-tab:focus-visible {
+    outline: 2px solid #17a2b8;
+    outline-offset: -2px;
+}
+
+.workspace-tab.active {
+    color: #24292f;
+    border-bottom-color: #24292f;
+}
+
+/* Review shows results and pager, but no query builder or search actions. */
+.workspace-review #querybuilder-basket-area,
+.workspace-review #search-actions-region {
+    display: none;
+}
+
+/* Content panes */
+.workspace-pane[hidden] {
+    display: none;
+}
+
+.workspace-panel {
+    padding: 1rem 1.25rem;
+    background-color: #fff;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+}
+
+.workspace-panel-title {
+    margin-top: 0;
+    margin-bottom: 0.5rem;
+    font-size: 1.25rem;
+}
+
+@media (max-width: 767.98px) {
+    .workspace-tab {
+        padding-right: 0.55rem;
+        padding-left: 0.55rem;
+    }
+}
