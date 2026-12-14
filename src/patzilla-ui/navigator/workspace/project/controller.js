@@ -164,8 +164,8 @@ const ProjectWorkspaceController = MarionetteController.extend({
         }
 
         if (basketView.check_empty({kind: 'review', icon: 'glyphicon-indent-left', seen: false})) {
-            this.show('review');
-            return true;
+            // Keep the current tab so stale search results are not shown as Review.
+            return false;
         }
 
         navigatorApp.metadata.resetSomeDefaults(['pagination_current_page', 'page_size']);

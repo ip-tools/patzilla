@@ -142,6 +142,22 @@ test('runs the review action from the review tab', async ({ page }) => {
   await expect(page.locator('#project-workspace-pane-search')).toBeVisible();
 });
 
+test('keeps the current tab when the review collection is empty', async ({ page }) => {
+  await openNavigator(page);
+
+  const edit = page.locator('#project-workspace-tab-edit');
+  await edit.click();
+  await expect(edit).toHaveClass(/active/);
+
+  await page.locator('#project-workspace-tab-review').click();
+  await expect(page.locator('md-gb-snackbar [part="label"]'))
+    .toHaveText("An empty collection can't be reviewed, please add some documents.");
+
+  await expect(edit).toHaveClass(/active/);
+  await expect(page.locator('#project-workspace-pane-edit')).toBeVisible();
+  await expect(page.locator('#project-workspace-tab-review')).not.toHaveClass(/active/);
+});
+
 test('hides the workspace header in embedded mode', async ({ page }) => {
   const response = await page.goto('/navigator/embed/item?type=patent&pn=EP0666667A2');
   expect(response?.ok()).toBe(true);
