@@ -27,7 +27,7 @@ require('patzilla.navigator.components.querybuilder');
 // Keywords, comments and rating
 require('patzilla.navigator.components.storage');
 require('patzilla.navigator.components.project');
-require('patzilla.navigator.components.settings');
+require('patzilla.navigator.workspace.project.settings');
 require('patzilla.navigator.components.keywords');
 require('patzilla.navigator.components.basket');
 require('patzilla.navigator.components.comment');

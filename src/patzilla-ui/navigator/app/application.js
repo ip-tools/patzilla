@@ -1084,12 +1084,12 @@ export const NavigatorApp = Application.extend({
         if (this.projectChooserView) {
             this.projectChooserView.stopListening();
         }
-        if (this.settingsView && this.settingsView.model !== project) {
-            this.settingsView.stopListening();
-            this.settingsView = undefined;
+        if (this.projectSettingsView && this.projectSettingsView.model !== project) {
+            this.projectSettingsView.stopListening();
+            this.projectSettingsView = undefined;
         }
         const { ProjectChooserView } = require("patzilla.navigator.components.project/project");
-        const { SettingsView } = require("patzilla.navigator.components.settings/settings");
+        const { ProjectSettingsView } = require("patzilla.navigator.workspace.project.settings/settings");
         this.projectChooserView = new ProjectChooserView({
             el: $('#project-chooser-area')[0],
             model: project,
@@ -1097,13 +1097,13 @@ export const NavigatorApp = Application.extend({
         });
         this.projectChooserView.render();
         // Reuse the settings view for a same-project reload to keep form drafts.
-        if (!this.settingsView) {
-            this.settingsView = new SettingsView({
+        if (!this.projectSettingsView) {
+            this.projectSettingsView = new ProjectSettingsView({
                 el: $('#settings-region')[0],
                 model: project,
                 collection: project.collection,
             });
-            this.settingsView.render();
+            this.projectSettingsView.render();
         }
 
         // activate storage actions

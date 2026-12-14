@@ -10,12 +10,12 @@ var slugify = require('slugify');
 
 
 // Renders the project settings panel and binds its handlers.
-export const SettingsView = View.extend({
+export const ProjectSettingsView = View.extend({
 
     template: require('./settings.html'),
 
     initialize: function() {
-        console.log('SettingsView.initialize');
+        console.log('ProjectSettingsView.initialize');
 
         // Preserve an unfinished rename across unrelated model changes.
         this.rename_draft = undefined;
@@ -25,7 +25,7 @@ export const SettingsView = View.extend({
     },
 
     setup_ui: function() {
-        console.log('SettingsView.setup_ui');
+        console.log('ProjectSettingsView.setup_ui');
 
         var _this = this;
 
