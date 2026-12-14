@@ -12,9 +12,12 @@ test('navigates the workspace panes', async ({ page }) => {
   await openNavigator(page);
 
   const tabs = page.locator('[data-workspace-tab]');
-  await expect(tabs).toHaveText([
-    'Search', 'Edit', 'Review', 'Export', 'Keywords', 'Settings',
-  ]);
+  const labels = ['Search', 'Edit', 'Review', 'Export', 'Keywords', 'Settings'];
+  const icons = ['search', 'edit', 'rate_review', 'file_download', 'local_offer', 'settings'];
+  for (const [index, label] of labels.entries()) {
+    await expect(tabs.nth(index)).toContainText(label);
+    await expect(tabs.nth(index).locator('.material-icons')).toHaveText(icons[index]);
+  }
   await expect(page.locator('#workspace-tab-search')).toHaveAttribute('aria-selected', 'true');
   await expect(page.locator('#workspace-pane-search')).toBeVisible();
   await expect(page.locator('.workspace-header #basket-region .basket-status')).toBeVisible();

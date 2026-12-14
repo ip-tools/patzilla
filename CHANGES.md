@@ -11,6 +11,7 @@
   the "Fade seen documents" option moved into the Settings panel, which also
   gained a project rename form. Collection counters stay visible in the
   workspace header across all tabs.
+- [ui] Added meaningful icons to the workspace tabs.
 - [ui] Enabled the header search action to return to the Search workspace tab.
 - [ui] Made the export panel fill the page and pinned its footer to the bottom.
 - [ui] The Review tab now shows results and pagination without the query builder

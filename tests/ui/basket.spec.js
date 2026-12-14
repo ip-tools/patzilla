@@ -123,7 +123,9 @@ test('shows the project hierarchy and organizes the workspace into tabs', async 
 
   // The workspace exposes the search, collection, export, and settings panes.
   const tabs = page.locator('[data-workspace-tab]');
-  await expect(tabs).toHaveText(['Search', 'Edit', 'Review', 'Export', 'Keywords', 'Settings']);
+  for (const [index, label] of ['Search', 'Edit', 'Review', 'Export', 'Keywords', 'Settings'].entries()) {
+    await expect(tabs.nth(index)).toContainText(label);
+  }
   await expect(page.locator('#workspace-tab-search')).toHaveAttribute('aria-selected', 'true');
   await expect(page.locator('#workspace-pane-search')).toBeVisible();
   await expect(page.locator(basketEditor)).toBeHidden();

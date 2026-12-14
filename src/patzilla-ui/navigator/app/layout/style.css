@@ -37,6 +37,9 @@ body.mode-liveview .workspace {
 }
 
 .workspace-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
     appearance: none;
     margin-bottom: -1px;
     padding: 0.5rem 0.8rem;
@@ -47,6 +50,11 @@ body.mode-liveview .workspace {
     border-bottom: 2px solid transparent;
     border-radius: 0;
     cursor: pointer;
+}
+
+.workspace-tab .material-icons {
+    font-size: 1.1rem;
+    line-height: 1;
 }
 
 .workspace-tab:hover,
