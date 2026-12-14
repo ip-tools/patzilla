@@ -72,6 +72,9 @@ const KeywordEditorView = CollectionView.extend({
     initialize: function() {
         console.log('KeywordEditorView.initialize');
         this.data_loaded = false;
+        this.loading = true;
+        this.listenTo(this.collection, 'add', this.on_keyword_added);
+        this.listenTo(this.collection, 'reset', this.on_keywords_reset);
     },
 
     setup_ui: function() {
@@ -80,6 +83,7 @@ const KeywordEditorView = CollectionView.extend({
         // Load data before rendering the editor rows.
         if (!this.data_loaded) {
             this.data_loaded = true;
+            this.loading = true;
             this.set_loading(true);
             this.collection.fetch({success: function() {
                 view.render();
@@ -97,9 +101,36 @@ const KeywordEditorView = CollectionView.extend({
         });
 
         // Mark the editor ready after the fetch-driven rerender.
+        this.loading = false;
         this.set_loading(false);
         this.el.dataset.ready = 'true';
         this.bind_actions();
+    },
+
+    on_keyword_added: function(model) {
+        // Enable rows added after the initial load.
+        if (this.loading) {
+            return;
+        }
+        var view = this;
+        window.setTimeout(function() {
+            view.enable_row(model.get('name'));
+        }, 0);
+    },
+
+    on_keywords_reset: function() {
+        // Child rows render after the reset event.
+        if (this.loading) {
+            return;
+        }
+        var view = this;
+        window.setTimeout(function() {
+            view.set_loading(false);
+        }, 0);
+    },
+
+    enable_row: function(name) {
+        $(this.el).find('textarea[data-name="' + name + '"]').prop('disabled', false);
     },
 
     set_loading: function(loading) {

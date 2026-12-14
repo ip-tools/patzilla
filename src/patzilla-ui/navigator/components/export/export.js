@@ -359,6 +359,8 @@ export const ExportPlugin = Backbone.Model.extend({
         var basket = navigatorApp.basketModel;
         var _this = this;
         var request = ++this.share_link_request;
+        // Drop the previous project's link before requesting the new one.
+        this.dialog.find('#share-link-external').val('');
         var promise = basket.get_numberlist_url_liveview(expiration);
         if (!promise) {
             return;

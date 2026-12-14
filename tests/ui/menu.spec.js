@@ -279,6 +279,27 @@ test.describe('menu actions', () => {
     })).toEqual(['laser', 'optic']);
   });
 
+  test('enables keyword rows added after the editor is ready', async ({ page }) => {
+    await openNavigator(page);
+    await page.evaluate(() => {
+      window.navigatorApp.keywords.module_available = true;
+    });
+    await page.locator('#workspace-tab-keywords').click();
+
+    const editor = page.locator('#keyword-editor');
+    await expect(editor).toHaveAttribute('data-ready', 'true');
+
+    await page.evaluate(() => {
+      window.navigatorApp.keywords.keywordmaps.add({
+        name: 'red',
+        keywords: [],
+        style: {backgroundColor: 'red'},
+      });
+    });
+
+    await expect(editor.locator('#keywords-red')).toBeEnabled();
+  });
+
   for (const [selector, kind, title, remark, icon] of [
     ['.report-issue-feature', 'feature', 'Request feature', 'It would be cool, if ...', 'lightbulb'],
     ['.report-issue-problem', 'problem', 'Report problem', 'We experienced a problem with ...', 'feedback'],

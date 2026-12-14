@@ -68,10 +68,7 @@ export const SettingsView = View.extend({
             _this.rename_draft = projectname;
             _this.model.save({name: projectname}, {
                 success: function() {
-                    if (_this.model !== navigatorApp.project) {
-                        return;
-                    }
-                    // The storage adapter may swallow write errors; verify.
+                    // Always reconcile the model with storage after a rename.
                     _this.model.fetch({
                         success: function() {
                             if (_this.model !== navigatorApp.project) {
@@ -100,10 +97,10 @@ export const SettingsView = View.extend({
                     });
                 },
                 error: function() {
+                    _this.model.set('name', previous_name);
                     if (_this.model !== navigatorApp.project) {
                         return;
                     }
-                    _this.model.set('name', previous_name);
                     set_rename_error('Could not rename project.');
                 },
             });
