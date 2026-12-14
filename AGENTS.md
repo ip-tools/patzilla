@@ -95,6 +95,13 @@ Those are examples how new data backends can be added, in different flavours.
 - [MTC depa.tech search]
 - [IFI CLAIMS full-text]
 
+## Programming anything
+
+- Please write concise and modular code.
+- Please add brief inline comments across the board to explain code concisely.
+- Before writing _any_ code, do an expert search on pypi.org or npmjs.com,
+  to check if existing code can be reused.
+
 ## Programming Python
 
 - Use [attrs] and [cattrs] for transient entities to build a strong data model
