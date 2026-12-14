@@ -263,6 +263,12 @@ ul.breathe li {
 }
 
 
+/* Keep child margins inside the content region, so the hidden header in
+ * liveview mode does not create a top gap through margin collapsing. */
+#content-region {
+    display: flow-root;
+}
+
 /* Document / result metadata and entry */
 
 #ops-metadata-region,.ops-collection-entry {

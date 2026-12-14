@@ -7,6 +7,8 @@
 - [ui] Hide the header project chooser, account dropdown, divider, and search
   action in liveview and print modes, and move the "Request feature" and
   "Report problem" actions from the main menu into the account dropdown.
+- [ui] Hide the navigator header entirely in liveview mode so documents start at
+  the top of the viewport.
 - [ui] Move fullscreen mode into the account dropdown, use a lightbulb and a
   feedback icon for feature requests and problem reports, and restore the
   neutral color of the document header menu icon.

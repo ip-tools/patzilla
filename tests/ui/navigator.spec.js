@@ -73,6 +73,22 @@ for (const mode of ['liveview', 'print']) {
   });
 }
 
+test('hides the header in liveview mode', async ({ page }) => {
+  const response = await page.goto('/navigator/?mode=liveview');
+
+  expect(response?.ok()).toBe(true);
+  await page.waitForFunction(() => (
+    window.navigatorApp?.options.config.get('mode') === 'liveview' &&
+    window.navigatorApp?.ui
+  ));
+  await expect(page.locator('.header-container')).toBeHidden();
+
+  const contentTop = await page.evaluate(() =>
+    document.querySelector('#content-region').getBoundingClientRect().top
+  );
+  expect(contentTop).toBe(0);
+});
+
 test('hides product branding on narrow screens', async ({ page }) => {
   await page.setViewportSize({ width: 600, height: 800 });
   const response = await page.goto('/navigator/');
