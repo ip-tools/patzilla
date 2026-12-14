@@ -67,12 +67,12 @@ test('hides product branding on narrow screens', async ({ page }) => {
   await expect(page.locator('.header-account-button')).toBeVisible();
 });
 
-test('keeps the IP product badge upright and centered', async ({ page }) => {
+test('keeps the IP product badge italic and centered', async ({ page }) => {
   const response = await page.goto('/navigator/');
 
   expect(response?.ok()).toBe(true);
   const badge = page.locator('.header-title .circle-icon');
-  await expect(badge).toHaveCSS('font-style', 'normal');
+  await expect(badge).toHaveCSS('font-style', 'italic');
   await expect(badge).toHaveText('IP');
 
   const alignment = await badge.evaluate((element) => {
