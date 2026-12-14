@@ -9,6 +9,7 @@ apply to the whole repository.
 - Respond and write prose in concise language, active voice, and avoid yapping / without filler.
 - Prefer small, focused changes. Leave touched code better than you found it.
 - Keep this file current when project conventions change.
+- When someone says "submit a patch", they usually mean "please commit, push, and create or update a PR".
 
 ## Setup
 
@@ -68,13 +69,10 @@ Run a single browser test with the local Playwright binary:
 yarn playwright test tests/ui/navigator.spec.js --grep "navigator loads the query builder"
 ```
 
-When I say "submit a patch", I mean "Please commit, push, and PR".
-
 ## Architecture
 
 - `src/patzilla/web` contains the FastAPI application, settings, middleware, and
-  dependency wiring. Register new routers in `ROUTERS` in
-  `src/patzilla/web/app.py`.
+  dependency wiring. Register new routers in `ROUTERS` in `src/patzilla/web/app.py`.
 - `src/patzilla/navigator` contains navigator views, dossier management, services,
   templates, and static assets.
 - `src/patzilla/access` contains adapters for upstream data sources such as EPO/OPS,
@@ -88,7 +86,7 @@ When I say "submit a patch", I mean "Please commit, push, and PR".
 - `src/patzilla-ui` contains the Backbone/Marionette frontend sources, bundled
   with webpack. `docs` contains the Sphinx/MyST documentation.
 
-## By Example
+## By example
 
 Those are examples how new data backends can be added, in different flavours.
 
@@ -131,6 +129,7 @@ Those are examples how new data backends can be added, in different flavours.
   the build with `poe docs-html`.
 - Add an entry to `CHANGES.md` under `## Development` for features and important
   user-visible changes. Tag entries like `[mw]`, `[ui]`, `[qa]`, `[feat]`, and `[doc]`.
+- Please do not add entries to `CHANGES.md` for minor changes or refactorings.
 - Do not hand-edit generated or minified assets. Use `yarn build` for
   development bundles, `yarn release` for production bundles, and `make js`
   for the URL cleaner (`make js` also commits the regenerated file).
