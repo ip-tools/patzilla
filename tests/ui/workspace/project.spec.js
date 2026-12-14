@@ -44,7 +44,10 @@ test('navigates the workspace panes', async ({ page }) => {
   // Arrow navigation must also update the active indicator.
   await page.locator('#project-workspace-tab-search').focus();
   await page.keyboard.press('ArrowRight');
-  await expect(page.locator('#project-workspace-tab-edit')).toHaveClass(/active/);
+  const edit = page.locator('#project-workspace-tab-edit');
+  await expect(edit).toHaveClass(/active/);
+  await expect(edit).toHaveCSS('border-bottom-color', 'rgb(36, 41, 47)');
+  await expect(edit).toHaveCSS('outline-offset', '2px');
   await expect(page.locator('#project-workspace-pane-edit')).toBeVisible();
 });
 

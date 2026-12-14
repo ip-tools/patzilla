@@ -65,7 +65,7 @@ body.mode-liveview .workspace {
 
 .workspace-tab:focus-visible {
     outline: 2px solid #17a2b8;
-    outline-offset: -2px;
+    outline-offset: 2px;
 }
 
 .workspace-tab.active {
