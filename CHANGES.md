@@ -2,6 +2,8 @@
 
 ## Development
 
+- [ui] Moved navigator header styles from `app.css` into a dedicated
+  `header.css` stylesheet.
 - [ui] Modernized the header using a GitHub- and Discourse-style navigation.
   The PatZilla pictogram and `organization/project` chooser are on the left,
   while the product logo, environment badge, and disabled Search action sit on

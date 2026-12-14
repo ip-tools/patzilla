@@ -12,5 +12,8 @@ require('./generic.css');
 /* Application-specific CSS styles */
 require('./app.css');
 
+/* Header-specific CSS styles */
+require('./header.css');
+
 /* Application layout styles */
 require('../app/layout/style.css');
