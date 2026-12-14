@@ -72,7 +72,7 @@ export function propagate_opaque_errors() {
 
                 // Only offer a contact address when the deployment configures one.
                 var tpl = _.template(
-                    'We are sorry, it looks like the validity time of this link has expired at <%= expiration_date %>.' +
+                    'The validity time of this link has expired at <%= expiration_date %>.' +
                     '<% if (purchase_email) { %>' +
                     '<br/><br/>' +
                     'Please contact us at <a href="mailto:<%= purchase_email %>"><%= purchase_email %></a> for getting an account.' +
