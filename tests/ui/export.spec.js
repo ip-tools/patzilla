@@ -58,7 +58,7 @@ async function pasteNumbers(page, text) {
   await expect(page.locator('#project-workspace-pane-edit')).toBeVisible();
   await expect(page.locator(basketEditor)).toBeVisible();
 
-  await page.locator('#basket').evaluate((element, clipboardText) => {
+  await page.locator('#basket-editor-input').evaluate((element, clipboardText) => {
     const clipboardData = new DataTransfer();
     clipboardData.setData('text/plain', clipboardText);
     element.dispatchEvent(new ClipboardEvent('paste', {

@@ -18,6 +18,11 @@
   Pointer lookups in error envelopes and the backend error panel.
 - [ui] Modernized the navigator workspace with tabbed Search, Edit, Review,
   Export, Keywords, and Settings panels, including dedicated project settings.
+- [ui] Replaced the collection textarea with an item-based editor. The Edit
+  panel lists documents newest first with inline ratings, copy and remove
+  actions, New, Seen, Dismissed, and Rated badges, category filters with an
+  "All" reset, a "Copy collection" action, a "Review collection" action, and
+  a confirmed "Clear collection" action.
 - [ui] Reworked the keyword editor into a chip-based token input. Keywords may
   contain spaces, Enter and comma commit a chip, pasting comma- or
   newline-separated lists adds multiple keywords, and each style row offers a

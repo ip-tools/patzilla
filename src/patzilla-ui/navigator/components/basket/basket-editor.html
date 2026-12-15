@@ -3,17 +3,48 @@
 // (c) 2013-2026 Andreas Motl, Elmyra UG
 %>
 
-<div id="basket-editor" class="basket-editor">
+<h2 class="workspace-panel-title" id="basket-editor-label">
+    Edit collection
+</h2>
 
-    <h2 class="workspace-panel-title" id="basket-editor-label">
-        Edit collection
-    </h2>
+<p class="text-muted">
+    Manage the documents collected for the current project. Add document
+    numbers below, then rate or remove them from the list.
+</p>
 
-    <p class="text-muted">
-        Manage the documents collected for the current project. Paste a list of
-        document numbers into the editor to add them to the collection.
+<form class="basket-editor-add" autocomplete="off">
+    <label class="visually-hidden" for="basket-editor-input">Document number</label>
+    <input id="basket-editor-input" name="number" type="text"
+           class="form-control monospace"
+           placeholder="EP1000000A1, US1234567A">
+    <button id="basket-editor-add-button" class="btn btn-primary" type="submit">
+        <span class="material-icons" aria-hidden="true">add</span>
+        Add
+    </button>
+</form>
+
+<div class="basket-editor-toolbar">
+    <p class="basket-editor-summary" aria-live="polite">
+        <span class="basket-editor-entry-count">0 documents</span>
     </p>
+    <div class="basket-editor-actions">
+        <button id="basket-editor-review-button" class="btn btn-outline-secondary"
+                type="button">
+            <span class="material-icons" aria-hidden="true">rate_review</span>
+            Review collection
+        </button>
+        <button id="basket-editor-clear-button" class="btn btn-outline-danger"
+                type="button">
+            <span class="material-icons" aria-hidden="true">delete_sweep</span>
+            Clear collection
+        </button>
+    </div>
+</div>
 
-    <textarea id="basket" class="col-12 monospace" rows="18" placeholder="collection of documents"><%= numbers_display %></textarea>
+<div class="basket-editor-list" id="basket-editor-list" role="list"></div>
 
+<div class="basket-editor-empty" id="basket-editor-empty">
+    <span class="material-icons" aria-hidden="true">bookmark_border</span>
+    <p>Your collection is empty. Add document numbers above, or rate documents
+        while browsing search results.</p>
 </div>

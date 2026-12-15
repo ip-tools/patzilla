@@ -1237,7 +1237,7 @@ export const NavigatorApp = Application.extend({
 
         // focus added number in basket
         this.listenTo(basket, "change:add", function(entry, number) {
-            this.basketView.textarea_scroll_text(number);
+            this.basketView.scroll_to_entry(number);
         });
 
 
@@ -1322,7 +1322,7 @@ export const NavigatorApp = Application.extend({
                 item.save({score: score, dismiss: dismiss, seen: undefined}, {
                     success: function() {
                         _this.basketModel.trigger('change:rate', item, document_number);
-                        _this.basketView.textarea_scroll_text(document_number);
+                        _this.basketView.scroll_to_entry(document_number);
 
                     }, error: function() {
                         console.error('rating save error', document_number, item);

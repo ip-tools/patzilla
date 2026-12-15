@@ -6,6 +6,8 @@ const chooserName = '#project-chooser-name';
 const projectList = '#project-chooser-list';
 const editor = '#project-name-editor .editable-container';
 const basketEditor = '#basket-editor';
+const basketInput = '#basket-editor-input';
+const basketItems = '.basket-editor-item';
 const editTab = '#project-workspace-tab-edit';
 const searchTab = '#project-workspace-tab-search';
 const reviewTab = '#project-workspace-tab-review';
@@ -70,7 +72,7 @@ async function pasteNumbers(page, text) {
 
   // Dispatch a paste event with clipboard data. The application handles the
   // event and performs its normal asynchronous saves and rerenders.
-  await page.locator('#basket').evaluate((element, clipboardText) => {
+  await page.locator(basketInput).evaluate((element, clipboardText) => {
     const clipboardData = new DataTransfer();
     clipboardData.setData('text/plain', clipboardText);
     element.dispatchEvent(
@@ -91,16 +93,14 @@ async function expectBasket(page, numbers) {
 
   await openBasketEditor(page);
 
-  // The application pads each displayed number and may append rating marks.
+  await expect(page.locator(basketItems)).toHaveCount(numbers.length);
+  await expect(page.locator('.basket-editor-entry-count')).toHaveText(
+    numbers.length === 1 ? '1 document' : `${numbers.length} documents`
+  );
   await expect
-    .poll(async () => {
-      const value = await page.locator('#basket').inputValue();
-      return value
-        .split('\n')
-        .map((line) => line.trim().split(/\s+/)[0])
-        .filter(Boolean)
-        .sort();
-    })
+    .poll(async () => (
+      await page.locator('.basket-editor-item-number').allTextContents()
+    ).map((number) => number.trim()).sort())
     .toEqual([...numbers].sort());
 
   await closeBasketEditor(page);
@@ -131,7 +131,7 @@ test('shows the project hierarchy and organizes the workspace into tabs', async 
   await expect(page.locator(basketEditor)).toBeHidden();
 
   await openBasketEditor(page);
-  await expect(page.locator('#basket')).toBeVisible();
+  await expect(page.locator(basketInput)).toBeVisible();
   const projectName = await page.locator(chooserName).textContent();
   await expect(page.locator('#basket-editor-label')).toHaveText('Edit collection');
   await expect(page.locator('#basket-editor-label')).not.toContainText(projectName);
@@ -148,6 +148,41 @@ test('cleans up the basket editor when its view is destroyed', async ({ page }) 
   await openBasketEditor(page);
   await page.evaluate(() => window.navigatorApp.basketView.destroy());
   await expect(page.locator(basketEditor)).toHaveCount(0);
+});
+
+test('removes single documents and clears the collection', async ({ page }) => {
+  await createProject(page, 'Editor actions');
+  await openBasketEditor(page);
+
+  // Add numbers through the form and via pasted lists.
+  await page.locator(basketInput).fill('EP1000000A1');
+  await page.locator(basketInput).press('Enter');
+  await expect(page.locator('.basket-entry-count')).toHaveText('1');
+
+  await page.locator(basketInput).fill('US1234567A');
+  await page.locator('#basket-editor-add-button').click();
+  await expect(page.locator('.basket-entry-count')).toHaveText('2');
+  await expectBasket(page, ['EP1000000A1', 'US1234567A']);
+
+  await openBasketEditor(page);
+  await page.locator(
+    '.basket-editor-item-remove[data-document-number="EP1000000A1"]'
+  ).click();
+  await expect(page.locator('.basket-entry-count')).toHaveText('1');
+  await expect(page.locator(basketItems)).toHaveCount(1);
+  await expect(page.locator('.basket-editor-item-number')).toHaveText(
+    'US1234567A'
+  );
+
+  await page.locator('#basket-editor-clear-button').click();
+  const dialog = page.locator('md-dialog');
+  await expect(dialog).toContainText('Remove all documents from the collection?');
+  await dialog.locator('[value="confirm"]').click();
+
+  await expect(page.locator('.basket-entry-count')).toHaveText('0');
+  await expect(page.locator(basketItems)).toHaveCount(0);
+  await expect(page.locator('#basket-editor-empty')).toBeVisible();
+  await expect(page.locator('#basket-editor-clear-button')).toBeDisabled();
 });
 
 test('ships the basket with a configured submit field or the default payload field', async ({ page }) => {

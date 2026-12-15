@@ -2,10 +2,11 @@
 // (c) 2013-2017 Andreas Motl, Elmyra UG
 'use strict';
 
-import {View} from 'marionette';
+import {Region, View} from 'marionette';
 import {MarionetteController} from "patzilla.lib.marionette";
 import urlJoin from 'url-join';
 import {ConfirmationDialog} from "patzilla.lib.mdc.dialog";
+import {BasketEditorView, setup_rating_widget} from './basket-editor';
 const memoize = require('memoize');
 const {GenericResultView} = require("patzilla.navigator.components.results-dialog/views");
 const {sanitize_non_ascii} = require("patzilla.lib.util");
@@ -266,6 +267,8 @@ export const BasketModel = Backbone.RelationalModel.extend({
             deferreds.push(_this.add(number, options));
         });
         $.when.apply($, deferreds).then(function() {
+            // Bulk updates bypass the single-entry cache invalidation.
+            _this.invalidate_cache();
             _this.refresh();
             deferred.resolve();
         });
@@ -283,10 +286,11 @@ export const BasketModel = Backbone.RelationalModel.extend({
     // remove item from basket
     remove: function(number) {
         var _this = this;
+        var deferred = $.Deferred();
 
         var entry = this.get_entry_by_number(number);
         if (!entry) {
-            return;
+            return deferred.resolve().promise();
         }
 
         var entries = this.get('entries');
@@ -296,8 +300,44 @@ export const BasketModel = Backbone.RelationalModel.extend({
             $.when(_this.fetch_entries()).then(function() {
                 _this.trigger('change:remove', entry, number);
                 _this.trigger('change', _this);
+                deferred.resolve();
             });
+        }, error: function() {
+            deferred.reject();
         }});
+
+        return deferred.promise();
+    },
+
+    // remove all documents from the collection
+    clear: function() {
+        var _this = this;
+        var deferred = $.Deferred();
+        var numbers = _(this.get('entries').models)
+            .chain()
+            .map(function(entry) {
+                return entry.get('number');
+            })
+            .filter(function(number) {
+                return Boolean(number);
+            })
+            .value();
+
+        // Remove entries sequentially to keep the persisted collection stable.
+        var sequence = $.Deferred().resolve().promise();
+        _.each(numbers, function(number) {
+            sequence = sequence.then(function() {
+                return _this.remove(number);
+            });
+        });
+
+        sequence.then(function() {
+            deferred.resolve();
+        }, function() {
+            deferred.reject();
+        });
+
+        return deferred.promise();
     },
 
     get_entries: function(options) {
@@ -404,18 +444,6 @@ export const BasketModel = Backbone.RelationalModel.extend({
             newentry['number'] = sanitize_non_ascii(newentry['number']);
             newentry['url'] = urlJoin(baseurl, '/view/pn/', newentry['number']);
             return newentry;
-        });
-    },
-
-    unicode_stars_list: function() {
-        var entries = this.get_entries({'seen': false});
-        return entries.map(function(entry) {
-            var line =
-                    _.string.ljust(entry.get('number'), 20, ' ') +
-                        _.string.ljust(entry.get('dismiss') ? '∅' : '', 5, ' ') +
-                        (entry.get('seen') ? 'seen' : '') +
-                        _.string.repeat('★', entry.get('score'));
-            return line;
         });
     },
 
@@ -612,7 +640,6 @@ Backbone.Relational.store.addModelScope({
 export const BasketView = View.extend({
 
     template: require('./basket.html'),
-    editorTemplate: require('./basket-editor.html'),
 
     initialize: function() {
         //console.log('BasketView.initialize');
@@ -638,7 +665,7 @@ export const BasketView = View.extend({
 
     setup_editor: function() {
         // Mount the collection editor into its dedicated workspace pane.
-        if (this.editorEl) {
+        if (this.editorView) {
             return;
         }
         var container = $('#basket-editor-panel');
@@ -646,33 +673,45 @@ export const BasketView = View.extend({
             console.warn('Collection editor container not available.');
             return;
         }
-        this.editorEl = $(this.editorTemplate({
-            numbers_display: '',
-        }));
-        this.editorEl.appendTo(container);
+        var entries = this.model.get('entries');
+        if (!entries) {
+            console.warn('Collection entries not available.');
+            return;
+        }
+        this.editorView = new BasketEditorView({
+            model: this.model,
+            collection: entries,
+        });
+        this.editorRegion = new Region({el: container[0]});
+        this.editorRegion.show(this.editorView);
     },
 
     dispose_editor: function() {
-        if (!this.editorEl) {
+        if (!this.editorRegion) {
             return;
         }
-        this.editorEl.remove();
-        delete this.editorEl;
+        this.editorRegion.destroy();
+        delete this.editorRegion;
+        delete this.editorView;
     },
 
     update_editor: function() {
         // Keep the editor in sync with the current project and collection.
-        if (!this.editorEl) {
+        if (!this.editorView) {
             return;
         }
-        var data = this.serializeData();
-        this.editorEl.find('#basket').val(data['numbers_display'] || '');
+        this.editorView.update_summary();
     },
 
     prepare_editor: function() {
         // Refresh the editor when its workspace tab is activated.
         this.setup_editor();
         this.update_editor();
+    },
+
+    scroll_to_entry: function(number) {
+        // Highlight a document in the editor after adding or rating it.
+        this.editorView && this.editorView.scroll_to_entry(number);
     },
 
     submit_to_ship: function() {
@@ -713,21 +752,6 @@ export const BasketView = View.extend({
 
     templateContext: {},
 
-    serializeData: function() {
-
-        var data = {};
-        data = this.model.toJSON();
-
-        var entries = this.model.unicode_stars_list();
-
-        if (entries) {
-            data['numbers_display'] = entries.join('\n');
-        }
-
-        return data;
-
-    },
-
     setup_ui: function() {
         console.log('BasketView.setup_ui');
 
@@ -752,24 +776,6 @@ export const BasketView = View.extend({
             $submit.hide();
         }
 
-        // Update the collection editor and keep it in sync with the model.
-        this.update_editor();
-
-        // import clipboard content by intercepting paste event
-        if (this.editorEl) {
-            this.editorEl.find('#basket').off('paste').on('paste', function(e) {
-                e.preventDefault();
-                var text = (e.originalEvent || e).clipboardData.getData('text');
-                var entries = text.split(/[,;\r\n]/);
-                _.each(entries, function(entry) {
-                    entry = sanitize_non_ascii(entry);
-                    if (entry) {
-                        _this.model.add(entry);
-                    }
-                });
-            });
-        }
-
         // basket import
         $('#basket-import-button').off('click').on('click', function(e) {
             _this.future_premium_feature();
@@ -792,7 +798,7 @@ export const BasketView = View.extend({
         $(this.el).find('.btn-popover').each(function() {
             bootstrap.Popover.getOrCreateInstance(this, {animation: false});
         });
-        this.editorEl && this.editorEl.find('.btn-popover').each(function() {
+        this.editorView && $(this.editorView.el).find('.btn-popover').each(function() {
             bootstrap.Popover.getOrCreateInstance(this, {animation: false});
         });
 
@@ -970,21 +976,6 @@ export const BasketView = View.extend({
         return dialog.show();
     },
 
-    textarea_scroll_bottom: function() {
-        // Scroll the editor to the newest entry.
-        var textArea = this.editorEl.find('#basket');
-        textArea.scrollTop(textArea[0].scrollHeight);
-    },
-
-    textarea_scroll_text: function(text) {
-        // Scroll the editor to a specific document number.
-        var textArea = this.editorEl.find('#basket');
-        var index = textArea.text().search(text);
-        if (index) {
-            textArea.scrollTop(index);
-        }
-    },
-
 });
 
 // Propagates basket changes back into document views.
@@ -1130,18 +1121,8 @@ const RatingController = MarionetteController.extend({
 
         console.log('Setup rating widget');
         $('.rating-widget').raty('destroy');
-        $('.rating-widget').raty({
-            number: 3,
-            hints: ['slightly relevant', 'relevant', 'important'],
-            cancel: true,
-            cancelHint: 'not relevant',
-            dismissible: true,
-            action: function(data, evt) {
-                var score = data.score;
-                var dismiss = data.dismiss;
-                var document_number = $(this).data('document-number');
-                options.callback(document_number, score, dismiss);
-            },
+        $('.rating-widget').each(function() {
+            setup_rating_widget(this, {action: options.callback});
         });
 
     },
