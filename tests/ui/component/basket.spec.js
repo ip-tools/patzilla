@@ -1,5 +1,5 @@
 // (c) 2014-2026 Andreas Motl <andreas.motl@ip-tools.org>
-const { test, expect } = require('./coverage.fixture');
+const { test, expect } = require('../coverage.fixture');
 
 test.use({ storageState: { cookies: [], origins: [] } });
 
