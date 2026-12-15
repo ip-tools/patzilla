@@ -8,6 +8,7 @@ import urlJoin from 'url-join';
 import {ConfirmationDialog} from "patzilla.lib.mdc.dialog";
 import {BasketEditorView, setup_rating_widget} from './basket-editor';
 const memoize = require('memoize');
+const localforage = require('localforage');
 const {GenericResultView} = require("patzilla.navigator.components.results-dialog/views");
 const {sanitize_non_ascii} = require("patzilla.lib.util");
 
@@ -327,25 +328,42 @@ export const BasketModel = Backbone.RelationalModel.extend({
             return deferred.resolve().promise();
         }
 
-        // Detach and destroy all entries, then persist and refresh once.
-        _.each(removed, function(item) {
-            entries.remove(item.entry);
-            item.entry.destroy();
+        // The localforage-backbone adapter swallows write errors, so persist
+        // the collection directly before touching the in-memory collection.
+        this.sync._localeForageKeyFn(this);
+        var basketKey = this.sync.localforageKey;
+        var basketData = this.toJSON();
+        var removedIds = _.map(removed, function(item) {
+            return item.entry.id;
+        });
+        basketData.entries = _.reject(basketData.entries || [], function(id) {
+            return _.contains(removedIds, id);
         });
 
-        this.save({'entries': entries}, {
-            success: function() {
-                $.when(_this.fetch_entries()).then(function() {
-                    _.each(removed, function(item) {
-                        _this.trigger('change:remove', item.entry, item.number);
-                    });
-                    _this.trigger('change', _this);
-                    deferred.resolve();
+        localforage.setItem(basketKey, basketData).then(function() {
+            // The adapter also ignores removal errors, so delete entries directly.
+            var removals = _.map(removed, function(item) {
+                var entryKey = item.entry.sync._localforageNamespace + '/' + item.entry.id;
+                return localforage.removeItem(entryKey).catch(function(error) {
+                    console.warn('Could not remove basket entry from storage:',
+                        item.number, error);
                 });
-            },
-            error: function() {
-                deferred.reject();
-            },
+            });
+
+            return Promise.all(removals).then(function() {
+                _.each(removed, function(item) {
+                    entries.remove(item.entry);
+                    item.entry.trigger('destroy', item.entry, entries, {});
+                });
+                _.each(removed, function(item) {
+                    _this.trigger('change:remove', item.entry, item.number);
+                });
+                _this.trigger('change', _this);
+                deferred.resolve();
+            });
+        }).catch(function(error) {
+            console.error('Could not clear basket in storage:', error);
+            deferred.reject(error);
         });
 
         return deferred.promise();

@@ -323,7 +323,14 @@ export const BasketEditorView = CollectionView.extend({
         navigatorApp.ui.confirm(
             'Remove all documents from the collection?'
         ).then(function() {
-            _this.model.clear();
+            _this.model.clear().then(function() {
+                // The list updates from collection events.
+            }, function() {
+                navigatorApp.ui.notify(
+                    'Could not clear the collection. Please try again.',
+                    {type: 'error', icon: 'glyphicon-trash'}
+                );
+            });
         }, function() {
             // Keep the collection when the confirmation is dismissed.
         });

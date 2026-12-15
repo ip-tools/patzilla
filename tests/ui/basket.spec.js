@@ -206,7 +206,7 @@ test('removes single documents and clears the collection', async ({ page }) => {
   await expect(page.locator('#basket-editor-empty')).toBeVisible();
   await expect(page.locator('#basket-editor-clear-button')).toBeDisabled();
   await expect.poll(() => page.evaluate(() => window.__fetchEntriesCalls))
-    .toBe(1);
+    .toBe(0);
 });
 
 test('escapes document numbers in the collection editor', async ({ page }) => {
@@ -299,12 +299,20 @@ test('handles editor edge cases and review action', async ({ page }) => {
   await page.evaluate(() => {
     const view = window.navigatorApp.basketView.editorView;
     view.scroll_to_entry('MISSING');
+    view.scroll_to_entry('EP1000000A1');
 
     const element = view.el;
     view.el = null;
     view.update_summary();
     view.el = element;
   });
+  await expect(page.locator('.basket-editor-item')).toHaveClass(
+    /basket-editor-item-highlight/
+  );
+  await expect.poll(async () => page.locator('.basket-editor-item')
+    .evaluate((element) => element.classList.contains('basket-editor-item-highlight')),
+    {timeout: 3000}
+  ).toBe(false);
 });
 
 test('covers collection model edge cases', async ({ page }) => {
@@ -336,14 +344,26 @@ test('covers collection model edge cases', async ({ page }) => {
     );
 
     await model.add('US1234567A');
-    model.save = function(attributes, options) {
-      options.error();
-      return model;
+    const localforage = window.Backbone.localforage.localforageInstance;
+    const setItem = localforage.setItem;
+    localforage.setItem = function() {
+      return Promise.reject(new Error('forced storage failure'));
     };
     const clearError = await model.clear().then(
       () => 'resolved', () => 'rejected'
     );
-    model.save = save;
+    localforage.setItem = setItem;
+    const entriesAfterClearError = model.get('entries').length;
+
+    const removeItem = localforage.removeItem;
+    localforage.removeItem = function() {
+      return Promise.reject(new Error('forced removal failure'));
+    };
+    const removalErrorClear = await model.clear().then(
+      () => 'resolved', () => 'rejected'
+    );
+    localforage.removeItem = removeItem;
+    const entriesAfterRemovalFailure = model.get('entries').length;
 
     const view = window.navigatorApp.basketView;
     const get = view.model.get;
@@ -358,7 +378,15 @@ test('covers collection model edge cases', async ({ page }) => {
     view.model.get = get;
     view.setup_editor();
 
-    return {missingRemove, removeError, emptyClear, clearError};
+    return {
+      missingRemove,
+      removeError,
+      emptyClear,
+      clearError,
+      entriesAfterClearError,
+      removalErrorClear,
+      entriesAfterRemovalFailure,
+    };
   });
 
   expect(state).toEqual({
@@ -366,6 +394,40 @@ test('covers collection model edge cases', async ({ page }) => {
     removeError: 'rejected',
     emptyClear: 'resolved',
     clearError: 'rejected',
+    entriesAfterClearError: 1,
+    removalErrorClear: 'resolved',
+    entriesAfterRemovalFailure: 0,
+  });
+});
+
+test('reports collection storage failures', async ({ page }) => {
+  await createProject(page, 'Storage failure');
+  await openBasketEditor(page);
+  await page.locator(basketInput).fill('EP1000000A1');
+  await page.locator(basketInput).press('Enter');
+  await expect(page.locator(basketItems)).toHaveCount(1);
+
+  await page.evaluate(() => {
+    const localforage = window.Backbone.localforage.localforageInstance;
+    window.__setItem = localforage.setItem;
+    localforage.setItem = () => Promise.reject(
+      new Error('forced storage failure')
+    );
+  });
+
+  await page.locator('#basket-editor-clear-button').click();
+  const dialog = page.locator('md-dialog');
+  await expect(dialog).toContainText('Remove all documents from the collection?');
+  await dialog.locator('[value="confirm"]').click();
+
+  await expect(page.locator('md-gb-snackbar [part="label"]')).toHaveText(
+    'Could not clear the collection. Please try again.'
+  );
+  await expect(page.locator(basketItems)).toHaveCount(1);
+
+  await page.evaluate(() => {
+    const localforage = window.Backbone.localforage.localforageInstance;
+    localforage.setItem = window.__setItem;
   });
 });
 
