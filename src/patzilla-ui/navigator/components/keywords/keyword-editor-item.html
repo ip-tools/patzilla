@@ -1,13 +1,25 @@
 <%
 // -*- coding: utf-8 -*-
-// (c) 2013,2014 Andreas Motl, Elmyra UG
+// (c) 2013-2026 Andreas Motl, Elmyra UG
 %>
 
-<td>
-    <!-- Highlighting style -->
-    <span class="highlight-base highlight-strong-<%= name %>"><strong><%= name %></strong></span>
-</td>
-<td>
-    <!-- Comma-separated keywords for this style -->
-    <textarea id="keywords-<%= name %>" data-name="<%= name %>" rows="2" class="w-100" disabled><%= keywords.join(',') %></textarea>
-</td>
+<!-- Highlighting style and keyword count -->
+<div class="keyword-editor-row-heading">
+    <span class="keyword-editor-style highlight-base highlight-strong-<%- name %>"><%- name %></span>
+    <span class="keyword-editor-count"></span>
+</div>
+
+<!-- Keyword chips and the inline entry field -->
+<div class="keyword-editor-row-body">
+    <div class="keyword-editor-field">
+        <span class="keyword-editor-chips" role="list"></span>
+        <input type="text" class="keyword-editor-input" id="keywords-<%- name %>" data-name="<%- name %>"
+               placeholder="Add keyword&hellip;" autocomplete="off"
+               aria-label="Keywords for <%- name %> highlighting" disabled>
+    </div>
+    <button type="button" class="btn btn-outline-secondary keyword-editor-copy"
+            title="Copy keywords to clipboard as a newline-separated list"
+            aria-label="Copy keywords for <%- name %> highlighting">
+        <span class="material-icons" aria-hidden="true">content_copy</span>
+    </button>
+</div>

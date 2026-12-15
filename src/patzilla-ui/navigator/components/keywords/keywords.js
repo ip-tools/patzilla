@@ -1,5 +1,5 @@
 // -*- coding: utf-8 -*-
-// (c) 2014-2019 Andreas Motl <andreas.motl@ip-tools.org>
+// (c) 2014-2026 Andreas Motl <andreas.motl@ip-tools.org>
 'use strict';
 
 import {View, Region, CollectionView} from 'marionette';
@@ -41,21 +41,219 @@ const KeywordMapCollection = Backbone.Collection.extend({
 
 const KeywordEditorEntryView = View.extend({
 
-    tagName: "tr",
+    tagName: 'div',
+    className: 'keyword-editor-row',
     template: require('./keyword-editor-item.html'),
 
-    initialize: function() {
-        //console.log('KeywordEditorEntryView.initialize');
+    // Keep the style name on the row for tests and styling hooks.
+    attributes: function() {
+        return {'data-name': this.model.get('name')};
     },
 
-    templateContext: {
-    },
-
-    onDomRefresh: function() {
-        //console.log('KeywordEditorEntryView.onDomRefresh');
+    ui: {
+        field: '.keyword-editor-field',
+        chips: '.keyword-editor-chips',
+        input: '.keyword-editor-input',
+        count: '.keyword-editor-count',
+        copy: '.keyword-editor-copy',
     },
 
     events: {
+        'click @ui.field': 'on_field_click',
+        'keydown @ui.input': 'on_input_keydown',
+        'paste @ui.input': 'on_input_paste',
+        'blur @ui.input': 'on_input_blur',
+        'click .keyword-editor-chip-remove': 'on_chip_remove',
+    },
+
+    initialize: function() {
+        // Keep edits local until the "Save keywords" action persists them.
+        this.keywords = this.get_model_keywords();
+    },
+
+    get_model_keywords: function() {
+        var keywords = this.model.get('keywords') || [];
+        return _.compact(_.map(keywords, function(keyword) {
+            return String(keyword).trim();
+        }));
+    },
+
+    onRender: function() {
+        this.render_chips();
+        this.bind_copy_action();
+    },
+
+    onBeforeDestroy: function() {
+        // Release the ClipboardJS instance bound to this row.
+        var element = this.el && this.el.querySelector('.keyword-editor-copy');
+        if (element && element.clipboard) {
+            element.clipboard.destroy();
+            element.clipboard = null;
+        }
+    },
+
+    bind_copy_action: function() {
+        if (!navigatorApp.ui || !this.ui.copy.length) {
+            return;
+        }
+        // Copy the row as a newline-separated keyword list.
+        navigatorApp.ui.copy_to_clipboard('text/plain', function() {
+            return this.get_keywords().join('\n');
+        }.bind(this), {element: $(this.ui.copy)});
+    },
+
+    render_chips: function() {
+        var chips = $(this.ui.chips);
+        chips.empty();
+
+        _.each(this.keywords, function(keyword, index) {
+            var chip = $('<span class="keyword-editor-chip" role="listitem"/>');
+            $('<span class="keyword-editor-chip-text"/>')
+                .text(keyword)
+                .appendTo(chip);
+            $('<button type="button" class="keyword-editor-chip-remove"/>')
+                .attr('data-index', index)
+                .attr('aria-label', 'Remove keyword ' + keyword)
+                .attr('title', 'Remove keyword')
+                .append('<span class="material-icons" aria-hidden="true">close</span>')
+                .appendTo(chip);
+            chips.append(chip);
+        });
+
+        this.update_summary();
+    },
+
+    update_summary: function() {
+        var count = this.keywords.length;
+        var label = 'No keywords';
+        if (count === 1) {
+            label = '1 keyword';
+        } else if (count > 1) {
+            label = count + ' keywords';
+        }
+        $(this.ui.count).text(label);
+        this.el.classList.toggle('has-keywords', count > 0);
+    },
+
+    get_keywords: function() {
+        return this.keywords.slice(0);
+    },
+
+    parse_keywords: function(text) {
+        // Commas and newlines separate lists. Spaces stay inside keywords.
+        return _.compact(_.map(String(text).split(/[\r\n,]+/), function(keyword) {
+            return keyword.trim();
+        }));
+    },
+
+    add_keywords: function(values) {
+        var added = false;
+        var _this = this;
+
+        _.each(values, function(value) {
+            value = String(value).trim();
+            if (!value) {
+                return;
+            }
+
+            // Highlighting is case-insensitive, so deduplicate likewise.
+            var duplicate = _.some(_this.keywords, function(keyword) {
+                return keyword.toLowerCase() === value.toLowerCase();
+            });
+            if (duplicate) {
+                return;
+            }
+
+            _this.keywords.push(value);
+            added = true;
+        });
+
+        if (!added) {
+            return false;
+        }
+
+        this.render_chips();
+        this.trigger('keywords:changed');
+        return true;
+    },
+
+    commit_input: function() {
+        var input = $(this.ui.input);
+        var value = input.val();
+        input.val('');
+        if (!value || !value.trim()) {
+            return false;
+        }
+        return this.add_keywords(this.parse_keywords(value));
+    },
+
+    remove_keyword: function(index) {
+        if (index < 0 || index >= this.keywords.length) {
+            return;
+        }
+        this.keywords.splice(index, 1);
+        this.render_chips();
+        this.trigger('keywords:changed');
+    },
+
+    on_input_keydown: function(event) {
+        var original = event.originalEvent || event;
+
+        // Never commit a half-composed IME candidate.
+        if (original.isComposing || event.keyCode === 229) {
+            return;
+        }
+
+        var key = event.key;
+        if (key === 'Enter' || key === ',') {
+            event.preventDefault();
+            this.commit_input();
+            return;
+        }
+
+        // Backspace on an empty input removes the trailing chip.
+        if (key === 'Backspace' && !$(this.ui.input).val() && this.keywords.length) {
+            event.preventDefault();
+            this.remove_keyword(this.keywords.length - 1);
+        }
+    },
+
+    on_input_paste: function(event) {
+        // Marionette delegates native events, so read clipboardData directly.
+        var clipboard = event.clipboardData || (event.originalEvent && event.originalEvent.clipboardData);
+        if (!clipboard) {
+            return;
+        }
+
+        var text = clipboard.getData('text');
+        if (!text || !/[\r\n,]/.test(text)) {
+            return;
+        }
+
+        // Turn pasted keyword lists into chips, retaining single-value pastes.
+        event.preventDefault();
+        this.add_keywords(this.parse_keywords(text));
+    },
+
+    on_input_blur: function() {
+        // Blurring commits a draft so it is not silently lost on save.
+        this.commit_input();
+    },
+
+    on_field_click: function(event) {
+        if ($(event.target).closest('.keyword-editor-chip-remove').length) {
+            return;
+        }
+        $(this.ui.input).trigger('focus');
+    },
+
+    on_chip_remove: function(event) {
+        event.preventDefault();
+        // Marionette marks the matched delegate target on native events.
+        var button = event.delegateTarget || event.target;
+        var index = parseInt($(button).attr('data-index'), 10);
+        this.remove_keyword(index);
+        $(this.ui.input).trigger('focus');
     },
 
 });
@@ -67,12 +265,17 @@ const KeywordEditorView = CollectionView.extend({
     className: "workspace-panel",
     template: require('./keyword-editor.html'),
     childView: KeywordEditorEntryView,
-    childViewContainer: 'tbody',
+    childViewContainer: '.keyword-editor-rows',
+
+    childViewEvents: {
+        'keywords:changed': 'on_keywords_changed',
+    },
 
     initialize: function() {
         console.log('KeywordEditorView.initialize');
         this.data_loaded = false;
         this.loading = true;
+        this.dirty = false;
         this.listenTo(this.collection, 'add', this.on_keyword_added);
         this.listenTo(this.collection, 'reset', this.on_keywords_reset);
     },
@@ -92,29 +295,34 @@ const KeywordEditorView = CollectionView.extend({
             return;
         }
 
-        // Apply the configured highlighting styles.
-        this.collection.each(function(model) {
-            var class_name = 'highlight-strong-' + model.get('name');
-            var style = model.get('style');
-            style = _(style).extend(navigatorApp.keywords.styles_strong);
-            $('.' + class_name).css(style);
-        });
+        // Apply the configured highlighting styles to the row badges.
+        this.collection.each(this.apply_style, this);
 
         // Mark the editor ready after the fetch-driven rerender.
         this.loading = false;
         this.set_loading(false);
+        this.set_dirty(false);
         this.el.dataset.ready = 'true';
         this.bind_actions();
     },
 
+    apply_style: function(model) {
+        // Style the badge for one keyword map, using its configured colors.
+        var class_name = 'highlight-strong-' + model.get('name');
+        var style = model.get('style');
+        style = _(style).extend(navigatorApp.keywords.styles_strong);
+        $('.' + class_name).css(style);
+    },
+
     on_keyword_added: function(model) {
-        // Enable rows added after the initial load.
+        // Enable and style rows added after the initial load.
         if (this.loading) {
             return;
         }
         var view = this;
         window.setTimeout(function() {
             view.enable_row(model.get('name'));
+            view.apply_style(model);
         }, 0);
     },
 
@@ -126,16 +334,39 @@ const KeywordEditorView = CollectionView.extend({
         var view = this;
         window.setTimeout(function() {
             view.set_loading(false);
+            view.collection.each(view.apply_style, view);
         }, 0);
     },
 
+    on_keywords_changed: function() {
+        // Track edits for the footer status and save button.
+        if (this.loading) {
+            return;
+        }
+        this.set_dirty(true);
+    },
+
+    set_dirty: function(dirty) {
+        this.dirty = Boolean(dirty);
+
+        var $status = $(this.el).find('#keyword-editor-status');
+        $status
+            .text(this.dirty ? 'Unsaved changes' : '')
+            .toggleClass('is-dirty', this.dirty);
+
+        // Emphasize saving while edits are pending.
+        $(this.el).find('#keyword-editor-save-button')
+            .toggleClass('btn-primary', this.dirty)
+            .toggleClass('btn-outline-primary', !this.dirty);
+    },
+
     enable_row: function(name) {
-        $(this.el).find('textarea[data-name="' + name + '"]').prop('disabled', false);
+        $(this.el).find('input[data-name="' + name + '"]').prop('disabled', false);
     },
 
     set_loading: function(loading) {
         // Prevent edits until the fetched rows are stable.
-        $(this.el).find('textarea, #keyword-editor-save-button').prop('disabled', loading);
+        $(this.el).find('input, #keyword-editor-save-button').prop('disabled', loading);
     },
 
     onAttach: function() {
@@ -153,6 +384,7 @@ const KeywordEditorView = CollectionView.extend({
             .off('click.keywordEditor')
             .on('click.keywordEditor', function() {
                 $.when(view.save_models()).then(function() {
+                    view.set_dirty(false);
                     navigatorApp.keywords.unhighlight();
                     navigatorApp.keywords.highlight();
                     navigatorApp.ui.notify(
@@ -167,13 +399,12 @@ const KeywordEditorView = CollectionView.extend({
     },
 
     get_editor_keywords: function() {
-        // Read the expected state from the visible editor controls.
+        // Read the expected state from the visible editor rows.
         var expected = {};
-        $(this.el).find('textarea[data-name]').each(function() {
-            var name = $(this).data('name');
-            expected[name] = _.map($(this).val().split(','), function(item) {
-                return item.trim();
-            });
+        this.children.each(function(child) {
+            // A draft in the entry field belongs to the row's keyword list.
+            child.commit_input();
+            expected[child.model.get('name')] = child.get_keywords();
         });
         return expected;
     },
