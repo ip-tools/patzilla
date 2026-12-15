@@ -8,6 +8,12 @@
   `release/oci`. The image is now built from source in multiple stages,
   compiles the frontend bundles, and runs as an unprivileged user. It uses
   `pdftk-java` instead of the discontinued `pdftk` package.
+- [mw] Ship a minimal `/etc/patzilla.ini` in the container image, which uses
+  the in-memory cache and reads OPS credentials from the environment, so the
+  image runs standalone. Usage metrics are disabled when no identity database
+  is configured.
+- [doc] Describe running the published container image in the installation
+  guide, and building Docker images in the sandbox guide.
 - [ci] Publish OCI images to the GitHub Container Registry on Git tags, pull
   requests, and nightly builds.
 - [mw] Ported `fabfile.py` from Fabric 1 to Invoke, which supports Python 3.

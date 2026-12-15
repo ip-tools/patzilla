@@ -137,6 +137,40 @@ make nginx
 
 Go to <http://localhost:6544>
 
+(build-docker-image)=
+
+## Build Docker image
+
+The OCI image configuration resides in the `release/oci` folder. Build the
+image from the project root:
+
+```
+docker build --file release/oci/Dockerfile --tag local/patzilla .
+```
+
+Run the self-test of the built image:
+
+```
+docker compose --file release/oci/test.yml build
+docker compose --file release/oci/test.yml run --rm sut
+docker compose --file release/oci/test.yml down --volumes --remove-orphans
+```
+
+For a sandbox instance with MongoDB and persistent caching, generate a
+configuration file and use the Docker Compose configuration:
+
+```
+docker run --rm local/patzilla make-config production --flavor=docker-compose > release/oci/patzilla.ini
+```
+
+Edit `release/oci/patzilla.ini` to set the OPS credentials, then start the
+services:
+
+```
+cd release/oci
+docker compose up
+```
+
 ## Software tests
 
 Run Python linters and software tests:

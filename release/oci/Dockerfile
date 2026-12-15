@@ -122,6 +122,8 @@ RUN --mount=type=cache,id=apt-cache-${TARGETARCH}${TARGETVARIANT},target=/var/ca
 # Copy the application environment and the self-test script.
 COPY --from=dependencies /opt/venv /opt/venv
 COPY release/oci/selftest.sh /usr/local/bin/selftest.sh
+# Provide a minimal configuration, so the image runs standalone.
+COPY release/oci/patzilla-default.ini /etc/patzilla.ini
 RUN chmod +x /usr/local/bin/selftest.sh \
     && groupadd --gid 1000 patzilla \
     && useradd --uid 1000 --gid 1000 --create-home --shell /usr/sbin/nologin patzilla

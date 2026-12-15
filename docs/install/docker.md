@@ -11,87 +11,67 @@ orphan: true
 
 ## About
 
-This part of the documentation covers the building of Docker images
-and running PatZilla within a Docker container.
-
-The OCI image configuration resides in the `release/oci` folder. The image is
-built from source using a multi-stage build: Node.js compiles the frontend
-bundles, Python builds the wheel package, and the runtime image installs the
-package into a virtual environment and runs as an unprivileged user. The
-runtime image provides PDFtk (`pdftk-java`), `poppler-utils`, ImageMagick, and
-DejaVu fonts for PDF processing, image conversion, and report generation.
-
-Official images are published to the GitHub Container Registry as
+This part of the documentation covers running PatZilla from the official OCI
+image. Images are published to the GitHub Container Registry as
 `ghcr.io/ip-tools/patzilla`, on Git tags, pull requests, and nightly builds.
 
-## Synopsis
+The image ships with a minimal `/etc/patzilla.ini` that keeps the Beaker cache
+in process memory and reads the EPO/OPS credentials from environment variables.
+PatZilla therefore runs standalone, without additional services.
 
-Acquire sources:
+To build the image from source, see {ref}`build-docker-image`.
 
-```
-git clone https://github.com/ip-tools/patzilla
-cd patzilla
-```
+## Run PatZilla
 
-Build Docker image:
-
-```
-docker build --file release/oci/Dockerfile --tag local/patzilla .
-```
-
-Test drive:
+Provide your EPO/OPS credentials and pass them to the container:
 
 ```
-docker run --rm -it local/patzilla --version
+export OPS_API_CONSUMER_KEY=...
+export OPS_API_CONSUMER_SECRET=...
+
+docker run --rm -it \
+    --env OPS_API_CONSUMER_KEY \
+    --env OPS_API_CONSUMER_SECRET \
+    --publish=6543:6543 \
+    ghcr.io/ip-tools/patzilla
 ```
 
-Generate PatZilla configuration file:
-
-```
-docker run --rm -it local/patzilla make-config production --flavor=docker-compose > release/oci/patzilla.ini
-```
-
-Please edit the newly created `release/oci/patzilla.ini` according to your
-needs before starting PatZilla. Specifically, you will need to set credentials
-for the OPS service. More details can be found at {ref}`EPO OPS system-wide
-configuration <epo-ops-system-wide>`.
-
-After configuring PatZilla, the easiest way to invoke an instance is by using
-the provided Docker Compose configuration:
-
-```
-cd release/oci
-docker compose up
-```
+The `--env NAME` form forwards the variable from your shell into the container.
+Use `--env NAME=value` to set it explicitly, or `--env-file` to read it from a
+file.
 
 Then, navigate to <http://localhost:6543/navigator/> in your browser and enjoy
 your research.
 
-## Starting manually
+## Configure
 
-If you don't intend to use the provided Docker Compose configuration, this is
-an appropriate snippet that should get you started:
+The image starts `patzilla serve /etc/patzilla.ini`. To use a full
+configuration with MongoDB, persistent caching, additional data sources, or
+user accounts, generate a blueprint and mount it:
+
+```
+docker run --rm ghcr.io/ip-tools/patzilla make-config production > patzilla.ini
+```
+
+Please edit the newly created `patzilla.ini` according to your needs,
+specifically the credentials for the OPS service. More details can be found at
+{ref}`EPO OPS system-wide configuration <epo-ops-system-wide>`. The blueprint
+expects MongoDB at `mongodb://localhost:27017`; adjust
+`mongodb.patzilla.uri` and `cache.url` for your environment.
+
+Then, mount it into the container:
 
 ```
 docker run --rm -it \
-    --volume=$PWD/release/oci/patzilla.ini:/etc/patzilla.ini:ro --publish=6543:6543 \
-    local/patzilla
-```
-
-## Using a published image
-
-Images published to the GitHub Container Registry can be used without building
-them locally:
-
-```
-docker run --rm -it \
-    --volume=$PWD/release/oci/patzilla.ini:/etc/patzilla.ini:ro --publish=6543:6543 \
+    --env OPS_API_CONSUMER_KEY \
+    --env OPS_API_CONSUMER_SECRET \
+    --volume=$PWD/patzilla.ini:/etc/patzilla.ini:ro \
+    --publish=6543:6543 \
     ghcr.io/ip-tools/patzilla
 ```
 
-The image starts PatZilla using `patzilla serve /etc/patzilla.ini` by default.
-
 ```{note}
-The "Print" PDF export endpoint renders pages using PhantomJS, which current
-Debian releases no longer provide. The image therefore does not include it.
+The built-in configuration does not connect to MongoDB, so user accounts,
+sessions, projects, and usage metrics are unavailable. Mount a configuration
+with `mongodb.patzilla.uri` to enable them.
 ```

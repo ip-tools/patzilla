@@ -30,6 +30,8 @@ nginx-auth
 
 # Local configuration and runtime state
 *.ini
+**/*.ini
+!release/oci/patzilla-default.ini
 *.log
 .coverage
 .coverage-reports
