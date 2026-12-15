@@ -3,25 +3,30 @@
 // (c) 2013-2026 Andreas Motl, Elmyra UG
 %>
 
-<h2 class="workspace-panel-title" id="keyword-editor-label">Keyword editor</h2>
+<div class="keyword-editor-header">
+    <h2 class="workspace-panel-title" id="keyword-editor-label">Keyword editor</h2>
+    <p class="text-muted keyword-editor-intro">
+        Assign keywords to highlighting styles. Keywords may contain spaces, and
+        each style highlights matching fragments in fulltext sections.
+    </p>
+</div>
 
-<p class="text-muted">
-    Edit keywords for individual highlighting of fulltext sections.
-    Please enter lists of comma-separated keywords.
-</p>
-
-<table class="table table-sm">
-    <thead>
-        <tr>
-            <!-- Style first, matching the keyword entry rows -->
-            <th class="col-2">Style</th>
-            <th class="col-10">Keywords</th>
-        </tr>
-    </thead>
-    <tbody>
-    </tbody>
-</table>
+<!-- One row per highlighting style -->
+<div class="keyword-editor-rows"></div>
 
 <div class="keyword-editor-actions">
-    <button class="btn btn-outline-primary" id="keyword-editor-save-button" type="button" disabled>Save</button>
+    <div class="keyword-editor-hint">
+        <span class="material-icons" aria-hidden="true">keyboard</span>
+        <span>
+            Press <kbd>Enter</kbd> or <kbd>,</kbd> to add a keyword.
+            Paste comma- or newline-separated lists to add multiple keywords.
+        </span>
+    </div>
+    <div class="keyword-editor-commit">
+        <span id="keyword-editor-status" class="keyword-editor-status" role="status"></span>
+        <button class="btn btn-outline-primary" id="keyword-editor-save-button" type="button" disabled>
+            <span class="material-icons" aria-hidden="true">save</span>
+            Save keywords
+        </button>
+    </div>
 </div>

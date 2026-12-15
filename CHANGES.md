@@ -18,6 +18,12 @@
   Pointer lookups in error envelopes and the backend error panel.
 - [ui] Modernized the navigator workspace with tabbed Search, Edit, Review,
   Export, Keywords, and Settings panels, including dedicated project settings.
+- [ui] Reworked the keyword editor into a chip-based token input. Keywords may
+  contain spaces, Enter and comma commit a chip, pasting comma- or
+  newline-separated lists adds multiple keywords, and each style row offers a
+  copy action for a newline-separated list. The panel now uses styled rows and
+  a footer with save status. Saving no longer duplicates editor rows, and edits
+  made while a save is running stay marked as unsaved.
 - [ui] Restored the user-friendly message for expired permalinks. Backend
   errors had been flattened to plain strings, so the navigator displayed the
   raw technical error instead. The contact sentence is omitted when no

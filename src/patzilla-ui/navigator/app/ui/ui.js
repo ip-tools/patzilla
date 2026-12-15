@@ -462,10 +462,9 @@ const UiController = View.extend({
 
         clipboard = new ClipboardJS(element, {
             text: function(trigger) {
-                if (_.isFunction(payload)) {
-                    payload = payload();
-                }
-                return payload;
+                // Evaluate dynamic payloads on every copy instead of caching
+                // the first result.
+                return _.isFunction(payload) ? payload() : payload;
             },
         });
         element.clipboard = clipboard;
