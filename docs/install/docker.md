@@ -17,7 +17,9 @@ and running PatZilla within a Docker container.
 The OCI image configuration resides in the `release/oci` folder. The image is
 built from source using a multi-stage build: Node.js compiles the frontend
 bundles, Python builds the wheel package, and the runtime image installs the
-package into a virtual environment and runs as an unprivileged user.
+package into a virtual environment and runs as an unprivileged user. The
+runtime image provides PDFtk (`pdftk-java`), `poppler-utils`, ImageMagick, and
+DejaVu fonts for PDF processing, image conversion, and report generation.
 
 Official images are published to the GitHub Container Registry as
 `ghcr.io/ip-tools/patzilla`, on Git tags, pull requests, and nightly builds.

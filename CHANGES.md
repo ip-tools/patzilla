@@ -6,7 +6,8 @@
   review mode, an inactive placeholder button keeps the indicator visible.
 - [mw] Modernized the Docker build configuration and moved it to
   `release/oci`. The image is now built from source in multiple stages,
-  compiles the frontend bundles, and runs as an unprivileged user.
+  compiles the frontend bundles, and runs as an unprivileged user. It uses
+  `pdftk-java` instead of the discontinued `pdftk` package.
 - [ci] Publish OCI images to the GitHub Container Registry on Git tags, pull
   requests, and nightly builds.
 - [mw] Ported `fabfile.py` from Fabric 1 to Invoke, which supports Python 3.
