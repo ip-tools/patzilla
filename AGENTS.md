@@ -86,6 +86,9 @@ yarn playwright test tests/ui/navigator.spec.js --grep "navigator loads the quer
   configuration, cache, and logging code.
 - `src/patzilla-ui` contains the Backbone/Marionette frontend sources, bundled
   with webpack. `docs` contains the Sphinx/MyST documentation.
+- `release/oci` contains the OCI image build configuration. The
+  `.github/workflows/release-oci.yml` workflow builds, tests, and publishes
+  images to the GitHub Container Registry.
 
 ## By example
 

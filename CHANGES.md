@@ -4,6 +4,12 @@
 
 - [ui] Show the search activity spinner left of the "Start search" action. In
   review mode, an inactive placeholder button keeps the indicator visible.
+- [mw] Modernized the Docker build configuration and moved it to
+  `release/oci`. The image is now built from source in multiple stages,
+  compiles the frontend bundles, and runs as an unprivileged user.
+- [ci] Publish OCI images to the GitHub Container Registry on Git tags, pull
+  requests, and nightly builds.
+- [mw] Ported `fabfile.py` from Fabric 1 to Invoke, which supports Python 3.
 - [license] Dropped the EUPL-1.2 grant; PatZilla is now licensed under
   AGPL-3.0 only. The EUPL grants rights unconditionally and offers no
   counterpart to the AGPL Section 7 additional terms, so keeping it would have

@@ -14,9 +14,13 @@ orphan: true
 This part of the documentation covers the building of Docker images
 and running PatZilla within a Docker container.
 
-The provided `Dockerfile` is meant to build Docker images for official
-releases of PatZilla. Because the `patzilla` package will be installed from
-[PatZilla on PyPI], this setup is not suitable for development purposes.
+The OCI image configuration resides in the `release/oci` folder. The image is
+built from source using a multi-stage build: Node.js compiles the frontend
+bundles, Python builds the wheel package, and the runtime image installs the
+package into a virtual environment and runs as an unprivileged user.
+
+Official images are published to the GitHub Container Registry as
+`ghcr.io/ip-tools/patzilla`, on Git tags, pull requests, and nightly builds.
 
 ## Synopsis
 
@@ -24,36 +28,37 @@ Acquire sources:
 
 ```
 git clone https://github.com/ip-tools/patzilla
-cd patzilla/docker
+cd patzilla
 ```
 
 Build Docker image:
 
 ```
-docker build --tag local/patzilla .
+docker build --file release/oci/Dockerfile --tag local/patzilla .
 ```
 
 Test drive:
 
 ```
-docker run --rm -it local/patzilla patzilla --version
+docker run --rm -it local/patzilla --version
 ```
 
 Generate PatZilla configuration file:
 
 ```
-docker run --rm -it local/patzilla patzilla make-config production --flavor=docker-compose > patzilla.ini
+docker run --rm -it local/patzilla make-config production --flavor=docker-compose > release/oci/patzilla.ini
 ```
 
-Please edit the newly created `patzilla.ini` according to your needs before
-starting PatZilla. Specifically, you will need to set credentials for the OPS
-service. More details can be found at {ref}`EPO OPS system-wide configuration
-<epo-ops-system-wide>`.
+Please edit the newly created `release/oci/patzilla.ini` according to your
+needs before starting PatZilla. Specifically, you will need to set credentials
+for the OPS service. More details can be found at {ref}`EPO OPS system-wide
+configuration <epo-ops-system-wide>`.
 
 After configuring PatZilla, the easiest way to invoke an instance is by using
 the provided Docker Compose configuration:
 
 ```
+cd release/oci
 docker compose up
 ```
 
@@ -67,7 +72,24 @@ an appropriate snippet that should get you started:
 
 ```
 docker run --rm -it \
-    --volume=$PWD/patzilla.ini:/etc/patzilla.ini:ro --publish=6543:6543 \
-    local/patzilla \
-    patzilla serve /etc/patzilla.ini
+    --volume=$PWD/release/oci/patzilla.ini:/etc/patzilla.ini:ro --publish=6543:6543 \
+    local/patzilla
+```
+
+## Using a published image
+
+Images published to the GitHub Container Registry can be used without building
+them locally:
+
+```
+docker run --rm -it \
+    --volume=$PWD/release/oci/patzilla.ini:/etc/patzilla.ini:ro --publish=6543:6543 \
+    ghcr.io/ip-tools/patzilla
+```
+
+The image starts PatZilla using `patzilla serve /etc/patzilla.ini` by default.
+
+```{note}
+The "Print" PDF export endpoint renders pages using PhantomJS, which current
+Debian releases no longer provide. The image therefore does not include it.
 ```

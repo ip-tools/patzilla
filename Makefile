@@ -2,7 +2,7 @@ $(eval venvpath     := .venv)
 $(eval pip          := $(venvpath)/bin/pip)
 $(eval poe          := $(venvpath)/bin/poe)
 $(eval python       := $(venvpath)/bin/python)
-$(eval fab          := $(venvpath)/bin/fab)
+$(eval inv          := $(venvpath)/bin/inv)
 $(eval yarn         := $(venvpath)/bin/yarn)
 $(eval npx          := $(venvpath)/bin/npx)
 $(eval python       := $(venvpath)/bin/python)
@@ -28,7 +28,7 @@ setup-release:
 
 install: setup-deployment
 	@# make install target=patoffice version=0.29.0
-	$(fab) install:target=$(target),version=$(version)
+	$(inv) -c fabfile install --target=$(target) --version=$(version)
 
 tag:
 	@if test -z "$(version)"; then echo "ERROR: 'version' not set"; exit 1; fi
@@ -45,7 +45,7 @@ release: setup-release
 	$(poe) upload-pypi
 
 install-nginx-auth:
-	fab upload_nginx_auth
+	$(inv) -c fabfile upload-nginx-auth
 
 test-nginx:
 	cd nginx-auth; luarocks make

@@ -224,9 +224,7 @@ src.exclude = [
   "src/patzilla/util/cql/**",
 ]
 analysis.allowed-unresolved-imports = [
-  "cuisine",
-  "fabric.**",
-  "pip.**",
+  "invoke",
 ]
 
 [tool.pytest]
