@@ -230,6 +230,17 @@ export const BasketModel = Backbone.RelationalModel.extend({
         entry.trigger('destroy', entry, entries, {});
     },
 
+    // Notify listeners without letting one bad handler reject a committed
+    // storage operation.
+    trigger_safely: function(event) {
+        var args = Array.prototype.slice.call(arguments, 1);
+        try {
+            this.trigger.apply(this, [event].concat(args));
+        } catch (error) {
+            console.error('Error in basket event listener:', event, error);
+        }
+    },
+
     // add item to basket
     add: function(number, options) {
         var _this = this;
@@ -250,7 +261,7 @@ export const BasketModel = Backbone.RelationalModel.extend({
         var entry = this.get_entry_by_number(number);
         if (entry) {
             if (!options.reset_seen) {
-                !options.bulk && this.trigger('change', this);
+                !options.bulk && _this.trigger_safely('change', _this);
                 return Promise.resolve(entry);
             }
 
@@ -258,7 +269,8 @@ export const BasketModel = Backbone.RelationalModel.extend({
             var previous = entry.get('seen');
             entry.set('seen', false);
             return this.persist_entry(entry).then(function() {
-                !options.bulk && _this.trigger('change', _this);
+                _this.invalidate_cache();
+                !options.bulk && _this.trigger_safely('change', _this);
                 return entry;
             }, function(error) {
                 entry.set('seen', previous);
@@ -299,11 +311,13 @@ export const BasketModel = Backbone.RelationalModel.extend({
                 });
             });
         }).then(function() {
+            // Publish to the live collection only after the checked commit.
+            _this.invalidate_cache();
             _this.get('entries').add(entry);
 
             if (!options.bulk) {
-                _this.trigger('change', _this);
-                _this.trigger('change:add', entry, number);
+                _this.trigger_safely('change', _this);
+                _this.trigger_safely('change:add', entry, number);
             }
 
             return entry;
@@ -371,8 +385,8 @@ export const BasketModel = Backbone.RelationalModel.extend({
             return _this.persist_basket(_this.basket_snapshot([entry.id])).then(function() {
                 _this.invalidate_cache();
                 _this.remove_live_entry(entry);
-                _this.trigger('change:remove', entry, number);
-                _this.trigger('change', _this);
+                _this.trigger_safely('change:remove', entry, number);
+                _this.trigger_safely('change', _this);
 
                 // Orphaned records are harmless, so cleanup cannot undo removal.
                 return _this.delete_entry_record(entry).catch(function(error) {
@@ -418,12 +432,16 @@ export const BasketModel = Backbone.RelationalModel.extend({
                 });
 
                 return Promise.all(removals).then(function() {
+                    // Detach every row before listeners run, so a listener
+                    // error cannot leave a live entry whose record is gone.
                     _.each(removed, function(item) {
                         _this.remove_live_entry(item.entry);
-                        _this.trigger('change:remove', item.entry, item.number);
+                    });
+                    _.each(removed, function(item) {
+                        _this.trigger_safely('change:remove', item.entry, item.number);
                     });
                     _this.invalidate_cache();
-                    _this.trigger('change', _this);
+                    _this.trigger_safely('change', _this);
                 });
             });
         });
@@ -587,15 +605,12 @@ export const BasketModel = Backbone.RelationalModel.extend({
                     error: function(e) {
                         // HACK: sometimes, the item has vanished while fetching from store, so let's recreate it
                         console.warn('Error while fetching basket entry:', e, entry);
-                        entry.save(null, {
-                            success: function() {
-                                console.log('Success when re-saving basket entry');
-                                deferred.resolve(entry);
-                            },
-                            error: function() {
-                                console.warn('Error when re-saving basket entry');
-                                deferred.resolve(entry);
-                            },
+                        _this.persist_entry(entry).then(function() {
+                            console.log('Success when re-saving basket entry');
+                            deferred.resolve(entry);
+                        }, function(error) {
+                            console.warn('Error when re-saving basket entry', error);
+                            deferred.reject(error);
                         });
                     }
                 });
@@ -603,6 +618,8 @@ export const BasketModel = Backbone.RelationalModel.extend({
 
             $.when.apply($, deferreds).then(function() {
                 main_deferred.resolve();
+            }, function(error) {
+                main_deferred.reject(error);
             });
         }, function(error) {
             // Propagate relation fetch failures so refresh callers can settle.

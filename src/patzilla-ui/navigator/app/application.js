@@ -1283,7 +1283,7 @@ export const NavigatorApp = Application.extend({
         $(".remove-patent-number").off('click');
         $(".remove-patent-number").on('click', function() {
             var patent_number = $(this).data('patent-number');
-            _this.basketModel.remove(patent_number);
+            _this.remove_from_basket(patent_number);
         });
 
         // handle "add all documents"
@@ -1331,6 +1331,17 @@ export const NavigatorApp = Application.extend({
 
             });
         }
+    },
+
+    // Remove a document from the collection and report write failures.
+    remove_from_basket: function(patent_number) {
+        var _this = this;
+        return this.basketModel.remove(patent_number).then(null, function() {
+            _this.ui.notify(
+                'Could not remove the document from the collection. Please try again.',
+                {type: 'error', icon: 'glyphicon-remove'}
+            );
+        });
     },
 
     document_seen_twice: function(document_number) {

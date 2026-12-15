@@ -118,7 +118,7 @@ const BasketEditorEntryView = View.extend({
 
     on_remove: function(event) {
         event.preventDefault();
-        navigatorApp.basketModel.remove(this.model.get('number'));
+        navigatorApp.remove_from_basket(this.model.get('number'));
     },
 
 });
@@ -275,7 +275,7 @@ export const BasketEditorView = CollectionView.extend({
                 return !_this.model.exists(number);
             });
             if (!input.val().trim() && missing.length) {
-                input.val(missing.join('\n'));
+                input.val(missing.join(', '));
             }
             navigatorApp.ui.notify(
                 'Could not add all documents to the collection. Please try again.',
