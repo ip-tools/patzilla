@@ -9,6 +9,8 @@
 - [license] Added AGPL-3.0 Section 7 additional terms to a new `NOTICE` file,
   which replaces `THIRD-PARTY-NOTICES.rst` and also enumerates the backend and
   frontend third-party components.
+- [qa] Track JavaScript coverage from the Playwright browser tests and upload
+  it to Codecov alongside the Python coverage.
 - [mw] Normalized OPS error response header names to lowercase. Upstream now
   sends headers like `Content-Type` instead of `content-type`, which broke JSON
   Pointer lookups in error envelopes and the backend error panel.

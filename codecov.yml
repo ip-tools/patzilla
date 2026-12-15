@@ -2,9 +2,28 @@ coverage:
   status:
 
     project:
-      default:
+      # Report Python and JavaScript coverage independently. Keeping the
+      # existing threshold on the Python flag avoids a low JavaScript baseline
+      # from masking backend coverage regressions.
+      default: off
+      python:
         target: 70%
+        flags:
+          - python
+      javascript:
+        target: 55%
+        threshold: 1%
+        flags:
+          - javascript
 
     patch:
       default:
         informational: true
+
+flags:
+  python:
+    paths:
+      - src/patzilla
+  javascript:
+    paths:
+      - src/patzilla-ui

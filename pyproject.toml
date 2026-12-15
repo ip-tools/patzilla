@@ -333,6 +333,11 @@ tasks.test-js = [
   { cmd = "yarn playwright install --with-deps chromium" },
   { cmd = "yarn test:browser" },
 ]
+tasks.test-js-coverage = [
+  { cmd = "yarn playwright install --with-deps chromium" },
+  { cmd = "COVERAGE=1 yarn build" },
+  { cmd = "COVERAGE=1 yarn test:browser" },
+]
 tasks.test-parallel = { cmd = "pytest --numprocesses=auto" }
 tasks.test-coverage = { cmd = "pytest --cov --cov-report=term-missing --cov-report=xml" }
 # tasks.test-coverage = { cmd = "pytest --cov --cov-report=term-missing --cov-report=xml --app-cache-backend=memory" }

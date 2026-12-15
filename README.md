@@ -19,7 +19,8 @@ Currently, PatZilla powers [Europatent PATOffice Navigator] and
 
 [![Project status (alpha, beta, stable)](https://img.shields.io/pypi/status/patzilla.svg)](https://pypi.org/project/patzilla/)
 [![CI outcome](https://github.com/ip-tools/patzilla/actions/workflows/tests.yaml/badge.svg?branch=main)](https://github.com/ip-tools/patzilla/actions/workflows/tests.yaml)
-[![Code coverage](https://codecov.io/gh/ip-tools/patzilla/branch/main/graph/badge.svg)](https://codecov.io/gh/ip-tools/patzilla)
+[![Python coverage](https://img.shields.io/codecov/c/github/ip-tools/patzilla?flag=python&label=Python%20coverage)](https://app.codecov.io/gh/ip-tools/patzilla?flags%5B0%5D=python)
+[![JavaScript coverage](https://img.shields.io/codecov/c/github/ip-tools/patzilla?flag=javascript&label=JavaScript%20coverage)](https://app.codecov.io/gh/ip-tools/patzilla?flags%5B0%5D=javascript)
 [![Package version on PyPI](https://img.shields.io/pypi/v/patzilla.svg)](https://pypi.org/project/patzilla/)
 [![Project license](https://img.shields.io/pypi/l/patzilla.svg)](https://pypi.org/project/patzilla/)
 

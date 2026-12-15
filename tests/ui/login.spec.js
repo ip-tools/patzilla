@@ -1,4 +1,4 @@
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('./coverage.fixture');
 
 test('magic link requests stay on the login page', async ({ page }) => {
   await page.goto('/navigator/login');

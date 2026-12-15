@@ -1,4 +1,4 @@
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('./coverage.fixture');
 
 test('renders friendly prose for an expired permalink', async ({ page, request }) => {
   // Sign a permalink that has already expired.

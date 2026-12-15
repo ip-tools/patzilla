@@ -1,4 +1,4 @@
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('./coverage.fixture');
 
 test('renders textual keyboard shortcuts on the hotkeys help page', async ({ page }) => {
   const errors = [];
