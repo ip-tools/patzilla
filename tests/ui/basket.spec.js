@@ -1314,7 +1314,9 @@ test('covers document add and seen edge cases', async ({ page }) => {
       calls,
       emptyRate,
       seen: Boolean(seenEntry && seenEntry.get('seen')),
+      failedEntryPresent: Boolean(failedSeenEntry),
       failedSeen: Boolean(failedSeenEntry && failedSeenEntry.get('seen')),
+      entryWrites,
     };
   });
 
@@ -1324,7 +1326,9 @@ test('covers document add and seen edge cases', async ({ page }) => {
   ]);
   expect(result.emptyRate).toBe('resolved');
   expect(result.seen).toBe(true);
+  expect(result.failedEntryPresent).toBe(true);
   expect(result.failedSeen).toBe(false);
+  expect(result.entryWrites).toBe(2);
 });
 
 test('reports collection removal failures', async ({ page }) => {
