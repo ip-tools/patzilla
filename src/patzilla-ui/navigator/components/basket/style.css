@@ -59,6 +59,22 @@
     margin-bottom: 0.75rem;
 }
 
+.basket-editor-toolbar-end {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-left: auto;
+}
+
+.basket-editor-filters {
+    flex-wrap: wrap;
+}
+
+.basket-editor-filters .btn {
+    white-space: nowrap;
+}
+
 .basket-editor-summary {
     margin: 0;
     color: #57606a;
@@ -117,8 +133,15 @@
     text-decoration: underline;
 }
 
-.basket-editor-item-heading .badge {
-    font-weight: 500;
+.basket-editor-item-copy {
+    padding: 0 0.15rem;
+    color: #57606a;
+    line-height: 1;
+}
+
+.basket-editor-item-copy:hover,
+.basket-editor-item-copy:focus {
+    color: #0969da;
 }
 
 .basket-editor-item-meta {
@@ -137,6 +160,17 @@
 .basket-editor-item-date {
     color: #57606a;
     font-size: 0.875rem;
+}
+
+.basket-editor-item-badges {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+}
+
+.basket-editor-item-badges .badge {
+    font-weight: 500;
 }
 
 .basket-editor-item-remove {
@@ -172,5 +206,11 @@
     .basket-editor-toolbar {
         align-items: stretch;
         flex-direction: column;
+    }
+
+    .basket-editor-toolbar-end {
+        align-items: stretch;
+        flex-direction: column;
+        margin-left: 0;
     }
 }

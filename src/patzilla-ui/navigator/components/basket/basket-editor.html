@@ -24,20 +24,37 @@
 </form>
 
 <div class="basket-editor-toolbar">
-    <p class="basket-editor-summary" aria-live="polite">
-        <span class="basket-editor-entry-count">0 documents</span>
-    </p>
-    <div class="basket-editor-actions">
-        <button id="basket-editor-review-button" class="btn btn-outline-secondary"
-                type="button">
-            <span class="material-icons" aria-hidden="true">rate_review</span>
-            Review collection
-        </button>
-        <button id="basket-editor-clear-button" class="btn btn-outline-danger"
-                type="button">
-            <span class="material-icons" aria-hidden="true">delete_sweep</span>
-            Clear collection
-        </button>
+    <div class="basket-editor-filters btn-group" role="group"
+         aria-label="Filter collection">
+        <input type="checkbox" class="btn-check basket-editor-filter"
+               id="basket-filter-seen" data-filter="seen" checked autocomplete="off">
+        <label class="btn btn-outline-secondary" for="basket-filter-seen">Seen</label>
+
+        <input type="checkbox" class="btn-check basket-editor-filter"
+               id="basket-filter-dismissed" data-filter="dismissed" checked autocomplete="off">
+        <label class="btn btn-outline-secondary" for="basket-filter-dismissed">Dismissed</label>
+
+        <input type="checkbox" class="btn-check basket-editor-filter"
+               id="basket-filter-rated" data-filter="rated" checked autocomplete="off">
+        <label class="btn btn-outline-secondary" for="basket-filter-rated">Rated</label>
+    </div>
+
+    <div class="basket-editor-toolbar-end">
+        <p class="basket-editor-summary" aria-live="polite">
+            <span class="basket-editor-entry-count">0 documents</span>
+        </p>
+        <div class="basket-editor-actions">
+            <button id="basket-editor-review-button" class="btn btn-outline-secondary"
+                    type="button">
+                <span class="material-icons" aria-hidden="true">rate_review</span>
+                Review collection
+            </button>
+            <button id="basket-editor-clear-button" class="btn btn-outline-danger"
+                    type="button">
+                <span class="material-icons" aria-hidden="true">delete_sweep</span>
+                Clear collection
+            </button>
+        </div>
     </div>
 </div>
 
@@ -45,6 +62,6 @@
 
 <div class="basket-editor-empty" id="basket-editor-empty">
     <span class="material-icons" aria-hidden="true">bookmark_border</span>
-    <p>Your collection is empty. Add document numbers above, or rate documents
-        while browsing search results.</p>
+    <p id="basket-editor-empty-text">Your collection is empty. Add document numbers
+        above, or rate documents while browsing search results.</p>
 </div>

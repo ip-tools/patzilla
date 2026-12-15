@@ -8,12 +8,11 @@
         <a class="basket-editor-item-number monospace"
            href="<%= url %>" target="_blank" rel="noopener"
            title="Open document <%= number %>"><%= number %></a>
-        <% if (seen) { %>
-        <span class="badge text-bg-secondary">Seen</span>
-        <% } %>
-        <% if (dismiss) { %>
-        <span class="badge text-bg-warning">Dismissed</span>
-        <% } %>
+        <button type="button" class="btn btn-link basket-editor-item-copy"
+                title="Copy <%= number %> to clipboard"
+                aria-label="Copy <%= number %> to clipboard">
+            <span class="material-icons" aria-hidden="true">content_copy</span>
+        </button>
     </div>
     <div class="basket-editor-item-meta">
         <span class="basket-editor-item-rating"
@@ -23,6 +22,17 @@
             Added <%= added %>
         </span>
         <% } %>
+        <span class="basket-editor-item-badges">
+            <% if (seen) { %>
+            <span class="badge text-bg-secondary">Seen</span>
+            <% } %>
+            <% if (dismiss) { %>
+            <span class="badge text-bg-warning">Dismissed</span>
+            <% } %>
+            <% if (rated) { %>
+            <span class="badge text-bg-success">Rated</span>
+            <% } %>
+        </span>
     </div>
 </div>
 

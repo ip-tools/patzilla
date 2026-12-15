@@ -162,9 +162,21 @@ test('removes single documents and clears the collection', async ({ page }) => {
   await page.locator(basketInput).fill('US1234567A');
   await page.locator('#basket-editor-add-button').click();
   await expect(page.locator('.basket-entry-count')).toHaveText('2');
+
+  // Newest entries appear first.
+  await expect(page.locator('.basket-editor-item-number')).toHaveText(
+    ['US1234567A', 'EP1000000A1']
+  );
   await expectBasket(page, ['EP1000000A1', 'US1234567A']);
 
   await openBasketEditor(page);
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.locator(
+    '.basket-editor-item[data-document-number="US1234567A"] .basket-editor-item-copy'
+  ).click();
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText()))
+    .toBe('US1234567A');
+
   await page.locator(
     '.basket-editor-item-remove[data-document-number="EP1000000A1"]'
   ).click();
@@ -183,6 +195,76 @@ test('removes single documents and clears the collection', async ({ page }) => {
   await expect(page.locator(basketItems)).toHaveCount(0);
   await expect(page.locator('#basket-editor-empty')).toBeVisible();
   await expect(page.locator('#basket-editor-clear-button')).toBeDisabled();
+});
+
+test('filters seen, dismissed, and rated collection items', async ({ page }) => {
+  await createProject(page, 'Filter test');
+  await pasteNumbers(page, 'EP1000000A1\nUS1234567A\nWO2024012345A1');
+  await expectBasket(page, ['EP1000000A1', 'US1234567A', 'WO2024012345A1']);
+
+  await page.evaluate(() => {
+    window.navigatorApp.document_rate('EP1000000A1', 3, false);
+    window.navigatorApp.document_rate('US1234567A', null, true);
+    const entry = window.navigatorApp.basketModel.get_entry_by_number(
+      'WO2024012345A1'
+    );
+    return new Promise((resolve) => entry.save({seen: true}, {success: resolve}));
+  });
+
+  await page.waitForFunction(() => {
+    const basket = window.navigatorApp.basketModel;
+    return (
+      basket.get_entry_by_number('EP1000000A1')?.get('score') === 3 &&
+      basket.get_entry_by_number('US1234567A')?.get('dismiss') === true &&
+      basket.get_entry_by_number('WO2024012345A1')?.get('seen') === true
+    );
+  });
+
+  await openBasketEditor(page);
+  await expect(page.locator(basketItems)).toHaveCount(3);
+  await expect(page.locator(
+    '.basket-editor-item[data-document-number="EP1000000A1"] .basket-editor-item-meta .badge'
+  )).toHaveText('Rated');
+  await expect(page.locator(
+    '.basket-editor-item[data-document-number="US1234567A"] .basket-editor-item-meta .badge'
+  )).toHaveText('Dismissed');
+  await expect(page.locator(
+    '.basket-editor-item[data-document-number="WO2024012345A1"] .basket-editor-item-meta .badge'
+  )).toHaveText('Seen');
+  await expect(page.locator('.basket-editor-item-heading .badge')).toHaveCount(0);
+
+  // The dismissed item also updates the rating widget's blocked icon.
+  await expect(page.locator(
+    '.basket-editor-item[data-document-number="US1234567A"] input[name="dismiss"]'
+  )).toHaveValue('true');
+
+  // Unchecking a category filters its documents out.
+  await page.locator('label[for="basket-filter-rated"]').click();
+  await expect(page.locator(basketItems)).toHaveCount(2);
+  await expect(page.locator('.basket-editor-entry-count')).toHaveText(
+    '2 of 3 documents'
+  );
+  await expect(page.locator(
+    '.basket-editor-item[data-document-number="EP1000000A1"]'
+  )).toHaveCount(0);
+
+  await page.locator('label[for="basket-filter-dismissed"]').click();
+  await expect(page.locator(basketItems)).toHaveCount(1);
+
+  await page.locator('label[for="basket-filter-seen"]').click();
+  await expect(page.locator(basketItems)).toHaveCount(0);
+  await expect(page.locator('#basket-editor-empty-text')).toHaveText(
+    'No documents match the active filters.'
+  );
+  await expect(page.locator('#basket-editor-clear-button')).toBeEnabled();
+
+  for (const name of ['rated', 'dismissed', 'seen']) {
+    await page.locator(`label[for="basket-filter-${name}"]`).click();
+  }
+  await expect(page.locator(basketItems)).toHaveCount(3);
+  await expect(page.locator('.basket-editor-entry-count')).toHaveText(
+    '3 documents'
+  );
 });
 
 test('ships the basket with a configured submit field or the default payload field', async ({ page }) => {
@@ -307,6 +389,11 @@ test('rates a document without using an undefined storage key', async ({ page })
     );
     return entry && entry.get('score');
   })).toBe(3);
+
+  await openBasketEditor(page);
+  await expect(page.locator(
+    '.basket-editor-item[data-document-number="EP1000000A1"] .basket-editor-item-meta .badge'
+  )).toHaveText('Rated');
 
   expect(warnings).toEqual([]);
 });

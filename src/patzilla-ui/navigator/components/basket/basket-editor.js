@@ -30,6 +30,11 @@ export function setup_rating_widget(element, options) {
             }
         },
     });
+
+    // The plugin does not apply the initial dismiss option to its icon.
+    if (options.dismiss !== undefined) {
+        widget.raty('dismiss', Boolean(options.dismiss));
+    }
 }
 
 // Parse a user-provided list of document numbers.
@@ -59,11 +64,8 @@ const BasketEditorEntryView = View.extend({
         'change': 'render',
     },
 
-    attributes: function() {
-        return {
-            'data-document-number': this.model.get('number'),
-            'role': 'listitem',
-        };
+    attributes: {
+        'role': 'listitem',
     },
 
     events: {
@@ -79,6 +81,7 @@ const BasketEditorEntryView = View.extend({
         data.url = urlJoin(baseurl, '/view/pn/', number);
         data.seen = Boolean(data.seen);
         data.dismiss = Boolean(data.dismiss);
+        data.rated = Boolean(data.score);
         data.added = '';
         data.added_title = '';
 
@@ -92,12 +95,24 @@ const BasketEditorEntryView = View.extend({
     },
 
     onRender: function() {
+        this.el.setAttribute('data-document-number', this.model.get('number'));
+
         // Rating actions feed back into the shared collection model.
         setup_rating_widget($(this.el).find('.basket-editor-item-rating'), {
             number: this.model.get('number'),
             score: this.model.get('score'),
             dismiss: this.model.get('dismiss'),
         });
+
+        // Copy the sanitized document number from the current row.
+        navigatorApp.ui.copy_to_clipboard_bind_button(
+            'text/plain',
+            this.model.get('number'),
+            {
+                element: $(this.el).find('.basket-editor-item-copy')[0],
+                wrapper: this.el,
+            }
+        );
     },
 
     on_remove: function(event) {
@@ -119,18 +134,27 @@ export const BasketEditorView = CollectionView.extend({
     childViewContainer: '.basket-editor-list',
 
     viewFilter: function(child) {
-        // Ignore dangling entries left behind by older storage versions.
-        return Boolean(child.model.get('number'));
+        // Ignore dangling entries and rows hidden by the active filters.
+        return Boolean(child.model.get('number')) && this.is_visible(child.model);
+    },
+
+    viewComparator: function(view) {
+        // Show the most recently added document first. Collection order
+        // breaks ties when timestamps only have second precision.
+        var time = Date.parse(view.model.get('timestamp'));
+        var index = this.collection.indexOf(view.model);
+        return isNaN(time) ? -index : -time * 1000 - index;
     },
 
     collectionEvents: {
-        // Re-evaluate filtered rows when a fetched entry gets its number.
-        'change:number': 'filter',
+        // Re-sort and re-filter when fetched entries receive their state.
+        'change': 'sort',
     },
 
     events: {
         'submit .basket-editor-add': 'on_add',
         'paste #basket-editor-input': 'on_paste',
+        'change .basket-editor-filter': 'on_filter_change',
         'click #basket-editor-review-button': 'on_review',
         'click #basket-editor-clear-button': 'on_clear',
     },
@@ -138,6 +162,11 @@ export const BasketEditorView = CollectionView.extend({
     initialize: function(options) {
         options = options || {};
         this.model = options.model;
+        this.filters = {
+            seen: true,
+            dismissed: true,
+            rated: true,
+        };
         this.listenTo(this.model, 'change:add change:remove change:rate', this.update_summary);
         this.listenTo(this.collection, 'add remove reset change', this.update_summary);
     },
@@ -146,10 +175,33 @@ export const BasketEditorView = CollectionView.extend({
         this.update_summary();
     },
 
+    is_visible: function(model) {
+        var seen = Boolean(model.get('seen'));
+        var dismissed = Boolean(model.get('dismiss'));
+        var rated = Boolean(model.get('score'));
+
+        if (seen && !this.filters.seen) {
+            return false;
+        }
+        if (dismissed && !this.filters.dismissed) {
+            return false;
+        }
+        if (rated && !this.filters.rated) {
+            return false;
+        }
+        return true;
+    },
+
     get_entry_count: function() {
         return _.filter(this.collection.models, function(entry) {
             return Boolean(entry.get('number'));
         }).length;
+    },
+
+    get_visible_count: function() {
+        return _.filter(this.collection.models, function(entry) {
+            return Boolean(entry.get('number')) && this.is_visible(entry);
+        }, this).length;
     },
 
     update_summary: function() {
@@ -157,14 +209,28 @@ export const BasketEditorView = CollectionView.extend({
             return;
         }
 
-        var count = this.get_entry_count();
-        var label = count === 1 ? '1 document' : count + ' documents';
+        var total = this.get_entry_count();
+        var visible = this.get_visible_count();
+        var noun = total === 1 ? 'document' : 'documents';
+        var label;
+
+        if (visible === total) {
+            label = total + ' ' + noun;
+        } else {
+            label = visible + ' of ' + total + ' ' + noun;
+        }
 
         $(this.el).find('.basket-editor-entry-count').text(label);
-        $(this.el).find('.basket-editor-list').prop('hidden', count === 0);
-        $(this.el).find('.basket-editor-empty').prop('hidden', count > 0);
+        $(this.el).find('.basket-editor-list').prop('hidden', visible === 0);
+        $(this.el).find('.basket-editor-empty').prop('hidden', visible > 0);
+        $(this.el).find('#basket-editor-empty-text').text(
+            total === 0 ?
+                'Your collection is empty. Add document numbers above, or ' +
+                'rate documents while browsing search results.' :
+                'No documents match the active filters.'
+        );
         $(this.el).find('#basket-editor-review-button, #basket-editor-clear-button')
-            .prop('disabled', count === 0);
+            .prop('disabled', total === 0);
     },
 
     add_numbers: function(text) {
@@ -191,6 +257,14 @@ export const BasketEditorView = CollectionView.extend({
         event.preventDefault();
         var text = (event.originalEvent || event).clipboardData.getData('text');
         this.add_numbers(text);
+    },
+
+    on_filter_change: function(event) {
+        // Keep selected categories visible; checked means included.
+        var target = event.delegateTarget || event.target;
+        this.filters[$(target).data('filter')] = target.checked;
+        this.filter();
+        this.update_summary();
     },
 
     on_review: function(event) {
