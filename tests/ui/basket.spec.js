@@ -940,6 +940,91 @@ test('invalidates the collection cache as bulk entries become live', async ({ pa
   expect(result.stored).toHaveLength(2);
 });
 
+test('invalidates the collection cache when a seen update rolls back', async ({ page }) => {
+  await createProject(page, 'Seen rollback');
+
+  const result = await page.evaluate(async () => {
+    const model = window.navigatorApp.basketModel;
+    const localforage = window.Backbone.localforage.localforageInstance;
+    const originalSetItem = localforage.setItem;
+
+    await model.add('EP1000000A1');
+    const entry = model.get_entry_by_number('EP1000000A1');
+    entry.set('seen', true);
+    await model.persist_entry(entry);
+    model.invalidate_cache();
+
+    const before = model.get_numbers({seen: true});
+
+    let rejectWrite;
+    const gate = new Promise((resolve, reject) => { rejectWrite = reject; });
+    let startedResolve;
+    const started = new Promise((resolve) => { startedResolve = resolve; });
+    let delayed = false;
+    localforage.setItem = function(key) {
+      if (!delayed && key === entry.sync.localforageKey) {
+        delayed = true;
+        startedResolve();
+        return gate;
+      }
+      return originalSetItem.apply(localforage, arguments);
+    };
+
+    const add = model.add('EP1000000A1', {reset_seen: true});
+    await started;
+
+    // Simulate another cache purge while the temporary Seen state is live.
+    model.invalidate_cache();
+    const during = model.get_numbers({seen: true});
+
+    rejectWrite(new Error('forced seen failure'));
+    const outcome = await add.then(() => 'resolved', () => 'rejected');
+    localforage.setItem = originalSetItem;
+
+    return {
+      before,
+      during,
+      outcome,
+      seen: entry.get('seen'),
+      after: model.get_numbers({seen: true}),
+    };
+  });
+
+  expect(result.before).toEqual(['EP1000000A1']);
+  expect(result.during).toEqual([]);
+  expect(result.outcome).toBe('rejected');
+  expect(result.seen).toBe(true);
+  expect(result.after).toEqual(['EP1000000A1']);
+});
+
+test('deactivates the collection when project basket entries fail to load', async ({ page }) => {
+  await createProject(page, 'Activation failure');
+
+  await page.evaluate(() => {
+    const app = window.navigatorApp;
+    const basket = app.basketModel;
+    window.__basket = basket;
+    window.__fetchEntries = basket.fetch_entries;
+    basket.fetch_entries = () => Promise.reject(new Error('forced entries failure'));
+    app.project_activate(app.project);
+  });
+
+  await expect(page.locator('md-gb-snackbar [part="label"]').filter({
+    hasText: 'Could not load the document collection for project "Activation failure". Please try again.',
+  })).toHaveCount(1);
+  await expect.poll(
+    () => page.evaluate(() => Boolean(window.navigatorApp.basketModel))
+  ).toBe(false);
+
+  await page.evaluate(() => {
+    window.__basket.fetch_entries = window.__fetchEntries;
+    window.navigatorApp.project_activate(window.navigatorApp.project);
+  });
+  await expect.poll(
+    () => page.evaluate(() => Boolean(window.navigatorApp.basketModel))
+  ).toBe(true);
+});
+
 test('restores collection input when adding fails', async ({ page }) => {
   await createProject(page, 'Add failure');
   await openBasketEditor(page);

@@ -1152,6 +1152,19 @@ export const NavigatorApp = Application.extend({
                 $.when(basket.fetch_entries()).then(function() {
                     _this.basket_activate(basket);
                     register_project();
+                }, function(error) {
+                    // Do not leave another project's collection active after a
+                    // failed entry load or repair.
+                    console.error(
+                        'Error while fetching basket entries for project "' + projectname + '":',
+                        error
+                    );
+                    _this.basket_deactivate();
+                    register_project();
+                    _this.ui.notify(
+                        'Could not load the document collection for project "' + projectname + '". Please try again.',
+                        {type: 'error', icon: 'glyphicon-exclamation-sign'}
+                    );
                 });
             },
             error: function(e, error) {

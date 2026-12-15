@@ -274,6 +274,7 @@ export const BasketModel = Backbone.RelationalModel.extend({
                 return entry;
             }, function(error) {
                 entry.set('seen', previous);
+                _this.invalidate_cache();
                 throw error;
             });
         }
