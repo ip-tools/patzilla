@@ -222,6 +222,153 @@ test('escapes document numbers in the collection editor', async ({ page }) => {
   expect(await page.evaluate(() => window.__xss)).toBeUndefined();
 });
 
+test('handles editor edge cases and review action', async ({ page }) => {
+  await createProject(page, 'Editor edge cases');
+  await openBasketEditor(page);
+
+  // Empty submissions are ignored.
+  await page.locator('#basket-editor-add-button').click();
+  await expect(page.locator(basketItems)).toHaveCount(0);
+
+  // Exercise the rating controller action callback.
+  await page.evaluate(() => {
+    const widget = document.createElement('span');
+    widget.id = 'test-rating-widget';
+    widget.className = 'rating-widget';
+    widget.dataset.documentNumber = 'EP1000000A1';
+    document.body.append(widget);
+    window.__ratingAction = undefined;
+    window.navigatorApp.rating.setup_ui({
+      callback: (number, score, dismiss) => {
+        window.__ratingAction = {number, score, dismiss};
+      },
+    });
+  });
+  await page.locator('#test-rating-widget img[alt="3"]').click();
+  await expect.poll(() => page.evaluate(() => {
+    const action = window.__ratingAction;
+    return action && {
+      number: action.number,
+      score: Number(action.score),
+      dismiss: action.dismiss,
+    };
+  })).toEqual({
+    number: 'EP1000000A1',
+    score: 3,
+    dismiss: false,
+  });
+  await page.evaluate(() => document.querySelector('#test-rating-widget')?.remove());
+
+  // A row rating uses the shared document_rate path.
+  await page.locator(basketInput).fill('EP1000000A1');
+  await page.locator(basketInput).press('Enter');
+  await expect(page.locator(basketItems)).toHaveCount(1);
+  await page.locator('.basket-editor-item-rating img[alt="3"]').click();
+  await expect.poll(() => page.evaluate(() => Number(
+    window.navigatorApp.basketModel.get_entry_by_number('EP1000000A1')?.get('score')
+  ))).toBe(3);
+
+  // Completing a partially typed number leaves pasted text to the browser.
+  const pasteState = await page.evaluate(() => {
+    const view = window.navigatorApp.basketView.editorView;
+    const input = document.querySelector('#basket-editor-input');
+    let prevented = false;
+    input.value = 'EP';
+    view.on_paste({
+      delegateTarget: input,
+      preventDefault: () => { prevented = true; },
+    });
+    const value = input.value;
+    input.value = '';
+    return {prevented, value};
+  });
+  expect(pasteState).toEqual({prevented: false, value: 'EP'});
+
+  // The editor Review button activates the review workspace.
+  await page.evaluate(() => {
+    window.__reviewCalled = false;
+    window.navigatorApp.basketModel.review = () => {
+      window.__reviewCalled = true;
+    };
+  });
+  await page.locator('#basket-editor-review-button').click();
+  await expect(page.locator('#project-workspace-tab-review')).toHaveClass(/active/);
+  expect(await page.evaluate(() => window.__reviewCalled)).toBe(true);
+
+  await page.locator('#project-workspace-tab-edit').click();
+  await page.evaluate(() => {
+    const view = window.navigatorApp.basketView.editorView;
+    view.scroll_to_entry('MISSING');
+
+    const element = view.el;
+    view.el = null;
+    view.update_summary();
+    view.el = element;
+  });
+});
+
+test('covers collection model edge cases', async ({ page }) => {
+  await createProject(page, 'Model edge cases');
+  await openBasketEditor(page);
+  await page.locator(basketInput).fill('EP1000000A1');
+  await page.locator(basketInput).press('Enter');
+  await expect(page.locator(basketItems)).toHaveCount(1);
+
+  const state = await page.evaluate(async () => {
+    const model = window.navigatorApp.basketModel;
+
+    const missingRemove = await model.remove('MISSING').then(
+      () => 'resolved', () => 'rejected'
+    );
+
+    const save = model.save;
+    model.save = function(attributes, options) {
+      options.error();
+      return model;
+    };
+    const removeError = await model.remove('EP1000000A1').then(
+      () => 'resolved', () => 'rejected'
+    );
+    model.save = save;
+
+    const emptyClear = await model.clear().then(
+      () => 'resolved', () => 'rejected'
+    );
+
+    await model.add('US1234567A');
+    model.save = function(attributes, options) {
+      options.error();
+      return model;
+    };
+    const clearError = await model.clear().then(
+      () => 'resolved', () => 'rejected'
+    );
+    model.save = save;
+
+    const view = window.navigatorApp.basketView;
+    const get = view.model.get;
+    view.dispose_editor();
+    view.model.get = function(attribute) {
+      if (attribute === 'entries') {
+        return null;
+      }
+      return get.apply(this, arguments);
+    };
+    view.setup_editor();
+    view.model.get = get;
+    view.setup_editor();
+
+    return {missingRemove, removeError, emptyClear, clearError};
+  });
+
+  expect(state).toEqual({
+    missingRemove: 'resolved',
+    removeError: 'rejected',
+    emptyClear: 'resolved',
+    clearError: 'rejected',
+  });
+});
+
 test('filters seen, dismissed, rated, and new collection items', async ({ page }) => {
   await createProject(page, 'Filter test');
   await pasteNumbers(page, 'EP1000000A1\nUS1234567A\nWO2024012345A1\nDE1000000A1');
