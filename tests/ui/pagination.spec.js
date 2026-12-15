@@ -9,7 +9,7 @@ test('renders the pagination widget with an editable page input', async ({ page 
 
   await page.waitForFunction(() => Boolean(window.navigatorApp?.paginationViewBottom));
 
-  // Render the pager directly, without running a search against an upstream
+  // Render the pagers directly, without running a search against an upstream
   // data source.
   await page.evaluate(() => {
     window.navigatorApp.metadata.set({
@@ -19,6 +19,7 @@ test('renders the pagination widget with an editable page input', async ({ page 
       maximum_results: 1000,
       pagination_current_page: 1,
     });
+    window.navigatorApp.paginationViewTop.render();
     window.navigatorApp.paginationViewBottom.render();
   });
 
@@ -32,10 +33,11 @@ test('renders the pagination widget with an editable page input', async ({ page 
   await input.fill('2');
   await expect(input).toHaveValue('2');
 
-  // Keep the Start search action aligned with the height of the pager widget.
+  // Keep the Start search action aligned with the pager widget next to it.
   const searchBox = await page.locator('.btn-query-perform').boundingBox();
-  const pagerBox = await pager.boundingBox();
-  expect(Math.abs(searchBox.height - pagerBox.height)).toBeLessThanOrEqual(1);
+  const topPagerBox = await page.locator('#ops-pagination-region-top .pagination').boundingBox();
+  expect(Math.abs(searchBox.height - topPagerBox.height)).toBeLessThanOrEqual(1);
+  expect(Math.abs(searchBox.y - topPagerBox.y)).toBeLessThanOrEqual(1);
 
   // The plugin must attach to the same jQuery instance the application uses.
   expect(await page.evaluate(() => typeof window.jQuery?.fn.jqPagination))
