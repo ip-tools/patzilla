@@ -151,6 +151,17 @@ test.describe('header actions', () => {
     await expect(spinner).toBeVisible();
     await expect(startIcon).toBeVisible();
 
+    // The spinner must rotate in place, not orbit around the button.
+    const spinnerCenter = () => spinner.evaluate((element) => {
+      const box = element.getBoundingClientRect();
+      return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    });
+    const firstCenter = await spinnerCenter();
+    await page.waitForTimeout(250);
+    const secondCenter = await spinnerCenter();
+    expect(Math.abs(firstCenter.x - secondCenter.x)).toBeLessThan(1);
+    expect(Math.abs(firstCenter.y - secondCenter.y)).toBeLessThan(1);
+
     await page.evaluate(() => window.navigatorApp.ui.indicate_activity(false));
     await expect(icon).toBeVisible();
     await expect(spinner).toBeHidden();

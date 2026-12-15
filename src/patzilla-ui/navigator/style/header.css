@@ -200,8 +200,13 @@ i.circle-icon {
     position: absolute;
     right: 0.2rem;
     bottom: 0.2rem;
+    display: inline-block;
+    width: 1em;
+    height: 1em;
     font-size: 0.8rem;
     line-height: 1;
+    text-align: center;
+    transform-origin: 50% 50%;
 }
 
 #menu-region,
