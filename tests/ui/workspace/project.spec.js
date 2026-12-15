@@ -142,6 +142,50 @@ test('runs the review action from the review tab', async ({ page }) => {
   await expect(page.locator('#project-workspace-pane-search')).toBeVisible();
 });
 
+test('shows search activity in the result metadata on the search and review tabs', async ({ page }) => {
+  const pending = [];
+  await page.route('**/api/ops/published-data/search**', (route) => {
+    pending.push(route);
+  });
+
+  await openNavigator(page);
+  await page.waitForFunction(() => Boolean(window.navigatorApp?.basketModel));
+
+  const spinner = page.locator('#pagination-info .pagination-info-spinner');
+  const total = page.locator('#result-count-total');
+  const waitForRequest = () => page.waitForRequest('**/api/ops/published-data/search**');
+  const fulfillSearch = async () => {
+    await expect.poll(() => pending.length).toBeGreaterThan(0);
+    await pending.shift().fulfill({ status: 404, body: '' });
+  };
+
+  // The Search tab displays the spinner in place of the total result count.
+  await page.locator('#querybuilder-flavor-chooser [data-value="cql"]').click();
+  await expect(page.locator('#query')).toBeVisible();
+  await page.locator('#query').fill('title=test');
+  let request = waitForRequest();
+  await page.locator('.btn-query-perform').click();
+  await request;
+  await expect(spinner).toBeVisible();
+  await expect(total).toBeHidden();
+  await fulfillSearch();
+  await expect(spinner).toBeHidden();
+  await expect(total).toBeVisible();
+
+  // The Review tab uses the same search machinery and spinner.
+  await page.evaluate(async () => {
+    await window.navigatorApp.basketModel.add('EP1000000A1');
+  });
+  request = waitForRequest();
+  await page.locator('#project-workspace-tab-review').click();
+  await request;
+  await expect(spinner).toBeVisible();
+  await expect(total).toBeHidden();
+  await fulfillSearch();
+  await expect(spinner).toBeHidden();
+  await expect(total).toBeVisible();
+});
+
 test('keeps the current tab when the review collection is empty', async ({ page }) => {
   await openNavigator(page);
 

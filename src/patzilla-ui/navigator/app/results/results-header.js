@@ -5,6 +5,8 @@
 import {View} from 'marionette';
 const {dispose_bootstrap_components} = require("patzilla.lib.util");
 
+require('./style.css');
+
 export const MetadataView = View.extend({
     tagName: "div",
     template: require('./results-header.html'),

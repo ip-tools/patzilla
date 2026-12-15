@@ -2,6 +2,8 @@
 
 ## Development
 
+- [ui] Show the search activity spinner in place of the total result count in
+  the result metadata while searching and reviewing.
 - [license] Dropped the EUPL-1.2 grant; PatZilla is now licensed under
   AGPL-3.0 only. The EUPL grants rights unconditionally and offers no
   counterpart to the AGPL Section 7 additional terms, so keeping it would have

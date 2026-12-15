@@ -139,11 +139,15 @@ test.describe('header actions', () => {
     const icon = search.locator('.material-icons');
     const spinner = search.locator('.header-search-spinner');
     const startIcon = page.locator('.btn-query-perform .glyphicon-search');
+    const total = page.locator('#result-count-total');
+    const metadataSpinner = page.locator('#pagination-info .pagination-info-spinner');
 
     await expect(icon).toBeVisible();
     await expect(icon).toHaveText('search');
     await expect(spinner).toBeHidden();
     await expect(startIcon).toBeVisible();
+    await expect(metadataSpinner).toBeHidden();
+    await expect(total).toBeVisible();
 
     const center = (locator) => locator.evaluate((element) => {
       const box = element.getBoundingClientRect();
@@ -155,6 +159,13 @@ test.describe('header actions', () => {
     await expect(icon).toBeHidden();
     await expect(spinner).toBeVisible();
     await expect(startIcon).toBeVisible();
+    await expect(metadataSpinner).toBeVisible();
+    await expect(total).toBeHidden();
+
+    // A metadata rerender while searching must keep the spinner visible.
+    await page.evaluate(() => window.navigatorApp.metadataView.render());
+    await expect(metadataSpinner).toBeVisible();
+    await expect(total).toBeHidden();
 
     // The spinner replaces the icon and rotates in place, without orbiting.
     const firstCenter = await center(spinner);
@@ -169,6 +180,8 @@ test.describe('header actions', () => {
     await expect(icon).toBeVisible();
     await expect(spinner).toBeHidden();
     await expect(startIcon).toBeVisible();
+    await expect(metadataSpinner).toBeHidden();
+    await expect(total).toBeVisible();
   });
 
   test('hides the search action in liveview and print modes', async ({ page }) => {
