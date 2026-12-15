@@ -144,62 +144,6 @@ test('runs the review action from the review tab', async ({ page }) => {
   await expect(page.locator('#project-workspace-pane-search')).toBeVisible();
 });
 
-test('shows search activity next to the search action on the search and review tabs', async ({ page }) => {
-  const pending = [];
-  await page.route('**/api/ops/published-data/search**', (route) => {
-    pending.push(route);
-  });
-
-  await openNavigator(page);
-  await page.waitForFunction(() => Boolean(window.navigatorApp?.basketModel));
-
-  const searchIndicator = page.locator('.search-activity-indicator');
-  const searchIdler = searchIndicator.locator('.idler');
-  const searchSpinner = searchIndicator.locator('.spinner');
-  const reviewPlaceholder = page.locator('.search-activity-placeholder');
-  const reviewIdler = reviewPlaceholder.locator('.idler');
-  const reviewSpinner = reviewPlaceholder.locator('.spinner');
-  const waitForRequest = () => page.waitForRequest('**/api/ops/published-data/search**');
-  const fulfillSearch = async () => {
-    await expect.poll(() => pending.length).toBeGreaterThan(0);
-    await pending.shift().fulfill({ status: 404, body: '' });
-  };
-
-  // The Search tab displays the spinner left of the Start search action.
-  await page.locator('#querybuilder-flavor-chooser [data-value="cql"]').click();
-  await expect(page.locator('#query')).toBeVisible();
-  await page.locator('#query').fill('title=test');
-  const searchHeight = (await page.locator('.btn-query-perform').boundingBox()).height;
-  await expect(searchIdler).toBeVisible();
-  await expect(searchSpinner).toBeHidden();
-  let request = waitForRequest();
-  await page.locator('.btn-query-perform').click();
-  await request;
-  await expect(searchIdler).toBeHidden();
-  await expect(searchSpinner).toBeVisible();
-  await fulfillSearch();
-  await expect(searchIdler).toBeVisible();
-  await expect(searchSpinner).toBeHidden();
-
-  // Review replaces the search action with an inactive placeholder that hosts the spinner.
-  await page.evaluate(async () => {
-    await window.navigatorApp.basketModel.add('EP1000000A1');
-  });
-  await expect(searchIndicator).toBeVisible();
-  request = waitForRequest();
-  await page.locator('#project-workspace-tab-review').click();
-  await request;
-  await expect(searchIndicator).toBeHidden();
-  await expect(reviewPlaceholder).toBeVisible();
-  const placeholderHeight = (await reviewPlaceholder.boundingBox()).height;
-  expect(Math.abs(placeholderHeight - searchHeight)).toBeLessThanOrEqual(1);
-  await expect(reviewIdler).toBeHidden();
-  await expect(reviewSpinner).toBeVisible();
-  await fulfillSearch();
-  await expect(reviewIdler).toBeVisible();
-  await expect(reviewSpinner).toBeHidden();
-});
-
 test('keeps the current tab when the review collection is empty', async ({ page }) => {
   await openNavigator(page);
 

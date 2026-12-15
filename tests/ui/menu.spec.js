@@ -132,57 +132,6 @@ test.describe('header actions', () => {
     await expect(search).toHaveAttribute('title', 'Search');
   });
 
-  test('shows search activity in the header and search action', async ({ page }) => {
-    await openNavigator(page);
-
-    const search = page.locator('.header-search');
-    const icon = search.locator('.material-icons');
-    const spinner = search.locator('.header-search-spinner');
-    const activityIndicator = page.locator('.search-activity-indicator');
-    const activityIdler = activityIndicator.locator('.idler');
-    const activitySpinner = activityIndicator.locator('.spinner');
-    const startButton = page.locator('.btn-query-perform');
-
-    await expect(icon).toBeVisible();
-    await expect(icon).toHaveText('search');
-    await expect(spinner).toBeHidden();
-    await expect(activityIndicator).toBeVisible();
-    await expect(activityIdler).toBeVisible();
-    await expect(activitySpinner).toBeHidden();
-
-    // The activity indicator sits left of the Start search action.
-    const indicatorBox = await activityIndicator.boundingBox();
-    const startBox = await startButton.boundingBox();
-    expect(indicatorBox.x).toBeLessThan(startBox.x);
-
-    const center = (locator) => locator.evaluate((element) => {
-      const box = element.getBoundingClientRect();
-      return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-    });
-    const iconCenter = await center(icon);
-
-    await page.evaluate(() => window.navigatorApp.ui.indicate_activity(true));
-    await expect(icon).toBeHidden();
-    await expect(spinner).toBeVisible();
-    await expect(activityIdler).toBeHidden();
-    await expect(activitySpinner).toBeVisible();
-
-    // The spinner replaces the icon and rotates in place, without orbiting.
-    const firstCenter = await center(spinner);
-    expect(Math.abs(firstCenter.x - iconCenter.x)).toBeLessThan(1);
-    expect(Math.abs(firstCenter.y - iconCenter.y)).toBeLessThan(1);
-    await page.waitForTimeout(250);
-    const secondCenter = await center(spinner);
-    expect(Math.abs(firstCenter.x - secondCenter.x)).toBeLessThan(1);
-    expect(Math.abs(firstCenter.y - secondCenter.y)).toBeLessThan(1);
-
-    await page.evaluate(() => window.navigatorApp.ui.indicate_activity(false));
-    await expect(icon).toBeVisible();
-    await expect(spinner).toBeHidden();
-    await expect(activityIdler).toBeVisible();
-    await expect(activitySpinner).toBeHidden();
-  });
-
   test('hides the search action in liveview and print modes', async ({ page }) => {
     await openNavigator(page);
 

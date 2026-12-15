@@ -15,6 +15,17 @@ require('jquery-caret-plugin/dist/jquery.caret');
 
 const SearchActionsView = View.extend({
     template: require('./search-actions.html'),
+
+    onRender: function() {
+        // Keep the Start search help below the button; Popper would otherwise
+        // flip it to the right when the toolbar's clipping region applies.
+        $(this.el).find('.btn-query-perform').each(function() {
+            bootstrap.Popover.getOrCreateInstance(this, {
+                placement: 'bottom',
+                fallbackPlacements: ['bottom'],
+            });
+        });
+    },
 });
 
 const QueryBuilderView = View.extend({
