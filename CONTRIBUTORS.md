@@ -3,18 +3,18 @@
 Here is an alphabetically-ordered list of
 the people who contributed to this software:
 
-- Alexander Wagner <https://ip7.tech/>
-- Andreas Büchler <https://www.coperion.com/>
+- Alexander Wagner <https://www.ip7.tech/ueber-uns/>
+- Andreas Büchler <https://www.ipserviceworld.com/speaker/andreas-buechler.html>
 - Andreas Motl <mailto:andreas.motl@elmyra.de>
-- Andreas Sykora <http://q-ip.de/de/menschen.html#Syko_Content_Btn>
+- Andreas Sykora <https://www.skpat.de/en/team.html#Team-Syko>
 - Andrii Danyleiko <https://github.com/DefteZ>
 - Arne Krüger <https://depa.tech/>
 - Benjamin Walter <mailto:b.walter@europatent.net>
-- David Santamauro <https://www.ificlaims.com/about-team.htm>
+- David Santamauro <https://www.ificlaims.com/about-us/>
 - Devraj Pal <https://github.com/itzzdev09>
 - Erik Zscherpe <http://blumpatentrecherchen.de/>
-- Ernst Fischer <https://www.pateris.de/dr-ernst-fischer/>
-- Felix Berkemeier <https://www.patente.de/en/dr-felix-berkemeier.html>
+- Ernst Fischer <https://www.patcos.de/#ansprechpartner>
+- Felix Berkemeier <https://www.patente.de/de/team/dr-felix-berkemeier/>
 - Frank Heider <https://github.com/frankheider>
 - Gaby Strauß <[VdPM]>
 - Johannes Steimel <https://www.festool.com/>
@@ -32,6 +32,7 @@ the people who contributed to this software:
 - Siegfried Greiner <http://greiner-mv.de/>
 - Steffen Köhler <mailto:s.koehler@europatent.net>
 - Uwe Spadaccini <https://www.infovida.de/ueber-infovida.html>
+- Vasily P. Vlasov <https://github.com/vasilypvlasov>
 - Walter Behmann <https://github.com/WalBeh>
 - Wilhelm von Krüchten <[VdPM]>
 - Wolf-Rüdiger von Gartzen <mailto:info@innovationship.de>
