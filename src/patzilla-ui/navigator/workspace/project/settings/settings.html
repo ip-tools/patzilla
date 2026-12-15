@@ -1,0 +1,77 @@
+<%
+// -*- coding: utf-8 -*-
+// (c) 2014-2026 Andreas Motl, Elmyra UG
+%>
+
+<div id="settings-panel" class="workspace-panel">
+
+    <h2 class="workspace-panel-title">Settings</h2>
+    <p class="text-muted">
+        Configure the display behavior and manage the data of the current project.
+    </p>
+
+    <!-- Rename project -->
+    <section class="settings-section">
+        <h3 class="settings-section-title">Rename project</h3>
+
+        <label class="form-label" for="project-settings-name">Project name</label>
+        <div class="settings-rename">
+            <input id="project-settings-name" type="text" class="form-control"
+                   autocomplete="off" aria-describedby="project-rename-error">
+            <button id="project-rename-button" type="button" class="btn btn-outline-secondary">
+                Rename
+            </button>
+        </div>
+        <div id="project-rename-error" class="settings-error" role="alert"></div>
+    </section>
+
+    <!-- Features -->
+    <section class="settings-section">
+        <h3 class="settings-section-title">Features</h3>
+
+        <label class="form-check form-switch settings-toggle" id="mode-seen-fade-button" for="mode-seen-fade">
+            <input type="checkbox" class="form-check-input" id="mode-seen-fade">
+            <span class="form-check-label">Fade »seen« documents</span>
+        </label>
+        <p class="form-text">
+            Display documents which have already been reviewed with reduced opacity.
+        </p>
+    </section>
+
+    <!-- Danger Zone -->
+    <section class="settings-section settings-danger-zone">
+        <h3 class="settings-section-title">Danger Zone</h3>
+
+        <div class="settings-action">
+            <div class="settings-action-text">
+                <strong>Delete current project</strong>
+                <p class="form-text">Remove the project, its queries, and its collection.</p>
+            </div>
+            <button id="project-delete-button" type="button" class="btn btn-outline-danger">
+                <i class="glyphicon glyphicon-trash glyphicon-large"></i> &nbsp; Delete current project
+            </button>
+        </div>
+
+        <div class="settings-action">
+            <div class="settings-action-text">
+                <strong>Import from JSON file</strong>
+                <p class="form-text">Import a previously exported project into this browser database.</p>
+            </div>
+            <button id="project-import-button" type="button" class="btn btn-outline-secondary">
+                <i class="glyphicon glyphicon-folder-open glyphicon-large"></i> &nbsp; Import from JSON file
+            </button>
+            <input type="file" id="project-import-file" class="display-none"/>
+        </div>
+
+        <div class="settings-action">
+            <div class="settings-action-text">
+                <strong>Export to JSON file</strong>
+                <p class="form-text">Download the current project including its collection and comments.</p>
+            </div>
+            <button id="project-export-button" type="button" class="btn btn-outline-secondary">
+                <i class="glyphicon glyphicon-save glyphicon-large"></i> &nbsp; Export to JSON file
+            </button>
+        </div>
+    </section>
+
+</div>

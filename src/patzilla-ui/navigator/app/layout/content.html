@@ -1,52 +1,51 @@
 <%
 // -*- coding: utf-8 -*-
-// (c) 2013-2017 Andreas Motl, Elmyra UG
+// (c) 2013-2026 Andreas Motl, Elmyra UG
 %>
 
-<div class="container-fluid">
+<div class="container-fluid workspace">
 
-    <!-- basket controls and query builder -->
-    <div class="row do-not-print non-liveview" id="querybuilder-basket-area">
+    <%= require('../../workspace/project/tabs.html')({config: config}) %>
 
-        <!-- basket controls -->
-        <div class="col-12">
-            <div class="project-basket-toolbar" id="project-basket-toolbar">
+    <div class="workspace-panes">
 
-                <!-- basket controls -->
-                <% if (config.get('ship-mode') != 'single-bibdata') { %>
-                <div id="basket-region"></div>
-                <% } %>
+        <!-- Search -->
+        <section class="workspace-pane active" id="project-workspace-pane-search"
+                 role="tabpanel" aria-labelledby="project-workspace-tab-search">
 
-                <!-- project actions -->
-                <div id="project-actions-area"></div>
-
+            <!-- query builder -->
+            <div class="do-not-print non-liveview" id="querybuilder-basket-area">
+                <div class="row">
+                    <div class="col-12" id="querybuilder-region">&nbsp;</div>
+                </div>
             </div>
-        </div>
 
-        <!-- querybuilder -->
-        <div class="col-12" id="querybuilder-region">&nbsp;</div>
+            <!-- search actions and pager top -->
+            <div class="search-pager-toolbar do-not-print">
+                <div id="search-actions-region"></div>
+                <div class="pager-area" id="ops-pagination-region-top"></div>
+            </div>
+
+            <!-- metadata -->
+            <div id="ops-metadata-region"></div>
+
+            <!-- notifications and alerts -->
+            <div id="alert-area"></div>
+            <div id="info-area"></div>
+
+            <!-- results -->
+            <div id="ops-collection-region"></div>
+
+            <!-- pager bottom -->
+            <div class="pager-area do-not-print" id="ops-pagination-region-bottom"></div>
+
+        </section>
+
+        <%= require('../../workspace/project/panes.html')({}) %>
 
     </div>
 
-    <!-- search actions and pager top -->
-    <div class="search-pager-toolbar do-not-print">
-        <div id="search-actions-region"></div>
-        <div class="pager-area" id="ops-pagination-region-top"></div>
-    </div>
-
+    <!-- modal dialog area -->
     <div id="modal-area"></div>
-
-    <!-- metadata -->
-    <div id="ops-metadata-region"></div>
-
-    <!-- notifications and alerts -->
-    <div id="alert-area"></div>
-    <div id="info-area"></div>
-
-    <!-- results -->
-    <div id="ops-collection-region"></div>
-
-    <!-- pager bottom -->
-    <div class="pager-area do-not-print" id="ops-pagination-region-bottom"></div>
 
 </div>

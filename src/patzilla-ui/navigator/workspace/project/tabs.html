@@ -1,0 +1,55 @@
+<%
+// -*- coding: utf-8 -*-
+// (c) 2026 Andreas Motl <andreas.motl@ip-tools.org>
+%>
+
+<!-- Workspace tabs and persistent collection status -->
+<div class="workspace-header do-not-print non-liveview">
+
+    <!-- Primary workspace navigation -->
+    <nav class="workspace-tabbar" role="tablist" aria-label="Workspace">
+        <button type="button" class="workspace-tab active" id="project-workspace-tab-search"
+                role="tab" data-workspace-tab="search"
+                aria-controls="project-workspace-pane-search" aria-selected="true">
+            <span class="material-icons" aria-hidden="true">search</span>
+            Search
+        </button>
+        <button type="button" class="workspace-tab" id="project-workspace-tab-edit"
+                role="tab" data-workspace-tab="edit"
+                aria-controls="project-workspace-pane-edit" aria-selected="false">
+            <span class="material-icons" aria-hidden="true">edit</span>
+            Edit
+        </button>
+        <button type="button" class="workspace-tab workspace-tab-action" id="project-workspace-tab-review"
+                role="tab" data-workspace-tab="review"
+                aria-controls="project-workspace-pane-search" aria-selected="false"
+                title="Review the current collection">
+            <span class="material-icons" aria-hidden="true">rate_review</span>
+            Review
+        </button>
+        <button type="button" class="workspace-tab" id="project-workspace-tab-export"
+                role="tab" data-workspace-tab="export"
+                aria-controls="project-workspace-pane-export" aria-selected="false">
+            <span class="material-icons" aria-hidden="true">file_download</span>
+            Export
+        </button>
+        <button type="button" class="workspace-tab" id="project-workspace-tab-keywords"
+                role="tab" data-workspace-tab="keywords"
+                aria-controls="project-workspace-pane-keywords" aria-selected="false">
+            <span class="material-icons" aria-hidden="true">local_offer</span>
+            Keywords
+        </button>
+        <button type="button" class="workspace-tab" id="project-workspace-tab-settings"
+                role="tab" data-workspace-tab="settings"
+                aria-controls="project-workspace-pane-settings" aria-selected="false">
+            <span class="material-icons" aria-hidden="true">settings</span>
+            Settings
+        </button>
+    </nav>
+
+    <!-- Collection counters and submit action stay visible across tabs -->
+    <% if (config.get('ship-mode') != 'single-bibdata') { %>
+    <div id="basket-region" class="workspace-basket-status"></div>
+    <% } %>
+
+</div>

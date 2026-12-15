@@ -608,7 +608,7 @@ Backbone.Relational.store.addModelScope({
 });
 
 
-// Renders basket controls and owns the collection editor modal.
+// Renders basket controls and owns the collection editor panel.
 export const BasketView = View.extend({
 
     template: require('./basket.html'),
@@ -637,42 +637,31 @@ export const BasketView = View.extend({
     },
 
     setup_editor: function() {
-        // Create the editor modal once and attach it outside the toolbar.
+        // Mount the collection editor into its dedicated workspace pane.
+        if (this.editorEl) {
+            return;
+        }
+        var container = $('#basket-editor-panel');
+        if (!container.length) {
+            console.warn('Collection editor container not available.');
+            return;
+        }
         this.editorEl = $(this.editorTemplate({
             numbers_display: '',
         }));
-        this.editorEl.on('hidden.bs.modal', () => {
-            this.editorOpen = false;
-            if (this.editorEl) {
-                this.el.querySelector('#basket-editor-button')?.focus();
-            }
-        });
-        this.editorEl.appendTo('body');
+        this.editorEl.appendTo(container);
     },
 
     dispose_editor: function() {
         if (!this.editorEl) {
             return;
         }
-        var editor = this.editorEl;
+        this.editorEl.remove();
         delete this.editorEl;
-        var instance = bootstrap.Modal.getInstance(editor[0]);
-        var cleanup = () => {
-            instance && instance.dispose();
-            editor.remove();
-        };
-        if (instance && this.editorOpen) {
-            // Bootstrap ignores hide() during the opening transition.
-            editor.one('shown.bs.modal', () => instance.hide());
-            editor.one('hidden.bs.modal', cleanup);
-            instance.hide();
-        } else {
-            cleanup();
-        }
     },
 
     update_editor: function() {
-        // Keep the editor textarea in sync with the current collection.
+        // Keep the editor in sync with the current project and collection.
         if (!this.editorEl) {
             return;
         }
@@ -680,13 +669,10 @@ export const BasketView = View.extend({
         this.editorEl.find('#basket').val(data['numbers_display'] || '');
     },
 
-    open_editor: function() {
-        // Refresh title and content before opening the editor.
+    prepare_editor: function() {
+        // Refresh the editor when its workspace tab is activated.
+        this.setup_editor();
         this.update_editor();
-        var project = navigatorApp.project;
-        this.editorEl.find('#basket-editor-title').text(project ? project.get('name') : '');
-        this.editorOpen = true;
-        bootstrap.Modal.getOrCreateInstance(this.editorEl[0]).show();
     },
 
     submit_to_ship: function() {
@@ -760,36 +746,29 @@ export const BasketView = View.extend({
         // only enable submit button, if ship url is given
         var ship_url = navigatorApp.options.config.get('ship-url');
         var $submit = $('#basket-submit-button');
-        var $editor = $('#basket-editor-button');
         if (ship_url) {
             $submit.show();
-            $editor.removeClass('rounded-start');
         } else {
             $submit.hide();
-            $editor.addClass('rounded-start');
         }
 
         // Update the collection editor and keep it in sync with the model.
         this.update_editor();
 
         // import clipboard content by intercepting paste event
-        this.editorEl.find('#basket').off('paste').on('paste', function(e) {
-            e.preventDefault();
-            var text = (e.originalEvent || e).clipboardData.getData('text');
-            var entries = text.split(/[,;\r\n]/);
-            _.each(entries, function(entry) {
-                entry = sanitize_non_ascii(entry);
-                if (entry) {
-                    _this.model.add(entry);
-                }
+        if (this.editorEl) {
+            this.editorEl.find('#basket').off('paste').on('paste', function(e) {
+                e.preventDefault();
+                var text = (e.originalEvent || e).clipboardData.getData('text');
+                var entries = text.split(/[,;\r\n]/);
+                _.each(entries, function(entry) {
+                    entry = sanitize_non_ascii(entry);
+                    if (entry) {
+                        _this.model.add(entry);
+                    }
+                });
             });
-        });
-
-        // open the collection editor
-        $('#basket-editor-button').off('click').on('click', function(event) {
-            event.preventDefault();
-            _this.open_editor();
-        });
+        }
 
         // basket import
         $('#basket-import-button').off('click').on('click', function(e) {
@@ -797,15 +776,6 @@ export const BasketView = View.extend({
             return false;
         });
 
-        // review feature: trigger search from basket content
-        $('#basket-review-button').off('click').on('click', function(event) {
-            event.preventDefault();
-            if (_this.check_empty({kind: 'review', icon: 'glyphicon-indent-left', seen: false})) { return; }
-
-            // Start review mode
-            navigatorApp.metadata.resetSomeDefaults(['pagination_current_page', 'page_size']);
-            _this.model.review();
-        });
         // disable counter buttons, required to retain popover
         $('#basket-entry-count-button,#basket-seen-count-button').off('click').on('click', function(event) {
             event.preventDefault();
@@ -819,34 +789,10 @@ export const BasketView = View.extend({
             _this.submit_to_ship();
         });
 
-
-        // Export Dossier
-        $('#dossier-export-button').off('click').on('click', function(event) {
-
-            if (!navigatorApp.component_enabled('export')) {
-                var message = 'Export feature not enabled.';
-                console.warn(message);
-                navigatorApp.ui.notify(message, {type: 'warning', icon: 'glyphicon-save'});
-                return;
-            }
-
-            // Don't export empty baskets
-            if (_this.check_empty({kind: 'export'})) {
-                return;
-            }
-
-            // Open shiny export dialog
-            navigatorApp.exporter.open_dialog({
-                element: this,
-                event: event,
-            });
-
-        });
-
         $(this.el).find('.btn-popover').each(function() {
             bootstrap.Popover.getOrCreateInstance(this, {animation: false});
         });
-        this.editorEl.find('.btn-popover').each(function() {
+        this.editorEl && this.editorEl.find('.btn-popover').each(function() {
             bootstrap.Popover.getOrCreateInstance(this, {animation: false});
         });
 

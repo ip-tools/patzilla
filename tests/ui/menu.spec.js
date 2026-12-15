@@ -94,8 +94,7 @@ test.describe('menu content', () => {
 
           const menu = page.locator('#menu-region .dropdown-menu');
 
-          await expect(menu.locator('.action-keyword-editor'))
-            .toHaveCount(keywords ? 1 : 0);
+          await expect(menu.locator('.action-keyword-editor')).toHaveCount(0);
           await expect(menu.locator('#data-import-button'))
             .toHaveCount(storage ? 1 : 0);
           await expect(menu.locator('#data-import-file'))
@@ -110,7 +109,7 @@ test.describe('menu content', () => {
             .toHaveCount(ificlaims ? 1 : 0);
 
           await expect(menu.locator('.dropdown-header', { hasText: 'Actions' }))
-            .toHaveCount(keywords ? 1 : 0);
+            .toHaveCount(0);
           await expect(menu.locator('.action-fullscreen')).toHaveCount(0);
           await expect(menu.locator('.action-help-shortcuts')).toHaveCount(1);
           await expect(menu.locator('.report-issue-feature')).toHaveCount(0);
@@ -123,13 +122,53 @@ test.describe('menu content', () => {
 });
 
 test.describe('header actions', () => {
-  test('shows a disabled search action', async ({ page }) => {
+  test('shows an enabled search action', async ({ page }) => {
     await openNavigator(page);
 
     const search = page.locator('.header-search');
     await expect(search).toBeVisible();
-    await expect(search).toBeDisabled();
+    await expect(search).toBeEnabled();
     await expect(search).toHaveAttribute('aria-label', 'Search');
+    await expect(search).toHaveAttribute('title', 'Search');
+  });
+
+  test('shows search activity in the header search action', async ({ page }) => {
+    await openNavigator(page);
+
+    const search = page.locator('.header-search');
+    const icon = search.locator('.material-icons');
+    const spinner = search.locator('.header-search-spinner');
+    const startIcon = page.locator('.btn-query-perform .glyphicon-search');
+
+    await expect(icon).toBeVisible();
+    await expect(icon).toHaveText('search');
+    await expect(spinner).toBeHidden();
+    await expect(startIcon).toBeVisible();
+
+    const center = (locator) => locator.evaluate((element) => {
+      const box = element.getBoundingClientRect();
+      return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    });
+    const iconCenter = await center(icon);
+
+    await page.evaluate(() => window.navigatorApp.ui.indicate_activity(true));
+    await expect(icon).toBeHidden();
+    await expect(spinner).toBeVisible();
+    await expect(startIcon).toBeVisible();
+
+    // The spinner replaces the icon and rotates in place, without orbiting.
+    const firstCenter = await center(spinner);
+    expect(Math.abs(firstCenter.x - iconCenter.x)).toBeLessThan(1);
+    expect(Math.abs(firstCenter.y - iconCenter.y)).toBeLessThan(1);
+    await page.waitForTimeout(250);
+    const secondCenter = await center(spinner);
+    expect(Math.abs(firstCenter.x - secondCenter.x)).toBeLessThan(1);
+    expect(Math.abs(firstCenter.y - secondCenter.y)).toBeLessThan(1);
+
+    await page.evaluate(() => window.navigatorApp.ui.indicate_activity(false));
+    await expect(icon).toBeVisible();
+    await expect(spinner).toBeHidden();
+    await expect(startIcon).toBeVisible();
   });
 
   test('hides the search action in liveview and print modes', async ({ page }) => {
@@ -212,38 +251,73 @@ test.describe('menu actions', () => {
     }
   });
 
-  test('closes the keyword editor with Escape', async ({ page }) => {
+  test('opens the keyword editor in the keywords tab', async ({ page }) => {
     await openNavigator(page);
 
     await page.evaluate(() => {
       window.navigatorApp.keywords.module_available = true;
     });
 
-    await openMenu(page);
-    await page.locator('#menu-region .action-keyword-editor').click();
+    await page.locator('#project-workspace-tab-keywords').click();
 
     const editor = page.locator('#keyword-editor');
     await expect(editor).toBeVisible();
-    await page.keyboard.press('Escape');
-    await expect(editor).toHaveCount(0);
+    await expect(editor).toHaveAttribute('data-ready', 'true');
+    await expect(page.locator('#project-workspace-tab-keywords')).toHaveClass(/active/);
+    await expect(page.locator('#project-workspace-pane-keywords')).toBeVisible();
+    await expect(editor.locator('#keyword-editor-label')).toHaveText('Keyword editor');
+    await expect(editor.locator('thead th')).toHaveText(['Style', 'Keywords']);
+
+    await page.locator('#project-workspace-tab-search').click();
+    await expect(editor).toBeHidden();
   });
 
-  test('opens and closes the keyword editor', async ({ page }) => {
+  test('saves keyword maps from the keywords panel', async ({ page }) => {
     await openNavigator(page);
 
-    // Exercise the editor even when the test user has no keywords-user module.
     await page.evaluate(() => {
       window.navigatorApp.keywords.module_available = true;
     });
 
-    await openMenu(page);
-    await page.locator('#menu-region .action-keyword-editor').click();
+    await page.locator('#project-workspace-tab-keywords').click();
 
     const editor = page.locator('#keyword-editor');
     await expect(editor).toBeVisible();
-    await expect(editor.locator('#keyword-editor-label')).toHaveText('Keyword editor');
-    await editor.getByRole('button', { name: 'Close', exact: true }).last().click();
-    await expect(editor).toHaveCount(0);
+    await expect(editor).toHaveAttribute('data-ready', 'true');
+    await editor.locator('#keywords-yellow').fill('laser, optic');
+    await editor.locator('#keyword-editor-save-button').click();
+
+    await expect(page.locator('md-gb-snackbar [part="label"]'))
+      .toHaveText('Keywords saved.');
+
+    // Read back from localforage, not just the in-memory model.
+    await expect.poll(async () => page.evaluate(async () => {
+      const app = window.navigatorApp;
+      const model = app.keywords.keywordmaps.findWhere({name: 'yellow'});
+      const dump = await app.storage.dump();
+      return dump.database[`KeywordMap/${model.id}`]?.keywords;
+    })).toEqual(['laser', 'optic']);
+  });
+
+  test('enables keyword rows added after the editor is ready', async ({ page }) => {
+    await openNavigator(page);
+    await page.evaluate(() => {
+      window.navigatorApp.keywords.module_available = true;
+    });
+    await page.locator('#project-workspace-tab-keywords').click();
+
+    const editor = page.locator('#keyword-editor');
+    await expect(editor).toHaveAttribute('data-ready', 'true');
+
+    await page.evaluate(() => {
+      window.navigatorApp.keywords.keywordmaps.add({
+        name: 'red',
+        keywords: [],
+        style: {backgroundColor: 'red'},
+      });
+    });
+
+    await expect(editor.locator('#keywords-red')).toBeEnabled();
   });
 
   for (const [selector, kind, title, remark, icon] of [

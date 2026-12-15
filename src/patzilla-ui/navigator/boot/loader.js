@@ -13,6 +13,7 @@ console.info('Load foundation');
 // Application core
 console.info('Load application');
 require('patzilla.navigator.app.main');
+require('patzilla.navigator.workspace.project');
 require('patzilla.navigator.app.ui');
 require('patzilla.navigator.app.document');
 
@@ -26,6 +27,7 @@ require('patzilla.navigator.components.querybuilder');
 // Keywords, comments and rating
 require('patzilla.navigator.components.storage');
 require('patzilla.navigator.components.project');
+require('patzilla.navigator.workspace.project.settings');
 require('patzilla.navigator.components.keywords');
 require('patzilla.navigator.components.basket');
 require('patzilla.navigator.components.comment');

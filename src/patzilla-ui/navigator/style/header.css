@@ -191,6 +191,28 @@ i.circle-icon {
     line-height: 1;
 }
 
+/* Replace the search icon with a centered spinner while active. */
+.header-search {
+    position: relative;
+}
+
+.header-search.searching .material-icons {
+    visibility: hidden;
+}
+
+.header-search .header-search-spinner {
+    position: absolute;
+    inset: 0;
+    display: inline-block;
+    width: 1em;
+    height: 1em;
+    margin: auto;
+    font-size: 0.9rem;
+    line-height: 1;
+    text-align: center;
+    transform-origin: 50% 50%;
+}
+
 #menu-region,
 #menu-region .btn-group {
     display: flex;

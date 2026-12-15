@@ -120,6 +120,8 @@ const UiController = View.extend({
     },
 
     indicate_activity: function(active) {
+        $('.header-search').toggleClass('searching', active);
+
         if (active) {
             $('.idler').hide();
             $('.spinner').show();
@@ -265,6 +267,7 @@ const UiController = View.extend({
         $('body').toggleClass('mode-print', MODE_PRINT);
         if (MODE_PRINT) {
             $('.do-not-print').hide();
+            navigatorApp.projectWorkspace && navigatorApp.projectWorkspace.show('search');
         }
 
         // hide all navigational- and action-elements when in view-only mode
@@ -272,6 +275,7 @@ const UiController = View.extend({
         $('body').toggleClass('mode-liveview', MODE_LIVEVIEW);
         if (MODE_LIVEVIEW) {
             $('.non-liveview').hide();
+            navigatorApp.projectWorkspace && navigatorApp.projectWorkspace.show('search');
         }
     },
 

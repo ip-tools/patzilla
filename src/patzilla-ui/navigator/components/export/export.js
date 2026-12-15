@@ -11,47 +11,118 @@ import {SelectionState} from "patzilla.lib.selection";
 
 export const ExportPlugin = Backbone.Model.extend({
 
-    initialize: function(options) {
+    initialize: function() {
 
         console.log('Initialize ExportPlugin');
 
-        // Load dialog html from template and append to DOM
-        var html = require('./export.html');
-        $('body').append(html);
-        this.dialog = $('#export-dialog');
+        this.dialog = $();
+        this.widgets_ready = false;
+        this.share_link_request = 0;
+        this.share_link_context = undefined;
+        this.prepared_project_id = undefined;
 
-        // When dialog has been attached to DOM, continue initialization
-        var _this = this;
-        this.dialog.ready(function() {
+        // The workspace layout is available after the application has booted.
+        this.listenTo(navigatorApp, 'application:boot', this.setup_panel);
 
-            // Define expiration time steps.
-            var expiration_steps = ["short", "medium", "long"];
+        // Invalidate export while a replacement project is loading.
+        this.listenTo(navigatorApp, 'project:load', this.on_project_load);
 
-            // Extend share time when having special permissions.
-            if (navigatorApp.options.theme.get('ui.sharing.extra_long')) {
-                expiration_steps.push("extra-long");
-            }
+        // Keep an open export panel in sync with project switches.
+        this.listenTo(navigatorApp, 'basket:activated', this.on_basket_activated);
 
-            // Initialize expiration time slider.
-            _this.ttl_element = _this.dialog.find('#expiration-time-slider');
-            _this.ttl_slider = new Slider('#expiration-time-slider', {
-                ticks: _.range(1, expiration_steps.length + 1),
-                ticks_labels: expiration_steps,
-                min: 1,
-                max: expiration_steps.length,
-                step: 1,
-                value: 1,
-                tooltip: 'hide',
-            });
+    },
 
-            // Track the native Bootstrap button-group selection.
-            _this.selection = new SelectionState({
-                container: _this.dialog,
-                elements: _this.dialog.find('.export-format,.export-content'),
-            });
-            _this.setup_dialog();
+    on_project_load: function() {
+        this.prepared_project_id = undefined;
+        this.share_link_context = undefined;
+        if (!navigatorApp.projectWorkspace || navigatorApp.projectWorkspace.active_tab !== 'export') {
+            return;
+        }
+        this.set_controls_disabled(true);
+    },
 
+    set_controls_disabled: function(disabled) {
+        // Guard actions whose target project is still being loaded.
+        this.dialog.find(
+            '#export-dialog-send-button, #share-link-numberlist-copy, #share-link-numberlist-open, ' +
+            '#share-link-external-copy, #share-link-external-open'
+        ).prop('disabled', disabled);
+    },
+
+    on_basket_activated: function() {
+        if (!navigatorApp.projectWorkspace || navigatorApp.projectWorkspace.active_tab !== 'export') {
+            return;
+        }
+
+        // Empty collections cannot produce export links; return to search.
+        if (!navigatorApp.basketModel || navigatorApp.basketModel.empty()) {
+            this.set_controls_disabled(false);
+            navigatorApp.projectWorkspace.activate('search');
+            navigatorApp.ui.notify(
+                'The selected project has an empty collection.',
+                {type: 'info', icon: 'glyphicon-info-sign'});
+            return;
+        }
+
+        this.prepare_panel();
+    },
+
+    setup_panel: function() {
+
+        // Load panel html from template and mount it into the workspace.
+        if (this.dialog.length) {
+            return true;
+        }
+
+        var container = $('#export-region');
+        if (!container.length) {
+            console.warn('Export panel container not available.');
+            return false;
+        }
+
+        this.dialog = $(require('./export.html')({}));
+        this.dialog.appendTo(container);
+        return true;
+
+    },
+
+    setup_widgets: function() {
+
+        // Slider and selection widgets require a visible panel.
+        if (this.widgets_ready || !this.dialog.length) {
+            return;
+        }
+
+        var dialog = this.dialog;
+
+        // Define expiration time steps.
+        var expiration_steps = ["short", "medium", "long"];
+
+        // Extend share time when having special permissions.
+        if (navigatorApp.options.theme.get('ui.sharing.extra_long')) {
+            expiration_steps.push("extra-long");
+        }
+
+        // Initialize expiration time slider.
+        this.ttl_element = dialog.find('#expiration-time-slider');
+        this.ttl_slider = new Slider('#expiration-time-slider', {
+            ticks: _.range(1, expiration_steps.length + 1),
+            ticks_labels: expiration_steps,
+            min: 1,
+            max: expiration_steps.length,
+            step: 1,
+            value: 1,
+            tooltip: 'hide',
         });
+
+        // Track the native Bootstrap button-group selection.
+        this.selection = new SelectionState({
+            container: dialog,
+            elements: dialog.find('.export-format,.export-content'),
+        });
+        this.setup_dialog();
+
+        this.widgets_ready = true;
 
     },
 
@@ -218,32 +289,35 @@ export const ExportPlugin = Backbone.Model.extend({
 
     },
 
-    open_dialog: function(options) {
+    prepare_panel: function(options) {
 
-        var _this = this;
+        options = options || {};
+
+        // Ensure the panel exists and the application state is usable.
+        if (!this.setup_panel()) {
+            return false;
+        }
+        if (!navigatorApp.project || !navigatorApp.basketModel) {
+            navigatorApp.ui.notify('Project subsystem not started.', {type: 'warning'});
+            return false;
+        }
+
         var dialog = this.dialog;
 
-        // ------------------------------------------
-        // Setup dialog metadata
-        // ------------------------------------------
-        // Add project name to dialog header
-        dialog.find('#export_title').html(navigatorApp.project.get('name'));
+        // Setup the panel widgets after it became visible.
+        this.setup_widgets();
 
-        // ------------------------------------------
-        // Setup dialog screens
-        // ------------------------------------------
+        // Setup panel screens.
         this.setup_screens(options);
 
-        // ------------------------------------------
-        // Show dialog
-        // ------------------------------------------
-        bootstrap.Modal.getOrCreateInstance(dialog[0]).show();
-
-        // Prevent displaying the modal under backdrop
-        // https://weblog.west-wind.com/posts/2016/Sep/14/Bootstrap-Modal-Dialog-showing-under-Modal-Background
-        dialog.appendTo("body");
-
         dialog.find('#export-dialog-status-text').empty();
+        this.ttl_slider && this.ttl_slider.relayout();
+
+        // Re-enable actions only after the panel matches the active project.
+        this.prepared_project_id = navigatorApp.project.id;
+        this.set_controls_disabled(false);
+
+        return true;
 
     },
 
@@ -308,11 +382,39 @@ export const ExportPlugin = Backbone.Model.extend({
 
         var basket = navigatorApp.basketModel;
         var _this = this;
-        basket.get_numberlist_url_liveview(expiration).then(function(url) {
+        var request = ++this.share_link_request;
+        var context = [
+            navigatorApp.project && navigatorApp.project.id,
+            navigatorApp.project && navigatorApp.project.get('name'),
+            basket.id,
+            basket.get_numbers().join(','),
+            this.ttl_slider.getValue(),
+        ].join('|');
+
+        // Keep a valid link for unchanged inputs; clear it when they change.
+        if (context !== this.share_link_context) {
+            this.share_link_context = context;
+            this.dialog.find('#share-link-external').val('');
+        }
+
+        var promise = basket.get_numberlist_url_liveview(expiration);
+        if (!promise) {
+            return;
+        }
+        promise.then(function(url) {
+            // Ignore links which arrive after a newer project refresh.
+            if (request !== _this.share_link_request) {
+                return;
+            }
             if (url) {
                 _this.dialog.find('#share-link-external').val(url);
             } else {
                 console.error('Project collection is empty or link generation failed.');
+            }
+        }, function(error) {
+            // Keep the previous link when a same-context refresh fails.
+            if (request === _this.share_link_request) {
+                console.error('Could not generate share link:', error);
             }
         });
 
@@ -328,6 +430,13 @@ export const ExportPlugin = Backbone.Model.extend({
         var spinner = $(options.element_spinner);
         var status_text = $(options.element_status);
         spinner.show();
+
+        // Never submit against a project different from the displayed panel.
+        if (!navigatorApp.project || navigatorApp.project.id !== this.prepared_project_id) {
+            spinner.hide();
+            _this.update_status('Project changed. Please reopen Export.', false, true);
+            return;
+        }
 
         if (_.any(state.format)) {
             var format = _.invert(state.format)[true];
