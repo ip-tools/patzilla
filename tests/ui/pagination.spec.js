@@ -32,6 +32,11 @@ test('renders the pagination widget with an editable page input', async ({ page 
   await input.fill('2');
   await expect(input).toHaveValue('2');
 
+  // Keep the Start search action aligned with the height of the pager widget.
+  const searchBox = await page.locator('.btn-query-perform').boundingBox();
+  const pagerBox = await pager.boundingBox();
+  expect(Math.abs(searchBox.height - pagerBox.height)).toBeLessThanOrEqual(1);
+
   // The plugin must attach to the same jQuery instance the application uses.
   expect(await page.evaluate(() => typeof window.jQuery?.fn.jqPagination))
     .toBe('function');

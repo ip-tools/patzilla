@@ -169,6 +169,7 @@ test('shows search activity next to the search action on the search and review t
   await page.locator('#querybuilder-flavor-chooser [data-value="cql"]').click();
   await expect(page.locator('#query')).toBeVisible();
   await page.locator('#query').fill('title=test');
+  const searchHeight = (await page.locator('.btn-query-perform').boundingBox()).height;
   await expect(searchIdler).toBeVisible();
   await expect(searchSpinner).toBeHidden();
   let request = waitForRequest();
@@ -190,6 +191,8 @@ test('shows search activity next to the search action on the search and review t
   await request;
   await expect(searchIndicator).toBeHidden();
   await expect(reviewPlaceholder).toBeVisible();
+  const placeholderHeight = (await reviewPlaceholder.boundingBox()).height;
+  expect(Math.abs(placeholderHeight - searchHeight)).toBeLessThanOrEqual(1);
   await expect(reviewIdler).toBeHidden();
   await expect(reviewSpinner).toBeVisible();
   await fulfillSearch();
