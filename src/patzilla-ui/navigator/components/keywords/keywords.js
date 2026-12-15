@@ -80,7 +80,6 @@ const KeywordEditorEntryView = View.extend({
 
     onRender: function() {
         this.render_chips();
-        this.bind_copy_action();
     },
 
     onBeforeDestroy: function() {
@@ -121,6 +120,10 @@ const KeywordEditorEntryView = View.extend({
         });
 
         this.update_summary();
+
+        // Refresh the copy binding after chip changes so it always reflects
+        // the current row contents.
+        this.bind_copy_action();
     },
 
     update_summary: function() {
@@ -276,6 +279,7 @@ const KeywordEditorView = CollectionView.extend({
         this.data_loaded = false;
         this.loading = true;
         this.dirty = false;
+        this.edit_version = 0;
         this.listenTo(this.collection, 'add', this.on_keyword_added);
         this.listenTo(this.collection, 'reset', this.on_keywords_reset);
     },
@@ -343,6 +347,7 @@ const KeywordEditorView = CollectionView.extend({
         if (this.loading) {
             return;
         }
+        this.edit_version += 1;
         this.set_dirty(true);
     },
 
@@ -383,8 +388,10 @@ const KeywordEditorView = CollectionView.extend({
         $('#keyword-editor-save-button')
             .off('click.keywordEditor')
             .on('click.keywordEditor', function() {
-                $.when(view.save_models()).then(function() {
-                    view.set_dirty(false);
+                $.when(view.save_models()).then(function(save_version) {
+                    // Keep edits made while the save was pending marked as
+                    // unsaved, because they are not part of that snapshot.
+                    view.set_dirty(view.edit_version !== save_version);
                     navigatorApp.keywords.unhighlight();
                     navigatorApp.keywords.highlight();
                     navigatorApp.ui.notify(
@@ -414,12 +421,18 @@ const KeywordEditorView = CollectionView.extend({
         var _this = this;
         var expected = this.get_editor_keywords();
 
+        // Capture the edit version of this snapshot. Committing drafts above
+        // may have advanced it, so take it after reading the rows.
+        var save_version = this.edit_version;
+
         if (_.isEmpty(expected)) {
-            deferred.resolve();
+            deferred.resolve(save_version);
             return deferred.promise();
         }
 
-        this.collection.fetch({success: function(response) {
+        // Fetch silently, because rebuilding the rows would discard edits
+        // currently being made and duplicate child views.
+        this.collection.fetch({silent: true, success: function(response) {
 
             var saves = [];
             var missing = false;
@@ -454,9 +467,10 @@ const KeywordEditorView = CollectionView.extend({
                 return;
             }
 
-            // Verify persistence before reporting success.
+            // Verify persistence without rebuilding the visible rows.
             $.when.apply($, saves).then(function() {
                 _this.collection.fetch({
+                    silent: true,
                     success: function(response) {
                         var persisted = {};
                         _.each(response.models, function(model) {
@@ -465,7 +479,7 @@ const KeywordEditorView = CollectionView.extend({
                         var matches = _.every(expected, function(keywords, name) {
                             return _.isEqual(persisted[name], keywords);
                         });
-                        matches ? deferred.resolve() : deferred.reject();
+                        matches ? deferred.resolve(save_version) : deferred.reject();
                     },
                     error: function() {
                         deferred.reject();
@@ -615,7 +629,8 @@ const KeywordsController = MarionetteController.extend({
         if (!highlight_selector) { highlight_selector = '.keyword'; }
 
         var _this = this;
-        this.keywordmaps.fetch({success: function(response) {
+        // Read the keywords without rebuilding an open keyword editor.
+        this.keywordmaps.fetch({silent: true, success: function(response) {
             _.each(response.models, function(model) {
                 var class_name = 'keyword-strong-' + model.get('name');
                 var style = model.get('style');
