@@ -197,10 +197,12 @@ test('removes single documents and clears the collection', async ({ page }) => {
   await expect(page.locator('#basket-editor-clear-button')).toBeDisabled();
 });
 
-test('filters seen, dismissed, and rated collection items', async ({ page }) => {
+test('filters seen, dismissed, rated, and new collection items', async ({ page }) => {
   await createProject(page, 'Filter test');
-  await pasteNumbers(page, 'EP1000000A1\nUS1234567A\nWO2024012345A1');
-  await expectBasket(page, ['EP1000000A1', 'US1234567A', 'WO2024012345A1']);
+  await pasteNumbers(page, 'EP1000000A1\nUS1234567A\nWO2024012345A1\nDE1000000A1');
+  await expectBasket(page, [
+    'EP1000000A1', 'US1234567A', 'WO2024012345A1', 'DE1000000A1',
+  ]);
 
   await page.evaluate(() => {
     window.navigatorApp.document_rate('EP1000000A1', 3, false);
@@ -221,7 +223,7 @@ test('filters seen, dismissed, and rated collection items', async ({ page }) => 
   });
 
   await openBasketEditor(page);
-  await expect(page.locator(basketItems)).toHaveCount(3);
+  await expect(page.locator(basketItems)).toHaveCount(4);
   await expect(page.locator(
     '.basket-editor-item[data-document-number="EP1000000A1"] .basket-editor-item-meta .badge'
   )).toHaveText('Rated');
@@ -231,6 +233,9 @@ test('filters seen, dismissed, and rated collection items', async ({ page }) => 
   await expect(page.locator(
     '.basket-editor-item[data-document-number="WO2024012345A1"] .basket-editor-item-meta .badge'
   )).toHaveText('Seen');
+  await expect(page.locator(
+    '.basket-editor-item[data-document-number="DE1000000A1"] .basket-editor-item-meta .badge'
+  )).toHaveText('New');
   await expect(page.locator('.basket-editor-item-heading .badge')).toHaveCount(0);
 
   // The dismissed item also updates the rating widget's blocked icon.
@@ -240,30 +245,39 @@ test('filters seen, dismissed, and rated collection items', async ({ page }) => 
 
   // Unchecking a category filters its documents out.
   await page.locator('label[for="basket-filter-rated"]').click();
-  await expect(page.locator(basketItems)).toHaveCount(2);
+  await expect(page.locator(basketItems)).toHaveCount(3);
   await expect(page.locator('.basket-editor-entry-count')).toHaveText(
-    '2 of 3 documents'
+    '3 of 4 documents'
   );
   await expect(page.locator(
     '.basket-editor-item[data-document-number="EP1000000A1"]'
   )).toHaveCount(0);
 
   await page.locator('label[for="basket-filter-dismissed"]').click();
-  await expect(page.locator(basketItems)).toHaveCount(1);
+  await expect(page.locator(basketItems)).toHaveCount(2);
 
   await page.locator('label[for="basket-filter-seen"]').click();
+  await expect(page.locator(basketItems)).toHaveCount(1);
+  await expect(page.locator('.basket-editor-entry-count')).toHaveText(
+    '1 of 4 documents'
+  );
+
+  await page.locator('label[for="basket-filter-new"]').click();
   await expect(page.locator(basketItems)).toHaveCount(0);
+  await expect(page.locator('.basket-editor-entry-count')).toHaveText(
+    '0 of 4 documents'
+  );
   await expect(page.locator('#basket-editor-empty-text')).toHaveText(
     'No documents match the active filters.'
   );
   await expect(page.locator('#basket-editor-clear-button')).toBeEnabled();
 
-  for (const name of ['rated', 'dismissed', 'seen']) {
+  for (const name of ['rated', 'dismissed', 'seen', 'new']) {
     await page.locator(`label[for="basket-filter-${name}"]`).click();
   }
-  await expect(page.locator(basketItems)).toHaveCount(3);
+  await expect(page.locator(basketItems)).toHaveCount(4);
   await expect(page.locator('.basket-editor-entry-count')).toHaveText(
-    '3 documents'
+    '4 documents'
   );
 });
 

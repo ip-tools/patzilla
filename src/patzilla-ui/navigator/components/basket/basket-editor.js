@@ -82,6 +82,7 @@ const BasketEditorEntryView = View.extend({
         data.seen = Boolean(data.seen);
         data.dismiss = Boolean(data.dismiss);
         data.rated = Boolean(data.score);
+        data.is_new = !data.seen && !data.dismiss && !data.rated;
         data.added = '';
         data.added_title = '';
 
@@ -166,6 +167,7 @@ export const BasketEditorView = CollectionView.extend({
             seen: true,
             dismissed: true,
             rated: true,
+            new: true,
         };
         this.listenTo(this.model, 'change:add change:remove change:rate', this.update_summary);
         this.listenTo(this.collection, 'add remove reset change', this.update_summary);
@@ -179,6 +181,7 @@ export const BasketEditorView = CollectionView.extend({
         var seen = Boolean(model.get('seen'));
         var dismissed = Boolean(model.get('dismiss'));
         var rated = Boolean(model.get('score'));
+        var unassigned = !seen && !dismissed && !rated;
 
         if (seen && !this.filters.seen) {
             return false;
@@ -187,6 +190,9 @@ export const BasketEditorView = CollectionView.extend({
             return false;
         }
         if (rated && !this.filters.rated) {
+            return false;
+        }
+        if (unassigned && !this.filters.new) {
             return false;
         }
         return true;
