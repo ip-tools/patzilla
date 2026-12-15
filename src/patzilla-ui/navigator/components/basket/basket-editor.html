@@ -3,17 +3,77 @@
 // (c) 2013-2026 Andreas Motl, Elmyra UG
 %>
 
-<div id="basket-editor" class="basket-editor">
+<h2 class="workspace-panel-title" id="basket-editor-label">
+    Edit collection
+</h2>
 
-    <h2 class="workspace-panel-title" id="basket-editor-label">
-        Edit collection
-    </h2>
+<p class="text-muted">
+    Manage the documents collected for the current project. Add document
+    numbers below, then rate or remove them from the list.
+</p>
 
-    <p class="text-muted">
-        Manage the documents collected for the current project. Paste a list of
-        document numbers into the editor to add them to the collection.
-    </p>
+<form class="basket-editor-add" autocomplete="off">
+    <label class="visually-hidden" for="basket-editor-input">Document number</label>
+    <input id="basket-editor-input" name="number" type="text"
+           class="form-control monospace"
+           placeholder="EP1000000A1, US1234567A">
+    <button id="basket-editor-add-button" class="btn btn-primary" type="submit">
+        <span class="material-icons" aria-hidden="true">add</span>
+        Add
+    </button>
+</form>
 
-    <textarea id="basket" class="col-12 monospace" rows="18" placeholder="collection of documents"><%= numbers_display %></textarea>
+<div class="basket-editor-toolbar">
+    <div class="basket-editor-filters btn-group" role="group"
+         aria-label="Filter collection">
+        <button id="basket-filter-all" class="btn btn-outline-secondary"
+                type="button">All</button>
 
+        <input type="checkbox" class="btn-check basket-editor-filter"
+               id="basket-filter-new" data-filter="new" checked autocomplete="off">
+        <label class="btn btn-outline-secondary" for="basket-filter-new">New</label>
+
+        <input type="checkbox" class="btn-check basket-editor-filter"
+               id="basket-filter-dismissed" data-filter="dismissed" checked autocomplete="off">
+        <label class="btn btn-outline-secondary" for="basket-filter-dismissed">Dismissed</label>
+
+        <input type="checkbox" class="btn-check basket-editor-filter"
+               id="basket-filter-rated" data-filter="rated" checked autocomplete="off">
+        <label class="btn btn-outline-secondary" for="basket-filter-rated">Rated</label>
+
+        <input type="checkbox" class="btn-check basket-editor-filter"
+               id="basket-filter-seen" data-filter="seen" checked autocomplete="off">
+        <label class="btn btn-outline-secondary" for="basket-filter-seen">Seen</label>
+    </div>
+
+    <div class="basket-editor-toolbar-end">
+        <p class="basket-editor-summary" aria-live="polite">
+            <span class="basket-editor-entry-count">0 documents</span>
+        </p>
+        <div class="basket-editor-actions">
+            <button id="basket-editor-review-button" class="btn btn-outline-secondary"
+                    type="button">
+                <span class="material-icons" aria-hidden="true">rate_review</span>
+                Review collection
+            </button>
+            <button id="basket-editor-copy-button" class="btn btn-outline-secondary"
+                    type="button">
+                <span class="material-icons" aria-hidden="true">content_copy</span>
+                Copy collection
+            </button>
+            <button id="basket-editor-clear-button" class="btn btn-outline-danger"
+                    type="button">
+                <span class="material-icons" aria-hidden="true">delete_sweep</span>
+                Clear collection
+            </button>
+        </div>
+    </div>
+</div>
+
+<div class="basket-editor-list" id="basket-editor-list" role="list"></div>
+
+<div class="basket-editor-empty" id="basket-editor-empty">
+    <span class="material-icons" aria-hidden="true">bookmark_border</span>
+    <p id="basket-editor-empty-text">Your collection is empty. Add document numbers
+        above, or rate documents while browsing search results.</p>
 </div>

@@ -46,14 +46,35 @@ export const GenericResultView = View.extend({
 
         // setup insert-to-basket button
         var basket_button = $(this.el).find('#result-to-basket-button');
+        var basket_pending = false;
         basket_button.off('click');
         basket_button.on('click', function(event) {
-            $('#result-to-basket-indicator').removeClass('glyphicon-plus').addClass('glyphicon-refresh glyphicon-spin');
+            event.preventDefault();
+            if (basket_pending) {
+                return;
+            }
+            basket_pending = true;
+            basket_button.addClass('disabled').attr('aria-disabled', 'true');
+
+            var indicator = $('#result-to-basket-indicator');
+            var settle = function() {
+                basket_pending = false;
+                basket_button.removeClass('disabled').removeAttr('aria-disabled');
+                indicator.removeClass('glyphicon-refresh glyphicon-spin').addClass('glyphicon-plus');
+            };
+
+            indicator.removeClass('glyphicon-plus').addClass('glyphicon-refresh glyphicon-spin');
             setTimeout(function() {
                 $.when(navigatorApp.basketModel.add_multi(numberlist, {reset_seen: true})).then(function() {
-                    $('#result-to-basket-indicator').removeClass('glyphicon-refresh glyphicon-spin').addClass('glyphicon-plus');
+                    settle();
                     var message = 'Added ' + numberlist.length + ' patent numbers to document collection.';
                     navigatorApp.ui.notify(message, {type: 'success', icon: 'glyphicon-plus', wrapper: _this.el});
+                }, function() {
+                    settle();
+                    navigatorApp.ui.notify(
+                        'Could not add all patent numbers to the document collection. Please try again.',
+                        {type: 'error', icon: 'glyphicon-plus', wrapper: _this.el}
+                    );
                 });
             }, 50);
         });

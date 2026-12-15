@@ -42,7 +42,7 @@ const ViewportPlugin = MarionetteController.extend({
     document_remove_basket: function() {
         var document_number = this.get_document_number_in_focus();
         if (document_number) {
-            this.app.basketModel.remove(document_number);
+            this.app.remove_from_basket(document_number);
         }
         this.activate_rating_widget();
     },

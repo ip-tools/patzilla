@@ -1152,6 +1152,21 @@ export const NavigatorApp = Application.extend({
                 $.when(basket.fetch_entries()).then(function() {
                     _this.basket_activate(basket);
                     register_project();
+                }, function(error) {
+                    // Do not leave another project's collection active after a
+                    // failed entry load or repair.
+                    console.error(
+                        'Error while fetching basket entries for project "' + projectname + '":',
+                        error
+                    );
+                    _this.basket_deactivate();
+                    register_project();
+                    _this.disable_reviewmode();
+                    _this.projectWorkspace.activate('search');
+                    _this.ui.notify(
+                        'Could not load the document collection for project "' + projectname + '". Please try again.',
+                        {type: 'error', icon: 'glyphicon-exclamation-sign'}
+                    );
                 });
             },
             error: function(e, error) {
@@ -1237,7 +1252,7 @@ export const NavigatorApp = Application.extend({
 
         // focus added number in basket
         this.listenTo(basket, "change:add", function(entry, number) {
-            this.basketView.textarea_scroll_text(number);
+            this.basketView.scroll_to_entry(number);
         });
 
 
@@ -1278,23 +1293,23 @@ export const NavigatorApp = Application.extend({
         $(".add-patent-number").off('click');
         $(".add-patent-number").on('click', function() {
             var patent_number = $(this).data('patent-number');
-            _this.basketModel.add(patent_number);
+            _this.add_to_basket(patent_number);
         });
         $(".remove-patent-number").off('click');
         $(".remove-patent-number").on('click', function() {
             var patent_number = $(this).data('patent-number');
-            _this.basketModel.remove(patent_number);
+            _this.remove_from_basket(patent_number);
         });
 
         // handle "add all documents"
         $("#basket-add-all-documents").off('click');
         $("#basket-add-all-documents").on('click', function() {
             // collect all document numbers
+            var numbers = [];
             _this.documents.each(function(document) {
-                var number = document.get_patent_number();
-                _this.basketModel.add(number, {'reset_seen': true});
+                numbers.push(document.get_patent_number());
             });
-
+            _this.add_to_basket(numbers, {reset_seen: true});
         });
 
         // setup rating widget
@@ -1317,20 +1332,65 @@ export const NavigatorApp = Application.extend({
 
     document_rate: function(document_number, score, dismiss) {
         var _this = this;
-        if (document_number) {
-            this.basketModel.add(document_number).then(function(item) {
-                item.save({score: score, dismiss: dismiss, seen: undefined}, {
-                    success: function() {
-                        _this.basketModel.trigger('change:rate', item, document_number);
-                        _this.basketView.textarea_scroll_text(document_number);
-
-                    }, error: function() {
-                        console.error('rating save error', document_number, item);
-                    }
-                });
-
-            });
+        if (!document_number) {
+            return Promise.resolve();
         }
+        return this.basketModel.add(document_number).then(function(item) {
+            var previous = {
+                score: item.get('score'),
+                dismiss: item.get('dismiss'),
+                seen: item.get('seen'),
+            };
+            item.set({score: score, dismiss: dismiss, seen: undefined});
+            return _this.basketModel.persist_entry(item).then(function() {
+                // Publish the rate event only after the checked write.
+                _this.basketModel.trigger_safely('change:rate', item, document_number);
+                _this.basketView.scroll_to_entry(document_number);
+            }, function(error) {
+                // Restore the row state and notify when the write fails.
+                item.set(previous);
+                _this.basketModel.trigger_safely('change:rate', item, document_number);
+                _this.ui.notify(
+                    'Could not save the rating. Please try again.',
+                    {type: 'error', icon: 'glyphicon-star'}
+                );
+                console.error('rating save error', document_number, error);
+            });
+        }, function(error) {
+            _this.ui.notify(
+                'Could not add the document to the collection. Please try again.',
+                {type: 'error', icon: 'glyphicon-plus'}
+            );
+            console.error('rating add error', document_number, error);
+        });
+    },
+
+    // Add one document or a list and report write failures.
+    add_to_basket: function(numbers, options) {
+        var _this = this;
+        var bulk = _.isArray(numbers);
+        var operation = bulk ?
+            this.basketModel.add_multi(numbers, options) :
+            this.basketModel.add(numbers, options);
+        return operation.then(null, function(error) {
+            console.error('Error while adding to basket:', error);
+            _this.ui.notify(
+                'Could not add the ' + (bulk ? 'documents' : 'document') +
+                    ' to the collection. Please try again.',
+                {type: 'error', icon: 'glyphicon-plus'}
+            );
+        });
+    },
+
+    // Remove a document from the collection and report write failures.
+    remove_from_basket: function(patent_number) {
+        var _this = this;
+        return this.basketModel.remove(patent_number).then(null, function() {
+            _this.ui.notify(
+                'Could not remove the document from the collection. Please try again.',
+                {type: 'error', icon: 'glyphicon-remove'}
+            );
+        });
     },
 
     document_seen_twice: function(document_number) {
@@ -1373,24 +1433,23 @@ export const NavigatorApp = Application.extend({
 
         //log('document_mark_seen:', document_number);
 
-        this.basketModel.add(document_number).then(function(item) {
+        return this.basketModel.add(document_number).then(function(item) {
 
+            var previous = item.get('seen');
             item.set('seen', true);
-            //item.set('seen', true, { silent: true });
 
-            item.save(null, {
-                success: function() {
-
-                    //console.info('"seen" save success', document_number, item);
-
-                    // don't backpropagate in realtime, this would probably immediately color the document gray
-                    //_this.basketModel.trigger('change:rate', item, document_number);
-
-                }, error: function() {
-                    console.error('"seen" save error', document_number, item);
-                }
+            return _this.basketModel.persist_entry(item).then(function() {
+                _this.basketModel.invalidate_cache();
+                // don't backpropagate in realtime, this would probably immediately color the document gray
+                //_this.basketModel.trigger('change:rate', item, document_number);
+            }, function(error) {
+                item.set('seen', previous);
+                _this.basketModel.invalidate_cache();
+                console.warn('"seen" save error', document_number, error);
             });
 
+        }, function(error) {
+            console.warn('"seen" add error', document_number, error);
         });
 
     },
