@@ -1161,6 +1161,8 @@ export const NavigatorApp = Application.extend({
                     );
                     _this.basket_deactivate();
                     register_project();
+                    _this.disable_reviewmode();
+                    _this.projectWorkspace.activate('search');
                     _this.ui.notify(
                         'Could not load the document collection for project "' + projectname + '". Please try again.',
                         {type: 'error', icon: 'glyphicon-exclamation-sign'}

@@ -1001,6 +1001,12 @@ test('deactivates the collection when project basket entries fail to load', asyn
   await createProject(page, 'Activation failure');
 
   await page.evaluate(() => {
+    window.navigatorApp.metadata.set('reviewmode', true);
+    window.navigatorApp.projectWorkspace.show('review');
+  });
+  await expect(page.locator('#project-workspace-tab-review')).toHaveClass(/active/);
+
+  await page.evaluate(() => {
     const app = window.navigatorApp;
     const basket = app.basketModel;
     window.__basket = basket;
@@ -1015,6 +1021,11 @@ test('deactivates the collection when project basket entries fail to load', asyn
   await expect.poll(
     () => page.evaluate(() => Boolean(window.navigatorApp.basketModel))
   ).toBe(false);
+  await expect.poll(
+    () => page.evaluate(() => window.navigatorApp.metadata.get('reviewmode'))
+  ).toBe(false);
+  await expect(page.locator('#project-workspace-tab-search')).toHaveClass(/active/);
+  await expect(page.locator('#project-workspace-tab-review')).not.toHaveClass(/active/);
 
   await page.evaluate(() => {
     window.__basket.fetch_entries = window.__fetchEntries;
