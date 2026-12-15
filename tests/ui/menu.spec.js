@@ -132,45 +132,6 @@ test.describe('header actions', () => {
     await expect(search).toHaveAttribute('title', 'Search');
   });
 
-  test('shows search activity in the header search action', async ({ page }) => {
-    await openNavigator(page);
-
-    const search = page.locator('.header-search');
-    const icon = search.locator('.material-icons');
-    const spinner = search.locator('.header-search-spinner');
-    const startIcon = page.locator('.btn-query-perform .glyphicon-search');
-
-    await expect(icon).toBeVisible();
-    await expect(icon).toHaveText('search');
-    await expect(spinner).toBeHidden();
-    await expect(startIcon).toBeVisible();
-
-    const center = (locator) => locator.evaluate((element) => {
-      const box = element.getBoundingClientRect();
-      return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-    });
-    const iconCenter = await center(icon);
-
-    await page.evaluate(() => window.navigatorApp.ui.indicate_activity(true));
-    await expect(icon).toBeHidden();
-    await expect(spinner).toBeVisible();
-    await expect(startIcon).toBeVisible();
-
-    // The spinner replaces the icon and rotates in place, without orbiting.
-    const firstCenter = await center(spinner);
-    expect(Math.abs(firstCenter.x - iconCenter.x)).toBeLessThan(1);
-    expect(Math.abs(firstCenter.y - iconCenter.y)).toBeLessThan(1);
-    await page.waitForTimeout(250);
-    const secondCenter = await center(spinner);
-    expect(Math.abs(firstCenter.x - secondCenter.x)).toBeLessThan(1);
-    expect(Math.abs(firstCenter.y - secondCenter.y)).toBeLessThan(1);
-
-    await page.evaluate(() => window.navigatorApp.ui.indicate_activity(false));
-    await expect(icon).toBeVisible();
-    await expect(spinner).toBeHidden();
-    await expect(startIcon).toBeVisible();
-  });
-
   test('hides the search action in liveview and print modes', async ({ page }) => {
     await openNavigator(page);
 

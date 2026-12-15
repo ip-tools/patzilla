@@ -119,16 +119,18 @@ test('runs the review action from the review tab', async ({ page }) => {
     window.navigatorApp.metadata.get('reviewmode')
   ))).toBe(true);
 
-  // Review hides search controls but keeps the pager toolbar.
+  // Review hides search controls but keeps the activity placeholder and pager toolbar.
   await expect(page.locator('#querybuilder-basket-area')).toBeHidden();
-  await expect(page.locator('#search-actions-region')).toBeHidden();
+  await expect(page.locator('.start-search-buttons')).toBeHidden();
+  await expect(page.locator('.search-activity-placeholder')).toBeVisible();
   await expect(page.locator('.search-pager-toolbar')).toBeAttached();
   await expect(page.locator('#ops-pagination-region-top')).toBeAttached();
 
   await page.locator('#project-workspace-tab-search').click();
   await expect(page.locator('#project-workspace-tab-search')).toHaveClass(/active/);
   await expect(page.locator('#querybuilder-basket-area')).toBeVisible();
-  await expect(page.locator('#search-actions-region')).toBeVisible();
+  await expect(page.locator('.start-search-buttons')).toBeVisible();
+  await expect(page.locator('.search-activity-placeholder')).toBeHidden();
 
   // The review shortcut must select Review instead of the hidden Search pane.
   await page.evaluate(() => {

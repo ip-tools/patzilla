@@ -12,7 +12,8 @@
 .search-pager-toolbar {
     display: flex;
     flex-flow: row wrap;
-    align-items: center;
+    /* Top-align the action buttons and the pager widget. */
+    align-items: flex-start;
     gap: 0.5rem;
     margin-top: 0.5rem;
     margin-bottom: 0.5rem;

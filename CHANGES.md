@@ -2,6 +2,8 @@
 
 ## Development
 
+- [ui] Show the search activity spinner left of the "Start search" action. In
+  review mode, an inactive placeholder button keeps the indicator visible.
 - [license] Dropped the EUPL-1.2 grant; PatZilla is now licensed under
   AGPL-3.0 only. The EUPL grants rights unconditionally and offers no
   counterpart to the AGPL Section 7 additional terms, so keeping it would have

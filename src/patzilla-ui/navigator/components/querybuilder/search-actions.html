@@ -8,12 +8,18 @@
     <!-- Submit query to database and more utilities -->
     <div class="start-search-buttons btn-group btn-group-larger" role="group" aria-label="Search actions">
 
+        <!-- Search activity indicator -->
+        <button type="button" role="button" class="btn btn-info search-activity-indicator"
+                tabindex="-1" aria-hidden="true">
+            <i class="idler glyphicon glyphicon-search"></i>
+            <i class="spinner glyphicon glyphicon-refresh glyphicon-spin" style="display: none"></i>
+        </button>
+
         <!-- Start search action -->
         <button type="submit" role="button" class="btn btn-info btn-popover btn-query-perform"
             data-bs-toggle="popover" data-bs-trigger="hover" data-bs-placement="bottom"
             data-bs-content="Submit search expression to the database"
             >
-            <i class="glyphicon glyphicon-search" aria-hidden="true"></i>
             Start search
         </button>
 
@@ -75,6 +81,13 @@
         </ul>
 
     </div>
+
+    <!-- Inactive placeholder keeps the activity indicator visible in review mode -->
+    <button type="button" role="button" class="btn btn-info search-activity-placeholder"
+            disabled tabindex="-1" aria-hidden="true">
+        <i class="idler glyphicon glyphicon-search"></i>
+        <i class="spinner glyphicon glyphicon-refresh glyphicon-spin" style="display: none"></i>
+    </button>
 
     <!-- Search modifiers flyout -->
     <div class="search-modifier-flyout" id="querybuilder-modifier-flyout" hidden>
