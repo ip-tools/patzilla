@@ -28,15 +28,11 @@ if (!isNaN(parseFloat(data.result_count))) {
 
             <div class="row">
 
-            <!-- total result count, with an activity spinner while searching -->
+            <!-- total result count -->
             <div class="col col-3">
                 Total:
                 <br/>
-                <span class="result-count-display">
-                    <span style="font-size: x-large" id="result-count-total"><%= result_count %></span>
-                    <i class="spinner pagination-info-spinner glyphicon glyphicon-refresh glyphicon-spin"
-                       aria-hidden="true"></i>
-                </span>
+                <span style="font-size: x-large" id="result-count-total"><%= result_count %></span>
 
                 <% if (asbool(data.config.get('debug')) && data.searchmode == 'subsearch') { %>
                 <br/>

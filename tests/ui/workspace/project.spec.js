@@ -119,16 +119,18 @@ test('runs the review action from the review tab', async ({ page }) => {
     window.navigatorApp.metadata.get('reviewmode')
   ))).toBe(true);
 
-  // Review hides search controls but keeps the pager toolbar.
+  // Review hides search controls but keeps the activity placeholder and pager toolbar.
   await expect(page.locator('#querybuilder-basket-area')).toBeHidden();
-  await expect(page.locator('#search-actions-region')).toBeHidden();
+  await expect(page.locator('.start-search-buttons')).toBeHidden();
+  await expect(page.locator('.search-activity-placeholder')).toBeVisible();
   await expect(page.locator('.search-pager-toolbar')).toBeAttached();
   await expect(page.locator('#ops-pagination-region-top')).toBeAttached();
 
   await page.locator('#project-workspace-tab-search').click();
   await expect(page.locator('#project-workspace-tab-search')).toHaveClass(/active/);
   await expect(page.locator('#querybuilder-basket-area')).toBeVisible();
-  await expect(page.locator('#search-actions-region')).toBeVisible();
+  await expect(page.locator('.start-search-buttons')).toBeVisible();
+  await expect(page.locator('.search-activity-placeholder')).toBeHidden();
 
   // The review shortcut must select Review instead of the hidden Search pane.
   await page.evaluate(() => {
@@ -142,7 +144,7 @@ test('runs the review action from the review tab', async ({ page }) => {
   await expect(page.locator('#project-workspace-pane-search')).toBeVisible();
 });
 
-test('shows search activity in the result metadata on the search and review tabs', async ({ page }) => {
+test('shows search activity next to the search action on the search and review tabs', async ({ page }) => {
   const pending = [];
   await page.route('**/api/ops/published-data/search**', (route) => {
     pending.push(route);
@@ -151,39 +153,48 @@ test('shows search activity in the result metadata on the search and review tabs
   await openNavigator(page);
   await page.waitForFunction(() => Boolean(window.navigatorApp?.basketModel));
 
-  const spinner = page.locator('#pagination-info .pagination-info-spinner');
-  const total = page.locator('#result-count-total');
+  const searchIndicator = page.locator('.search-activity-indicator');
+  const searchIdler = searchIndicator.locator('.idler');
+  const searchSpinner = searchIndicator.locator('.spinner');
+  const reviewPlaceholder = page.locator('.search-activity-placeholder');
+  const reviewIdler = reviewPlaceholder.locator('.idler');
+  const reviewSpinner = reviewPlaceholder.locator('.spinner');
   const waitForRequest = () => page.waitForRequest('**/api/ops/published-data/search**');
   const fulfillSearch = async () => {
     await expect.poll(() => pending.length).toBeGreaterThan(0);
     await pending.shift().fulfill({ status: 404, body: '' });
   };
 
-  // The Search tab displays the spinner in place of the total result count.
+  // The Search tab displays the spinner left of the Start search action.
   await page.locator('#querybuilder-flavor-chooser [data-value="cql"]').click();
   await expect(page.locator('#query')).toBeVisible();
   await page.locator('#query').fill('title=test');
+  await expect(searchIdler).toBeVisible();
+  await expect(searchSpinner).toBeHidden();
   let request = waitForRequest();
   await page.locator('.btn-query-perform').click();
   await request;
-  await expect(spinner).toBeVisible();
-  await expect(total).toBeHidden();
+  await expect(searchIdler).toBeHidden();
+  await expect(searchSpinner).toBeVisible();
   await fulfillSearch();
-  await expect(spinner).toBeHidden();
-  await expect(total).toBeVisible();
+  await expect(searchIdler).toBeVisible();
+  await expect(searchSpinner).toBeHidden();
 
-  // The Review tab uses the same search machinery and spinner.
+  // Review replaces the search action with an inactive placeholder that hosts the spinner.
   await page.evaluate(async () => {
     await window.navigatorApp.basketModel.add('EP1000000A1');
   });
+  await expect(searchIndicator).toBeVisible();
   request = waitForRequest();
   await page.locator('#project-workspace-tab-review').click();
   await request;
-  await expect(spinner).toBeVisible();
-  await expect(total).toBeHidden();
+  await expect(searchIndicator).toBeHidden();
+  await expect(reviewPlaceholder).toBeVisible();
+  await expect(reviewIdler).toBeHidden();
+  await expect(reviewSpinner).toBeVisible();
   await fulfillSearch();
-  await expect(spinner).toBeHidden();
-  await expect(total).toBeVisible();
+  await expect(reviewIdler).toBeVisible();
+  await expect(reviewSpinner).toBeHidden();
 });
 
 test('keeps the current tab when the review collection is empty', async ({ page }) => {

@@ -120,7 +120,6 @@ const UiController = View.extend({
     },
 
     indicate_activity: function(active) {
-        $('body').toggleClass('searching', active);
         $('.header-search').toggleClass('searching', active);
 
         if (active) {
