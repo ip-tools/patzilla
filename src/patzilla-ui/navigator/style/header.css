@@ -92,7 +92,7 @@ i.circle-icon {
     overflow: hidden;
 }
 
-.header-project #project-name-editor {
+.header-project #project-chooser-name {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;

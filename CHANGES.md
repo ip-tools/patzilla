@@ -39,6 +39,11 @@
   Pointer lookups in error envelopes and the backend error panel.
 - [ui] Modernized the navigator workspace with tabbed Search, Edit, Review,
   Export, Keywords, and Settings panels, including dedicated project settings.
+- [ui] Added a tabbed organization workspace with Overview, Repositories, and
+  Settings panes and removed the inline project name editor. Switch between
+  organization and project workspaces from the header breadcrumb. Project
+  creation now uses a dedicated page, and database import, export, and wipe
+  moved from the main menu into the organization settings danger zone.
 - [ui] Replaced the collection textarea with an item-based editor. The Edit
   panel lists documents newest first with inline ratings, copy and remove
   actions, New, Seen, Dismissed, and Rated badges, category filters with an
@@ -50,6 +55,7 @@
   copy action for a newline-separated list. The panel now uses styled rows and
   a footer with save status. Saving no longer duplicates editor rows, and edits
   made while a save is running stay marked as unsaved.
+
 - [ui] Restored the user-friendly message for expired permalinks. Backend
   errors had been flattened to plain strings, so the navigator displayed the
   raw technical error instead. The contact sentence is omitted when no

@@ -78,7 +78,6 @@
     "underscore.string": "^3",
     "url-join": "^6",
     "waypoints": "^4",
-    "x-editable-bs4": "^1",
     "zeroclipboard": "^2"
   },
   "devDependencies": {

@@ -116,18 +116,13 @@ a:not(.btn):not(.dropdown-item):not(.nav-link):not(.page-link):hover {
     text-decoration: none !important;
 }
 
-a.incognito, a.editable-click {
+a.incognito {
     color: #333333;
 }
 
 a.pointer {
     text-decoration: none;
     cursor: pointer;
-}
-
-a.editable-click {
-    color: #333333;
-    border-bottom: dashed 1px #333333;
 }
 
 

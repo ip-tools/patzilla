@@ -19,43 +19,46 @@
 }
 
 /* Localforage namespace, shown as the organization. */
+.project-organization,
+.project-name {
+    appearance: none;
+    min-width: 0;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    white-space: nowrap;
+}
+
 .project-organization {
     color: #6c757d;
     font-size: 1.1rem;
-    white-space: nowrap;
+}
+
+.project-name {
+    color: #6c757d;
+    font-size: 1.4rem;
+    font-weight: 600;
+}
+
+.project-organization.active,
+.project-name.active {
+    color: #333333;
+}
+
+.project-organization:hover,
+.project-organization:focus-visible,
+.project-name:hover,
+.project-name:focus-visible {
+    color: #000000;
+}
+
+.project-organization:focus-visible,
+.project-name:focus-visible {
+    outline: 2px solid #17a2b8;
+    outline-offset: 2px;
 }
 
 .project-hierarchy-separator {
     color: #6c757d;
     margin: 0 0.35rem;
-}
-
-/* Inline editable project name. */
-#project-name-editor {
-    font-size: 1.4rem;
-    font-weight: 600;
-    min-width: 0;
-}
-
-#project-name-editor a {
-    color: #333333;
-}
-
-/* Suppress the global link hover underline. */
-#project-chooser-name,
-#project-chooser-name:hover {
-    text-decoration: none;
-}
-
-/* Inline project name editor */
-#project-name-editor form {
-    display: unset;
-}
-
-#project-name-editor .form-group {
-    align-items: unset;
-}
-
-#project-name-editor .editable-error-block {
-    margin-bottom: 1em;
 }

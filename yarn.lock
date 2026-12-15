@@ -5452,7 +5452,6 @@ __metadata:
     webpack-cli: "npm:^5 || ^7.0.0"
     webpack-dev-server: "npm:^5 || ^6.0.0"
     webpack-notifier: "npm:^1"
-    x-editable-bs4: "npm:^1"
     zeroclipboard: "npm:^2"
   languageName: unknown
   linkType: soft
@@ -7073,13 +7072,6 @@ __metadata:
     is-wsl: "npm:^3.1.0"
     powershell-utils: "npm:^0.2.0"
   checksum: 10c0/535a7684d63d9dd0b4349997f81ebb38705809031f354bd0d3ec2e74ebaf94d21f2fbbf4f149e1832474827867ced07b5aadc256a17f9cfd3e70d2f9047dee8e
-  languageName: node
-  linkType: hard
-
-"x-editable-bs4@npm:^1":
-  version: 1.5.6
-  resolution: "x-editable-bs4@npm:1.5.6"
-  checksum: 10c0/85d8de866d68f383ad0764ca3d88e69cfcf1c11745f07e59dfcf98f58572c61706c812aab37b7c985875e9baa105bb9f8d11c8f155e1dd15fd31431b54598c81
   languageName: node
   linkType: hard
 

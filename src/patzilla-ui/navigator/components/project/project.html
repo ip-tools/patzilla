@@ -1,16 +1,20 @@
 <%
 // -*- coding: utf-8 -*-
-// (c) 2014-2017 Andreas Motl, Elmyra UG
+// (c) 2014-2026 Andreas Motl, Elmyra UG
 %>
 
 <div class="project-chooser">
 
     <div class="project-hierarchy">
-        <span id="project-organization" class="project-organization" title="Organization"><%- organization %></span>
+        <button id="project-organization" type="button" class="project-organization"
+                title="Switch to the organization workspace">
+            <%- organization %>
+        </button>
         <span class="project-hierarchy-separator">/</span>
-        <div id="project-name-editor" class="project-name">
-            <a id="project-chooser-name" href="#" data-type="text" data-pk="1" data-title="Project name"></a>
-        </div>
+        <button id="project-chooser-name" type="button" class="project-name"
+                title="Switch to the project workspace">
+            <%- name || '' %>
+        </button>
     </div>
 
     <div id="project-chooser-list" class="btn-group do-not-print">

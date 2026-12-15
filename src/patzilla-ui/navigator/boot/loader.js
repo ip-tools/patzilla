@@ -14,6 +14,8 @@ console.info('Load foundation');
 console.info('Load application');
 require('patzilla.navigator.app.main');
 require('patzilla.navigator.workspace.project');
+require('patzilla.navigator.workspace.organization');
+require('patzilla.navigator.workspace.manager');
 require('patzilla.navigator.app.ui');
 require('patzilla.navigator.app.document');
 

@@ -1,6 +1,5 @@
 // (c) 2014-2026 Andreas Motl <andreas.motl@ip-tools.org>
 const { test, expect } = require('./coverage.fixture');
-const { readFile } = require('node:fs/promises');
 
 test.use({ storageState: { cookies: [], origins: [] } });
 
@@ -60,65 +59,54 @@ async function openAccountMenu(page) {
   await expect(menu).toBeVisible();
 }
 
-async function renderMenuWith(page, flags) {
-  await page.evaluate(({ keywords, storage, ificlaims }) => {
+async function renderMenuWith(page, { ificlaims }) {
+  await page.evaluate(({ ificlaims }) => {
     const app = window.navigatorApp;
     const config = app.options.config;
-
-    const components = (config.get('component_list') || [])
-      .filter((name) => name !== 'keywords' && name !== 'storage');
-    if (keywords) components.push('keywords');
-    if (storage) components.push('storage');
 
     const datasources = (config.get('datasources_enabled') || [])
       .filter((name) => name !== 'ificlaims');
     if (ificlaims) datasources.push('ificlaims');
 
     config.set({
-      component_list: components,
       datasources_enabled: datasources,
     });
 
     const header = app.mainView.getRegion('header').currentView;
     const currentMenu = header.getRegion('menu').currentView;
     header.showChildView('menu', new currentMenu.constructor());
-  }, flags);
+  }, { ificlaims });
 }
 
 test.describe('menu content', () => {
-  for (const keywords of [false, true]) {
-    for (const storage of [false, true]) {
-      for (const ificlaims of [false, true]) {
-        test(`renders keywords=${keywords}, storage=${storage}, ificlaims=${ificlaims}`, async ({ page }) => {
-          await openNavigator(page);
-          await renderMenuWith(page, { keywords, storage, ificlaims });
+  for (const ificlaims of [false, true]) {
+    test(`renders the help links with ificlaims=${ificlaims}`, async ({ page }) => {
+      await openNavigator(page);
+      await renderMenuWith(page, { ificlaims });
 
-          const menu = page.locator('#menu-region .dropdown-menu');
+      const menu = page.locator('#menu-region .dropdown-menu');
 
-          await expect(menu.locator('.action-keyword-editor')).toHaveCount(0);
-          await expect(menu.locator('#data-import-button'))
-            .toHaveCount(storage ? 1 : 0);
-          await expect(menu.locator('#data-import-file'))
-            .toHaveCount(storage ? 1 : 0);
-          await expect(menu.locator('#data-export-button'))
-            .toHaveCount(storage ? 1 : 0);
-          await expect(menu.locator('#database-wipe-button'))
-            .toHaveCount(storage ? 1 : 0);
-          await expect(menu.locator('.dropdown-header', { hasText: 'Database' }))
-            .toHaveCount(storage ? 1 : 0);
-          await expect(menu.locator('.action-help-ificlaims'))
-            .toHaveCount(ificlaims ? 1 : 0);
+      await expect(menu.locator('.action-keyword-editor')).toHaveCount(0);
+      await expect(menu.locator('#project-create-button')).toHaveCount(0);
+      await expect(menu.locator('#data-import-button')).toHaveCount(0);
+      await expect(menu.locator('#data-import-file')).toHaveCount(0);
+      await expect(menu.locator('#data-export-button')).toHaveCount(0);
+      await expect(menu.locator('#database-wipe-button')).toHaveCount(0);
+      await expect(menu.locator('.dropdown-header', { hasText: 'Project' }))
+        .toHaveCount(0);
+      await expect(menu.locator('.dropdown-header', { hasText: 'Database' }))
+        .toHaveCount(0);
+      await expect(menu.locator('.action-help-ificlaims'))
+        .toHaveCount(ificlaims ? 1 : 0);
 
-          await expect(menu.locator('.dropdown-header', { hasText: 'Actions' }))
-            .toHaveCount(0);
-          await expect(menu.locator('.action-fullscreen')).toHaveCount(0);
-          await expect(menu.locator('.action-help-shortcuts')).toHaveCount(1);
-          await expect(menu.locator('.report-issue-feature')).toHaveCount(0);
-          await expect(menu.locator('.report-issue-problem')).toHaveCount(0);
-          await expect(menu.locator('a[href="/logout"]')).toHaveCount(0);
-        });
-      }
-    }
+      await expect(menu.locator('.dropdown-header', { hasText: 'Actions' }))
+        .toHaveCount(0);
+      await expect(menu.locator('.action-fullscreen')).toHaveCount(0);
+      await expect(menu.locator('.action-help-shortcuts')).toHaveCount(1);
+      await expect(menu.locator('.report-issue-feature')).toHaveCount(0);
+      await expect(menu.locator('.report-issue-problem')).toHaveCount(0);
+      await expect(menu.locator('a[href="/logout"]')).toHaveCount(0);
+    });
   }
 });
 
@@ -234,110 +222,6 @@ test.describe('menu actions', () => {
       await expect(dialog).toBeHidden();
     });
   }
-
-  test('exports a database backup', async ({ page }) => {
-    await openNavigator(page);
-    await openMenu(page);
-
-    const [download] = await Promise.all([
-      page.waitForEvent('download'),
-      page.locator('#data-export-button').click(),
-    ]);
-
-    expect(download.suggestedFilename()).toMatch(/^ip-navigator-database_.*\.json$/);
-    const backup = JSON.parse(await readFile(await download.path(), 'utf8'));
-    expect(backup.metadata.type).toBe('patzilla.navigator.database');
-    expect(backup.database).toEqual(expect.any(Object));
-  });
-
-  test('cancels database import', async ({ page }) => {
-    await openNavigator(page);
-
-    await page.evaluate(() => {
-      window.__deactivateCalls = 0;
-      window.navigatorApp.project_deactivate = () => {
-        window.__deactivateCalls += 1;
-      };
-    });
-
-    await openMenu(page);
-    await page.locator('#data-import-button').click();
-
-    const dialog = page.locator('md-dialog');
-    await expect(dialog).toBeVisible();
-    await expect(dialog).toContainText('Continue import operation?');
-    await dialog.locator('[value="close"]').click();
-    await expect(dialog).toBeHidden();
-    expect(await page.evaluate(() => window.__deactivateCalls)).toBe(0);
-  });
-
-  test('confirms import and opens the file chooser', async ({ page }) => {
-    await openNavigator(page);
-
-    await page.evaluate(() => {
-      window.__deactivateCalls = 0;
-      window.navigatorApp.project_deactivate = () => {
-        window.__deactivateCalls += 1;
-      };
-    });
-
-    await openMenu(page);
-    await page.locator('#data-import-button').click();
-
-    const dialog = page.locator('md-dialog');
-    await expect(dialog).toBeVisible();
-    const [chooser] = await Promise.all([
-      page.waitForEvent('filechooser'),
-      dialog.locator('[value="confirm"]').click(),
-    ]);
-
-    expect(chooser.isMultiple()).toBe(false);
-    expect(await page.evaluate(() => window.__deactivateCalls)).toBe(1);
-    // Do not select a file or start an import.
-  });
-
-  test('cancels database wipe', async ({ page }) => {
-    await openNavigator(page);
-
-    await page.evaluate(() => {
-      window.__resetCalls = [];
-      window.navigatorApp.storage.dbreset = (options) => {
-        window.__resetCalls.push(options);
-      };
-    });
-
-    await openMenu(page);
-    await page.locator('#database-wipe-button').click();
-
-    const dialog = page.locator('md-dialog');
-    await expect(dialog).toBeVisible();
-    await expect(dialog).toContainText('All data will be lost.');
-    await dialog.locator('[value="close"]').click(),
-    await expect(dialog).toBeHidden();
-    expect(await page.evaluate(() => window.__resetCalls)).toEqual([]);
-  });
-
-  test('confirms database wipe without clearing data', async ({ page }) => {
-    await openNavigator(page);
-
-    await page.evaluate(() => {
-      window.__resetCalls = [];
-      window.navigatorApp.storage.dbreset = (options) => {
-        window.__resetCalls.push(options);
-      };
-    });
-
-    await openMenu(page);
-    await page.locator('#database-wipe-button').click();
-
-    const dialog = page.locator('md-dialog');
-    await expect(dialog).toBeVisible();
-    await dialog.locator('[value="confirm"]').click(),
-    await expect(dialog).toBeHidden();
-
-    expect(await page.evaluate(() => window.__resetCalls))
-      .toEqual([{ shutdown_gui: true }]);
-  });
 
   test('requests fullscreen when supported', async ({ page }) => {
     await openNavigator(page);

@@ -1,0 +1,150 @@
+<%
+// -*- coding: utf-8 -*-
+// (c) 2026 Andreas Motl <andreas.motl@ip-tools.org>
+%>
+
+<!-- Overview -->
+<section class="workspace-pane active" id="organization-workspace-pane-overview"
+         role="tabpanel" aria-labelledby="organization-workspace-tab-overview">
+    <div class="workspace-panel organization-panel">
+
+        <h2 class="workspace-panel-title">Organization overview</h2>
+        <p class="text-muted">
+            <strong id="organization-overview-name"></strong> organizes all projects
+            stored in this browser database.
+        </p>
+
+        <div class="organization-stats">
+            <div class="organization-stat">
+                <span class="organization-stat-value" id="organization-project-count">0</span>
+                <span class="organization-stat-label">Projects</span>
+            </div>
+        </div>
+
+        <section class="organization-section">
+            <div class="organization-section-header">
+                <h3 class="organization-section-title">Recent projects</h3>
+                <button type="button" class="btn btn-outline-secondary btn-sm"
+                        data-organization-action="new-project">
+                    <i class="glyphicon glyphicon-plus"></i> &nbsp; New project
+                </button>
+            </div>
+            <ul class="organization-project-list" id="organization-overview-projects"></ul>
+        </section>
+
+    </div>
+</section>
+
+<!-- Repositories -->
+<section class="workspace-pane" id="organization-workspace-pane-repositories"
+         role="tabpanel" aria-labelledby="organization-workspace-tab-repositories" hidden>
+    <div class="workspace-panel organization-panel">
+
+        <div class="organization-section-header">
+            <div>
+                <h2 class="workspace-panel-title">Repositories</h2>
+                <p class="text-muted">
+                    Open a project to continue its search, collection, and review work.
+                </p>
+            </div>
+            <button type="button" class="btn btn-outline-secondary"
+                    data-organization-action="new-project">
+                <i class="glyphicon glyphicon-plus"></i> &nbsp; New project
+            </button>
+        </div>
+
+        <ul class="organization-project-list" id="organization-repositories-projects"></ul>
+
+    </div>
+</section>
+
+<!-- Settings -->
+<section class="workspace-pane" id="organization-workspace-pane-settings"
+         role="tabpanel" aria-labelledby="organization-workspace-tab-settings" hidden>
+    <div class="workspace-panel">
+
+        <h2 class="workspace-panel-title">Settings</h2>
+        <p class="text-muted">
+            Configure the organization and manage the data in this browser database.
+        </p>
+
+        <section class="settings-section">
+            <h3 class="settings-section-title">Organization</h3>
+
+            <label class="form-label" for="organization-settings-name">Organization name</label>
+            <input id="organization-settings-name" type="text" class="form-control"
+                   value="" readonly aria-describedby="organization-settings-help">
+            <p id="organization-settings-help" class="form-text">
+                The organization name is derived from the database context in the current URL.
+            </p>
+        </section>
+
+        <!-- Danger Zone -->
+        <section class="settings-section settings-danger-zone">
+            <h3 class="settings-section-title">Danger Zone</h3>
+
+            <div class="settings-action">
+                <div class="settings-action-text">
+                    <strong>Import database from JSON file</strong>
+                    <p class="form-text">Load a previously exported database into this browser.</p>
+                </div>
+                <button id="data-import-button" type="button" class="btn btn-outline-secondary">
+                    <i class="glyphicon glyphicon-folder-open glyphicon-large"></i> &nbsp; Import database
+                </button>
+                <input type="file" id="data-import-file" class="display-none"/>
+            </div>
+
+            <div class="settings-action">
+                <div class="settings-action-text">
+                    <strong>Export database to JSON file</strong>
+                    <p class="form-text">Download all projects, collections, and comments.</p>
+                </div>
+                <button id="data-export-button" type="button" class="btn btn-outline-secondary">
+                    <i class="glyphicon glyphicon-save glyphicon-large"></i> &nbsp; Export database
+                </button>
+            </div>
+
+            <div class="settings-action">
+                <div class="settings-action-text">
+                    <strong>Wipe database</strong>
+                    <p class="form-text">Remove all local data, including custom keywords.</p>
+                </div>
+                <button id="database-wipe-button" type="button" class="btn btn-outline-danger">
+                    <i class="glyphicon glyphicon-trash glyphicon-large"></i> &nbsp; Wipe database
+                </button>
+            </div>
+        </section>
+
+    </div>
+</section>
+
+<!-- Create project -->
+<section class="workspace-pane" id="organization-workspace-pane-project-new"
+         aria-label="Create a new project" hidden>
+    <div class="workspace-panel organization-panel organization-project-new">
+
+        <button type="button" class="organization-back-link"
+                data-organization-action="cancel-project">
+            <span class="material-icons" aria-hidden="true">arrow_back</span>
+            Back to repositories
+        </button>
+
+        <h2 class="workspace-panel-title">Create a new project</h2>
+        <p class="text-muted">
+            A project stores its own search queries, collection, and review state.
+        </p>
+
+        <form id="organization-project-form" novalidate>
+            <label class="form-label" for="organization-project-name">Project name</label>
+            <div class="organization-project-create">
+                <input id="organization-project-name" type="text" class="form-control"
+                       autocomplete="off" aria-describedby="organization-project-error">
+                <button id="organization-project-create" type="submit" class="btn btn-primary">
+                    Create project
+                </button>
+            </div>
+            <div id="organization-project-error" class="settings-error" role="alert"></div>
+        </form>
+
+    </div>
+</section>
