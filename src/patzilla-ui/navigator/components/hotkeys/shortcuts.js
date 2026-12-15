@@ -1,5 +1,5 @@
 // -*- coding: utf-8 -*-
-// (c) 2014,2017 Andreas Motl, Elmyra UG
+// (c) 2014-2026 Andreas Motl <andreas.motl@ip-tools.org>
 'use strict';
 
 // Render textual keyboard shortcuts like "CTRL + RETURN" as <kbd> elements.

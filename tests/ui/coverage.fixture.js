@@ -1,4 +1,5 @@
 // -*- coding: utf-8 -*-
+// (c) 2014-2026 Andreas Motl <andreas.motl@ip-tools.org>
 // Playwright fixture that records native Chromium coverage for each test.
 const base = require('@playwright/test');
 const { CoverageReport } = require('monocart-coverage-reports');

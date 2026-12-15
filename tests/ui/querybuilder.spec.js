@@ -1,3 +1,4 @@
+// (c) 2014-2026 Andreas Motl <andreas.motl@ip-tools.org>
 const { test, expect } = require('./coverage.fixture');
 
 // Each test gets a clean browser context, including a new localforage database.

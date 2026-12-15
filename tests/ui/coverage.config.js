@@ -1,4 +1,5 @@
 // -*- coding: utf-8 -*-
+// (c) 2014-2026 Andreas Motl <andreas.motl@ip-tools.org>
 // Configure browser coverage collection and the resulting LCOV report.
 const fs = require('fs');
 const path = require('path');

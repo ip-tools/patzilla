@@ -1,3 +1,4 @@
+// (c) 2014-2026 Andreas Motl <andreas.motl@ip-tools.org>
 // https://www.typescriptlang.org/docs/handbook/jsx.html
 // https://material-ui.com/components/dialogs/#full-screen-dialogs
 // https://reactjs.org/docs/state-and-lifecycle.html

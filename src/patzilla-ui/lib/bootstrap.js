@@ -1,3 +1,4 @@
+// (c) 2014-2026 Andreas Motl <andreas.motl@ip-tools.org>
 // Twitter Bootstrap
 require('bootstrap/dist/css/bootstrap.css');
 const bootstrap = require('bootstrap/dist/js/bootstrap.js');

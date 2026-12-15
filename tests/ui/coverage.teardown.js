@@ -1,4 +1,5 @@
 // -*- coding: utf-8 -*-
+// (c) 2014-2026 Andreas Motl <andreas.motl@ip-tools.org>
 // Merge worker coverage and generate the LCOV report for Codecov.
 const { CoverageReport } = require('monocart-coverage-reports');
 const coverageOptions = require('./coverage.config');

@@ -1,5 +1,5 @@
 // -*- coding: utf-8 -*-
-// (c) 2013-2017 Andreas Motl, Elmyra UG
+// (c) 2014-2026 Andreas Motl <andreas.motl@ip-tools.org>
 
 // strip patent kindcode for the poorest
 export function patent_number_strip_kindcode(patent_number) {

@@ -1,3 +1,4 @@
+// (c) 2014-2026 Andreas Motl <andreas.motl@ip-tools.org>
 const { defineConfig, devices } = require('@playwright/test');
 
 const baseURL = 'http://127.0.0.1:5543';

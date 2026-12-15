@@ -1,5 +1,5 @@
 // -*- coding: utf-8 -*-
-// (c) 2014-2016 Andreas Motl, Elmyra UG
+// (c) 2014-2026 Andreas Motl <andreas.motl@ip-tools.org>
 'use strict';
 
 // generate opaque token from parameter object

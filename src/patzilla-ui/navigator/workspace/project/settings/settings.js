@@ -1,5 +1,5 @@
 // -*- coding: utf-8 -*-
-// (c) 2026 Andreas Motl <andreas.motl@ip-tools.org>
+// (c) 2014-2026 Andreas Motl <andreas.motl@ip-tools.org>
 'use strict';
 
 import {View} from 'marionette';

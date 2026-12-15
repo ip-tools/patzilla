@@ -1,5 +1,5 @@
 // -*- coding: utf-8 -*-
-// (c) 2015 Andreas Motl, Elmyra UG
+// (c) 2014-2026 Andreas Motl <andreas.motl@ip-tools.org>
 'use strict';
 
 import {GenericResultView, make_modal_view} from "patzilla.navigator.components.results-dialog/views";

@@ -1,3 +1,4 @@
+// (c) 2014-2026 Andreas Motl <andreas.motl@ip-tools.org>
 import { DialogWidget } from "../../../lib/mui/dialog";
 
 const log = console.log;
