@@ -156,6 +156,7 @@ export const BasketEditorView = CollectionView.extend({
         'submit .basket-editor-add': 'on_add',
         'paste #basket-editor-input': 'on_paste',
         'change .basket-editor-filter': 'on_filter_change',
+        'click #basket-filter-all': 'on_filter_all',
         'click #basket-editor-review-button': 'on_review',
         'click #basket-editor-clear-button': 'on_clear',
     },
@@ -175,6 +176,16 @@ export const BasketEditorView = CollectionView.extend({
 
     onRender: function() {
         this.update_summary();
+
+        // Copy the currently visible numbers in list order.
+        navigatorApp.ui.copy_to_clipboard_bind_button(
+            'text/plain',
+            () => this.get_visible_numbers().join('\n'),
+            {
+                element: $(this.el).find('#basket-editor-copy-button')[0],
+                wrapper: this.el,
+            }
+        );
     },
 
     is_visible: function(model) {
@@ -210,6 +221,12 @@ export const BasketEditorView = CollectionView.extend({
         }, this).length;
     },
 
+    get_visible_numbers: function() {
+        return $(this.el).find('.basket-editor-item').map(function() {
+            return $(this).data('document-number');
+        }).get();
+    },
+
     update_summary: function() {
         if (!this.el) {
             return;
@@ -237,6 +254,8 @@ export const BasketEditorView = CollectionView.extend({
         );
         $(this.el).find('#basket-editor-review-button, #basket-editor-clear-button')
             .prop('disabled', total === 0);
+        $(this.el).find('#basket-editor-copy-button')
+            .prop('disabled', visible === 0);
     },
 
     add_numbers: function(text) {
@@ -259,6 +278,13 @@ export const BasketEditorView = CollectionView.extend({
     },
 
     on_paste: function(event) {
+        var input = event.delegateTarget || event.target;
+
+        // Let the browser complete partially typed numbers at the caret.
+        if (input.value.trim()) {
+            return;
+        }
+
         // Add clipboard content directly, accepting multi-line lists.
         event.preventDefault();
         var text = (event.originalEvent || event).clipboardData.getData('text');
@@ -269,6 +295,19 @@ export const BasketEditorView = CollectionView.extend({
         // Keep selected categories visible; checked means included.
         var target = event.delegateTarget || event.target;
         this.filters[$(target).data('filter')] = target.checked;
+        this.filter();
+        this.update_summary();
+    },
+
+    on_filter_all: function(event) {
+        event.preventDefault();
+        this.filters = {
+            new: true,
+            dismissed: true,
+            rated: true,
+            seen: true,
+        };
+        $(this.el).find('.basket-editor-filter').prop('checked', true);
         this.filter();
         this.update_summary();
     },
@@ -292,7 +331,7 @@ export const BasketEditorView = CollectionView.extend({
 
     scroll_to_entry: function(number) {
         var item = $(this.el).find('.basket-editor-item').filter(function() {
-            return $(this).data('document-number') === number;
+            return $(this).attr('data-document-number') === String(number);
         });
         if (!item.length) {
             return;

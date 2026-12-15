@@ -6,19 +6,19 @@
 <div class="basket-editor-item-main">
     <div class="basket-editor-item-heading">
         <a class="basket-editor-item-number monospace"
-           href="<%= url %>" target="_blank" rel="noopener"
-           title="Open document <%= number %>"><%= number %></a>
+           href="<%- url %>" target="_blank" rel="noopener"
+           title="Open document <%- number %>"><%- number %></a>
         <button type="button" class="btn btn-link basket-editor-item-copy"
-                title="Copy <%= number %> to clipboard"
-                aria-label="Copy <%= number %> to clipboard">
+                title="Copy <%- number %> to clipboard"
+                aria-label="Copy <%- number %> to clipboard">
             <span class="material-icons" aria-hidden="true">content_copy</span>
         </button>
     </div>
     <div class="basket-editor-item-meta">
         <span class="basket-editor-item-rating"
-              data-document-number="<%= number %>"></span>
+              data-document-number="<%- number %>"></span>
         <% if (added) { %>
-        <span class="basket-editor-item-date" title="<%= added_title %>">
+        <span class="basket-editor-item-date" title="<%- added_title %>">
             Added <%= added %>
         </span>
         <% } %>
@@ -40,8 +40,8 @@
 </div>
 
 <button type="button" class="btn btn-link basket-editor-item-remove"
-        data-document-number="<%= number %>"
-        title="Remove <%= number %> from collection"
-        aria-label="Remove <%= number %> from collection">
+        data-document-number="<%- number %>"
+        title="Remove <%- number %> from collection"
+        aria-label="Remove <%- number %> from collection">
     <span class="material-icons" aria-hidden="true">delete_outline</span>
 </button>

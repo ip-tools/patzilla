@@ -313,28 +313,39 @@ export const BasketModel = Backbone.RelationalModel.extend({
     clear: function() {
         var _this = this;
         var deferred = $.Deferred();
-        var numbers = _(this.get('entries').models)
-            .chain()
-            .map(function(entry) {
-                return entry.get('number');
-            })
-            .filter(function(number) {
-                return Boolean(number);
-            })
-            .value();
-
-        // Remove entries sequentially to keep the persisted collection stable.
-        var sequence = $.Deferred().resolve().promise();
-        _.each(numbers, function(number) {
-            sequence = sequence.then(function() {
-                return _this.remove(number);
-            });
+        var entries = this.get('entries');
+        var removed = _.map(_.filter(entries.models, function(entry) {
+            return Boolean(entry.get('number'));
+        }), function(entry) {
+            return {
+                entry: entry,
+                number: entry.get('number'),
+            };
         });
 
-        sequence.then(function() {
-            deferred.resolve();
-        }, function() {
-            deferred.reject();
+        if (!removed.length) {
+            return deferred.resolve().promise();
+        }
+
+        // Detach and destroy all entries, then persist and refresh once.
+        _.each(removed, function(item) {
+            entries.remove(item.entry);
+            item.entry.destroy();
+        });
+
+        this.save({'entries': entries}, {
+            success: function() {
+                $.when(_this.fetch_entries()).then(function() {
+                    _.each(removed, function(item) {
+                        _this.trigger('change:remove', item.entry, item.number);
+                    });
+                    _this.trigger('change', _this);
+                    deferred.resolve();
+                });
+            },
+            error: function() {
+                deferred.reject();
+            },
         });
 
         return deferred.promise();
