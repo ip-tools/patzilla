@@ -191,71 +191,71 @@ export const BasketModel = Backbone.RelationalModel.extend({
 
         var deferred = $.Deferred();
 
-        var entry = this.get_entry_by_number(number);
-        if (entry) {
+        var add_entry = function() {
+            var entry = _this.get_entry_by_number(number);
+            if (entry) {
 
-            function _refetch() {
-                // refetch entry to work around localforage.backbone vs. backbone-relational woes
-                // otherwise, data storage mayhem may happen, because of model.id vs. model.sync.localforageKey mismatch
-                entry.fetch({success: function() {
+                function _refetch() {
+                    // refetch entry to work around localforage.backbone vs. backbone-relational woes
+                    // otherwise, data storage mayhem may happen, because of model.id vs. model.sync.localforageKey mismatch
+                    entry.fetch({success: function() {
 
-                    // 2015-12-22: remove "title" attributes from BasketEntry objects
-                    delete entry['title'];
+                        // 2015-12-22: remove "title" attributes from BasketEntry objects
+                        delete entry['title'];
 
-                    deferred.resolve(entry);
+                        deferred.resolve(entry);
 
-                    // refresh gui, update timestamp
-                    // 2016-08-03: Remove it, because it interacts badly with some button event registrations. Let's see how it goes....
-                    // 2016-08-04: Maybe it's important for getting the "Fade seen documents" feature right...
-                    //             Answer: Yes, it's very important for keeping the visual
-                    //             representation of basket contents in sync with the model.
-                    !options.bulk && _this.trigger('change', _this);
-                }});
+                        // refresh gui, update timestamp
+                        // 2016-08-03: Remove it, because it interacts badly with some button event registrations. Let's see how it goes....
+                        // 2016-08-04: Maybe it's important for getting the "Fade seen documents" feature right...
+                        //             Answer: Yes, it's very important for keeping the visual
+                        //             representation of basket contents in sync with the model.
+                        !options.bulk && _this.trigger('change', _this);
+                    }});
+                }
+
+                if (options.reset_seen) {
+                    entry.save({'seen': false}, {success: function() {
+                        _refetch();
+                    }});
+                } else {
+                    _refetch();
+                }
+
+                return;
             }
+
+            // Get title of selected document
+            // 2015-12-22: Stop storing "title" attributes.
+            //             Deactivated due to default database size constraints (5 MB)
+            //             our first user seems to have hit this limit!
+            /*
+            // TODO: maybe prebuild/maintain an index in collection
+            var document = _.find(navigatorApp.documents.models, function(doc) {
+                var document_number = doc.get_document_number();
+                return number == document_number;
+            });
+            var title = document ? document.attributes.get_title_list() : undefined;
+            */
+
+            // build basket entry
+            entry = new BasketEntryModel({
+                number: number,
+                timestamp: now_iso(),
+
+                // 2015-12-22: stop storing "title" attributes
+                //title: title,
+
+                /*basket: this,*/
+                /*query: null,*/
+            });
 
             if (options.reset_seen) {
-                entry.save({'seen': false}, {success: function() {
-                    _refetch();
-                }});
-            } else {
-                _refetch();
+                entry.save({'seen': false});
             }
 
-            return deferred.promise();
-        }
-
-        // Get title of selected document
-        // 2015-12-22: Stop storing "title" attributes.
-        //             Deactivated due to default database size constraints (5 MB)
-        //             our first user seems to have hit this limit!
-        /*
-        // TODO: maybe prebuild/maintain an index in collection
-        var document = _.find(navigatorApp.documents.models, function(doc) {
-            var document_number = doc.get_document_number();
-            return number == document_number;
-        });
-        var title = document ? document.attributes.get_title_list() : undefined;
-        */
-
-        // build basket entry
-        entry = new BasketEntryModel({
-            number: number,
-            timestamp: now_iso(),
-
-            // 2015-12-22: stop storing "title" attributes
-            //title: title,
-
-            /*basket: this,*/
-            /*query: null,*/
-        });
-
-        if (options.reset_seen) {
-            entry.save({'seen': false});
-        }
-
-        // save basket entry
-        entry.save(null, {success: function() {
-            var save_basket = function() {
+            // save basket entry
+            entry.save(null, {success: function() {
                 var entries = _this.get('entries');
                 entries.add(entry);
                 _this.persist_basket().then(function() {
@@ -273,15 +273,15 @@ export const BasketModel = Backbone.RelationalModel.extend({
                     console.error('Error while saving basket collection:', error);
                     deferred.reject(error);
                 });
-            };
+            }});
+        };
 
-            // Wait for a pending Clear so it cannot overwrite this addition.
-            if (_this._clear_promise) {
-                _this._clear_promise.always(save_basket);
-            } else {
-                save_basket();
-            }
-        }});
+        // Wait for a pending Clear before looking up the entry again.
+        if (this._clear_promise) {
+            this._clear_promise.always(add_entry);
+        } else {
+            add_entry();
+        }
 
         return deferred.promise();
     },
@@ -298,11 +298,31 @@ export const BasketModel = Backbone.RelationalModel.extend({
         _.each(numberlist, function(number) {
             deferreds.push(_this.add(number, options));
         });
-        $.when.apply($, deferreds).then(function() {
+
+        // Wait for every addition to settle before refreshing and reporting.
+        var settled = _.map(deferreds, function(promise) {
+            return $.when(promise).then(function(value) {
+                return {status: 'fulfilled', value: value};
+            }, function(error) {
+                return {status: 'rejected', error: error};
+            });
+        });
+
+        $.when.apply($, settled).then(function() {
+            var results = _.toArray(arguments);
+
             // Bulk updates bypass the single-entry cache invalidation.
             _this.invalidate_cache();
             _this.refresh();
-            deferred.resolve();
+
+            var failure = _.find(results, function(result) {
+                return result.status === 'rejected';
+            });
+            if (failure) {
+                deferred.reject(failure.error);
+            } else {
+                deferred.resolve();
+            }
         });
 
         return deferred.promise();
@@ -320,23 +340,33 @@ export const BasketModel = Backbone.RelationalModel.extend({
         var _this = this;
         var deferred = $.Deferred();
 
-        var entry = this.get_entry_by_number(number);
-        if (!entry) {
-            return deferred.resolve().promise();
-        }
-
-        var entries = this.get('entries');
-        entries.remove(entry);
-        entry.destroy();
-        _this.persist_basket().then(function() {
-            $.when(_this.fetch_entries()).then(function() {
-                _this.trigger('change:remove', entry, number);
-                _this.trigger('change', _this);
+        var remove_entry = function() {
+            var entry = _this.get_entry_by_number(number);
+            if (!entry) {
                 deferred.resolve();
+                return;
+            }
+
+            var entries = _this.get('entries');
+            entries.remove(entry);
+            entry.destroy();
+            _this.persist_basket().then(function() {
+                $.when(_this.fetch_entries()).then(function() {
+                    _this.trigger('change:remove', entry, number);
+                    _this.trigger('change', _this);
+                    deferred.resolve();
+                });
+            }, function() {
+                deferred.reject();
             });
-        }, function() {
-            deferred.reject();
-        });
+        };
+
+        // Wait for a pending Clear so the removal snapshot follows it.
+        if (this._clear_promise) {
+            this._clear_promise.always(remove_entry);
+        } else {
+            remove_entry();
+        }
 
         return deferred.promise();
     },
