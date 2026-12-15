@@ -20,6 +20,12 @@ without additional services.
 
 To build the image from source, see {ref}`build-docker-image`.
 
+## PDF rendering
+
+The print-to-PDF export uses [Playwright] with headless Chromium. The image
+includes the Chromium headless shell, so the export works without additional
+setup. Set `PATZILLA_CHROMIUM_EXECUTABLE` to use a system browser instead.
+
 ## Run PatZilla
 
 Provide your EPO/OPS credentials and pass them to the container:

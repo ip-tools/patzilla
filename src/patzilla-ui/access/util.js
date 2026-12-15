@@ -36,8 +36,7 @@ export const QueryLinkMixin = Backbone.Model.extend({
         // fallback: use label, if no value is given
         if (!value) value = label;
 
-        // skip enriching links when in print mode
-        // due to phantomjs screwing them up when rendering to pdf
+        // skip enriching links in print mode, so PDF exports stay plain text
         var printmode = navigatorApp.options.config.get('mode') === 'print';
         if (printmode) {
             return value;

@@ -101,22 +101,14 @@ genlicenses:
 clear-cache:
 	mongo beaker --eval 'db.dropDatabase();'
 
+# Render sample PDFs through the application's print-to-PDF endpoint.
 pdf-EP666666:
-	/usr/local/bin/wkhtmltopdf \
-		--no-stop-slow-scripts --debug-javascript \
-		--print-media-type \
-		--page-size A4 --orientation portrait --viewport-size 1024 \
-		'http://localhost:6543/navigator?query=pn%3DEP666666&mode=print' var/tmp/patzilla-EP666666.pdf
-	# --zoom 0.8
+	curl --fail --output var/tmp/patzilla-EP666666.pdf \
+		'http://localhost:6543/navigator?query=pn%3DEP666666&pdf=true'
 
 pdf-mammut:
-	/usr/local/bin/wkhtmltopdf \
-		--no-stop-slow-scripts \
-		--print-media-type \
-		--page-size A4 --orientation portrait --viewport-size 1024 \
-		'http://localhost:6543/navigator?query=pa=mammut&mode=print' var/tmp/patzilla-mammut.pdf
-
-	#	--debug-javascript \
+	curl --fail --output var/tmp/patzilla-mammut.pdf \
+		'http://localhost:6543/navigator?query=pa=mammut&pdf=true'
 
 
 # ==========================================

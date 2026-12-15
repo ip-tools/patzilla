@@ -2,6 +2,11 @@
 
 ## Development
 
+- [mw] Replaced PhantomJS with Playwright's headless Chromium for the
+  print-to-PDF export. PhantomJS is archived and no longer packaged by Debian.
+  The OCI image now includes the Chromium headless shell. When no browser is
+  available, the endpoint returns a clear `503 Service Unavailable` response
+  with installation instructions.
 - [qa] Raised JavaScript line coverage above 85% with focused browser tests
   for data source adapters, document details, collection helpers, storage,
   settings, and application flows.

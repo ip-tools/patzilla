@@ -43,6 +43,18 @@ Python stack:
 apt install python2.7 python2.7-dev python-virtualenv build-essential libxml2-dev libxslt1-dev zlib1g-dev
 ```
 
+### PDF rendering
+
+The print-to-PDF export uses [Playwright] with headless Chromium. Install the
+browser binary after installing the Python package:
+
+```
+playwright install --with-deps chromium
+```
+
+Set `PATZILLA_CHROMIUM_EXECUTABLE` to use a system Chromium installation
+instead.
+
 ### Distribute & Pip
 
 The recommended way to install PatZilla is with [pip](https://pip.pypa.io/en/stable/):
