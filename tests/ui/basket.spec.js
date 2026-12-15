@@ -329,23 +329,21 @@ test('covers collection model edge cases', async ({ page }) => {
       () => 'resolved', () => 'rejected'
     );
 
-    const save = model.save;
-    model.save = function(attributes, options) {
-      options.error();
-      return model;
+    const localforage = window.Backbone.localforage.localforageInstance;
+    const setItem = localforage.setItem;
+    localforage.setItem = function() {
+      return Promise.reject(new Error('forced save failure'));
     };
     const removeError = await model.remove('EP1000000A1').then(
       () => 'resolved', () => 'rejected'
     );
-    model.save = save;
+    localforage.setItem = setItem;
 
     const emptyClear = await model.clear().then(
       () => 'resolved', () => 'rejected'
     );
 
     await model.add('US1234567A');
-    const localforage = window.Backbone.localforage.localforageInstance;
-    const setItem = localforage.setItem;
     localforage.setItem = function() {
       return Promise.reject(new Error('forced storage failure'));
     };
@@ -364,6 +362,18 @@ test('covers collection model edge cases', async ({ page }) => {
     );
     localforage.removeItem = removeItem;
     const entriesAfterRemovalFailure = model.get('entries').length;
+
+    localforage.setItem = function(key, value, callback) {
+      if (key === model.sync.localforageKey) {
+        return Promise.reject(new Error('forced add failure'));
+      }
+      return setItem.call(localforage, key, value, callback);
+    };
+    const addError = await model.add('US1234567A').then(
+      () => 'resolved', () => 'rejected'
+    );
+    localforage.setItem = setItem;
+    const entriesAfterAddError = model.get('entries').length;
 
     const view = window.navigatorApp.basketView;
     const get = view.model.get;
@@ -386,6 +396,8 @@ test('covers collection model edge cases', async ({ page }) => {
       entriesAfterClearError,
       removalErrorClear,
       entriesAfterRemovalFailure,
+      addError,
+      entriesAfterAddError,
     };
   });
 
@@ -397,7 +409,55 @@ test('covers collection model edge cases', async ({ page }) => {
     entriesAfterClearError: 1,
     removalErrorClear: 'resolved',
     entriesAfterRemovalFailure: 0,
+    addError: 'rejected',
+    entriesAfterAddError: 1,
   });
+});
+
+test('serializes overlapping add and clear writes', async ({ page }) => {
+  await createProject(page, 'Write race');
+  await openBasketEditor(page);
+  await page.locator(basketInput).fill('EP1000000A1');
+  await page.locator(basketInput).press('Enter');
+  await expect(page.locator(basketItems)).toHaveCount(1);
+
+  const result = await page.evaluate(async () => {
+    const model = window.navigatorApp.basketModel;
+    const localforage = window.Backbone.localforage.localforageInstance;
+    const basketKey = model.sync.localforageKey;
+    const originalSetItem = localforage.setItem;
+    const originalGetItem = localforage.getItem;
+    const clearedId = model.get_entry_by_number('EP1000000A1').id;
+
+    let release;
+    const gate = new Promise((resolve) => { release = resolve; });
+    let delayed = false;
+    localforage.setItem = function(key, value, callback) {
+      if (!delayed && key === basketKey) {
+        delayed = true;
+        return gate.then(() => originalSetItem.call(localforage, key, value, callback));
+      }
+      return originalSetItem.call(localforage, key, value, callback);
+    };
+
+    const cleared = model.clear();
+    const added = model.add('US1234567A');
+    release();
+    await Promise.all([cleared, added]);
+    localforage.setItem = originalSetItem;
+
+    const stored = await originalGetItem.call(localforage, basketKey);
+    return {
+      stored: stored.entries,
+      live: model.get('entries').map((entry) => entry.get('number')),
+      clearedId,
+      addedId: model.get_entry_by_number('US1234567A').id,
+    };
+  });
+
+  expect(result.stored).not.toContain(result.clearedId);
+  expect(result.stored).toContain(result.addedId);
+  expect(result.live).toEqual(['US1234567A']);
 });
 
 test('reports collection storage failures', async ({ page }) => {

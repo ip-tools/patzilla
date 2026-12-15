@@ -157,6 +157,27 @@ export const BasketModel = Backbone.RelationalModel.extend({
         return item ? true : false;
     },
 
+    // Serialize basket collection writes so overlapping operations cannot
+    // persist stale entry references.
+    persist_basket: function(basketData) {
+        var _this = this;
+        if (!this._basket_write_queue) {
+            this._basket_write_queue = Promise.resolve();
+        }
+
+        this.sync._localeForageKeyFn(this);
+        var basketKey = this.sync.localforageKey;
+        basketData = basketData || this.toJSON();
+
+        var write = this._basket_write_queue.then(function() {
+            return localforage.setItem(basketKey, basketData);
+        });
+
+        // Keep later writes running after a failed one.
+        this._basket_write_queue = write.catch(function() {});
+        return write;
+    },
+
     // add item to basket
     add: function(number, options) {
 
@@ -234,10 +255,10 @@ export const BasketModel = Backbone.RelationalModel.extend({
 
         // save basket entry
         entry.save(null, {success: function() {
-            var entries = _this.get('entries');
-            entries.add(entry);
-            _this.save({'entries': entries}, {
-                success: function() {
+            var save_basket = function() {
+                var entries = _this.get('entries');
+                entries.add(entry);
+                _this.persist_basket().then(function() {
                     if (options.bulk) {
                         deferred.resolve(entry);
                     } else {
@@ -248,8 +269,18 @@ export const BasketModel = Backbone.RelationalModel.extend({
                             _this.trigger('change:add', entry, number);
                         });
                     }
-                },
-            });
+                }, function(error) {
+                    console.error('Error while saving basket collection:', error);
+                    deferred.reject(error);
+                });
+            };
+
+            // Wait for a pending Clear so it cannot overwrite this addition.
+            if (_this._clear_promise) {
+                _this._clear_promise.always(save_basket);
+            } else {
+                save_basket();
+            }
         }});
 
         return deferred.promise();
@@ -297,15 +328,15 @@ export const BasketModel = Backbone.RelationalModel.extend({
         var entries = this.get('entries');
         entries.remove(entry);
         entry.destroy();
-        _this.save({'entries': entries}, {success: function() {
+        _this.persist_basket().then(function() {
             $.when(_this.fetch_entries()).then(function() {
                 _this.trigger('change:remove', entry, number);
                 _this.trigger('change', _this);
                 deferred.resolve();
             });
-        }, error: function() {
+        }, function() {
             deferred.reject();
-        }});
+        });
 
         return deferred.promise();
     },
@@ -328,10 +359,11 @@ export const BasketModel = Backbone.RelationalModel.extend({
             return deferred.resolve().promise();
         }
 
-        // The localforage-backbone adapter swallows write errors, so persist
-        // the collection directly before touching the in-memory collection.
+        this._clear_promise = deferred.promise();
+
+        // Exclude cleared entries from the persisted basket while leaving the
+        // live collection intact until the write succeeds.
         this.sync._localeForageKeyFn(this);
-        var basketKey = this.sync.localforageKey;
         var basketData = this.toJSON();
         var removedIds = _.map(removed, function(item) {
             return item.entry.id;
@@ -340,7 +372,7 @@ export const BasketModel = Backbone.RelationalModel.extend({
             return _.contains(removedIds, id);
         });
 
-        localforage.setItem(basketKey, basketData).then(function() {
+        this.persist_basket(basketData).then(function() {
             // The adapter also ignores removal errors, so delete entries directly.
             var removals = _.map(removed, function(item) {
                 var entryKey = item.entry.sync._localforageNamespace + '/' + item.entry.id;
@@ -359,10 +391,12 @@ export const BasketModel = Backbone.RelationalModel.extend({
                     _this.trigger('change:remove', item.entry, item.number);
                 });
                 _this.trigger('change', _this);
+                _this._clear_promise = null;
                 deferred.resolve();
             });
-        }).catch(function(error) {
+        }, function(error) {
             console.error('Could not clear basket in storage:', error);
+            _this._clear_promise = null;
             deferred.reject(error);
         });
 
