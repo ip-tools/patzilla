@@ -145,20 +145,23 @@ test.describe('header actions', () => {
     await expect(spinner).toBeHidden();
     await expect(startIcon).toBeVisible();
 
-    await page.evaluate(() => window.navigatorApp.ui.indicate_activity(true));
-    await expect(icon).toBeVisible();
-    await expect(icon).toHaveText('search');
-    await expect(spinner).toBeVisible();
-    await expect(startIcon).toBeVisible();
-
-    // The spinner must rotate in place, not orbit around the button.
-    const spinnerCenter = () => spinner.evaluate((element) => {
+    const center = (locator) => locator.evaluate((element) => {
       const box = element.getBoundingClientRect();
       return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
     });
-    const firstCenter = await spinnerCenter();
+    const iconCenter = await center(icon);
+
+    await page.evaluate(() => window.navigatorApp.ui.indicate_activity(true));
+    await expect(icon).toBeHidden();
+    await expect(spinner).toBeVisible();
+    await expect(startIcon).toBeVisible();
+
+    // The spinner replaces the icon and rotates in place, without orbiting.
+    const firstCenter = await center(spinner);
+    expect(Math.abs(firstCenter.x - iconCenter.x)).toBeLessThan(1);
+    expect(Math.abs(firstCenter.y - iconCenter.y)).toBeLessThan(1);
     await page.waitForTimeout(250);
-    const secondCenter = await spinnerCenter();
+    const secondCenter = await center(spinner);
     expect(Math.abs(firstCenter.x - secondCenter.x)).toBeLessThan(1);
     expect(Math.abs(firstCenter.y - secondCenter.y)).toBeLessThan(1);
 

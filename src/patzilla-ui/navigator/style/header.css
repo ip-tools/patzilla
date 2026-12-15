@@ -191,19 +191,23 @@ i.circle-icon {
     line-height: 1;
 }
 
-/* Overlay a small spinner while keeping the search icon visible. */
+/* Replace the search icon with a centered spinner while active. */
 .header-search {
     position: relative;
 }
 
+.header-search.searching .material-icons {
+    visibility: hidden;
+}
+
 .header-search .header-search-spinner {
     position: absolute;
-    right: 0.2rem;
-    bottom: 0.2rem;
+    inset: 0;
     display: inline-block;
     width: 1em;
     height: 1em;
-    font-size: 0.8rem;
+    margin: auto;
+    font-size: 0.9rem;
     line-height: 1;
     text-align: center;
     transform-origin: 50% 50%;
