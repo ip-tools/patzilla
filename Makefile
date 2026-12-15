@@ -21,7 +21,7 @@ js:
 		--message='release: minify javascript resources'
 
 setup-deployment:
-	$(pip) install --requirement requirements-deploy.txt
+	$(pip) install --editable='.[deploy]'
 
 setup-release:
 	$(pip) install --editable='.[release]'

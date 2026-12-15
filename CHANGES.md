@@ -10,6 +10,7 @@
 - [ci] Publish OCI images to the GitHub Container Registry on Git tags, pull
   requests, and nightly builds.
 - [mw] Ported `fabfile.py` from Fabric 1 to Invoke, which supports Python 3.
+  Its dependency moved into a new `deploy` extra.
 - [license] Dropped the EUPL-1.2 grant; PatZilla is now licensed under
   AGPL-3.0 only. The EUPL grants rights unconditionally and offers no
   counterpart to the AGPL Section 7 additional terms, so keeping it would have
