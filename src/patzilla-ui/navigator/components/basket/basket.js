@@ -178,159 +178,180 @@ export const BasketModel = Backbone.RelationalModel.extend({
         return write;
     },
 
+    // Serialize collection mutations so lookups, snapshots, and commits
+    // cannot overlap.
+    enqueue_mutation: function(operation) {
+        var _this = this;
+        if (!this._mutation_queue) {
+            this._mutation_queue = Promise.resolve();
+        }
+
+        var result = this._mutation_queue.then(function() {
+            return operation();
+        });
+
+        // Keep later mutations running after a failed one.
+        this._mutation_queue = result.catch(function() {});
+        return result;
+    },
+
+    // Capture the current basket references, optionally excluding entry ids.
+    basket_snapshot: function(excluded_ids) {
+        this.sync._localeForageKeyFn(this);
+        var basketData = this.toJSON();
+        if (excluded_ids && excluded_ids.length) {
+            basketData.entries = _.reject(basketData.entries || [], function(id) {
+                return _.contains(excluded_ids, id);
+            });
+        }
+        return basketData;
+    },
+
+    // Resolve the localforage key of an entry, assigning its id if needed.
+    entry_storage_key: function(entry) {
+        entry.sync._localeForageKeyFn(entry);
+        return entry.sync.localforageKey;
+    },
+
+    // Write an entry record directly so storage failures are observable.
+    persist_entry: function(entry) {
+        return localforage.setItem(this.entry_storage_key(entry), entry.toJSON());
+    },
+
+    // Delete an entry record directly for the same reason.
+    delete_entry_record: function(entry) {
+        return localforage.removeItem(this.entry_storage_key(entry));
+    },
+
+    // Detach an entry from the live collection and fire relational cleanup.
+    remove_live_entry: function(entry) {
+        var entries = this.get('entries');
+        entries.remove(entry);
+        entry.trigger('destroy', entry, entries, {});
+    },
+
     // add item to basket
     add: function(number, options) {
+        var _this = this;
+        return this.enqueue_mutation(function() {
+            return _this.add_entry(number, options || {});
+        });
+    },
 
-        options = options || {};
+    // Add a single entry. Callers must hold the mutation queue.
+    add_entry: function(number, options) {
 
         var _this = this;
 
-        if (_.isEmpty(number)) return;
+        if (_.isEmpty(number)) return Promise.resolve();
         number = number.trim();
-        if (_.isEmpty(number)) return;
+        if (_.isEmpty(number)) return Promise.resolve();
 
-        var deferred = $.Deferred();
-
-        var add_entry = function() {
-            var entry = _this.get_entry_by_number(number);
-            if (entry) {
-
-                function _refetch() {
-                    // refetch entry to work around localforage.backbone vs. backbone-relational woes
-                    // otherwise, data storage mayhem may happen, because of model.id vs. model.sync.localforageKey mismatch
-                    entry.fetch({success: function() {
-
-                        // 2015-12-22: remove "title" attributes from BasketEntry objects
-                        delete entry['title'];
-
-                        deferred.resolve(entry);
-
-                        // refresh gui, update timestamp
-                        // 2016-08-03: Remove it, because it interacts badly with some button event registrations. Let's see how it goes....
-                        // 2016-08-04: Maybe it's important for getting the "Fade seen documents" feature right...
-                        //             Answer: Yes, it's very important for keeping the visual
-                        //             representation of basket contents in sync with the model.
-                        !options.bulk && _this.trigger('change', _this);
-                    }});
-                }
-
-                if (options.reset_seen) {
-                    entry.save({'seen': false}, {success: function() {
-                        _refetch();
-                    }});
-                } else {
-                    _refetch();
-                }
-
-                return;
+        var entry = this.get_entry_by_number(number);
+        if (entry) {
+            if (!options.reset_seen) {
+                !options.bulk && this.trigger('change', this);
+                return Promise.resolve(entry);
             }
 
-            // Get title of selected document
-            // 2015-12-22: Stop storing "title" attributes.
-            //             Deactivated due to default database size constraints (5 MB)
-            //             our first user seems to have hit this limit!
-            /*
-            // TODO: maybe prebuild/maintain an index in collection
-            var document = _.find(navigatorApp.documents.models, function(doc) {
-                var document_number = doc.get_document_number();
-                return number == document_number;
+            // A checked write replaces the adapter's unchecked entry save.
+            var previous = entry.get('seen');
+            entry.set('seen', false);
+            return this.persist_entry(entry).then(function() {
+                !options.bulk && _this.trigger('change', _this);
+                return entry;
+            }, function(error) {
+                entry.set('seen', previous);
+                throw error;
             });
-            var title = document ? document.attributes.get_title_list() : undefined;
-            */
-
-            // build basket entry
-            entry = new BasketEntryModel({
-                number: number,
-                timestamp: now_iso(),
-
-                // 2015-12-22: stop storing "title" attributes
-                //title: title,
-
-                /*basket: this,*/
-                /*query: null,*/
-            });
-
-            if (options.reset_seen) {
-                entry.save({'seen': false});
-            }
-
-            // save basket entry
-            entry.save(null, {success: function() {
-                var entries = _this.get('entries');
-                entries.add(entry);
-                _this.persist_basket().then(function() {
-                    if (options.bulk) {
-                        deferred.resolve(entry);
-                    } else {
-                        $.when(_this.fetch_entries()).then(function() {
-                            //deferred.resolve(entry);
-                            deferred.resolve(_this.get_entry_by_number(entry.get('number')));
-                            _this.trigger('change', _this);
-                            _this.trigger('change:add', entry, number);
-                        });
-                    }
-                }, function(error) {
-                    console.error('Error while saving basket collection:', error);
-                    deferred.reject(error);
-                });
-            }});
-        };
-
-        // Wait for a pending Clear before looking up the entry again.
-        if (this._clear_promise) {
-            this._clear_promise.always(add_entry);
-        } else {
-            add_entry();
         }
 
-        return deferred.promise();
+        // build basket entry
+        entry = new BasketEntryModel({
+            number: number,
+            timestamp: now_iso(),
+
+            // 2015-12-22: stop storing "title" attributes
+            //title: title,
+
+            /*basket: this,*/
+            /*query: null,*/
+        });
+
+        if (options.reset_seen) {
+            entry.set('seen', false);
+        }
+
+        // Write the entry record before adding its basket reference. On a
+        // failed basket write, remove the uncommitted record so a retry
+        // starts from a clean state.
+        var entryKey = this.entry_storage_key(entry);
+        return localforage.setItem(entryKey, entry.toJSON()).then(function() {
+            var basketData = _this.basket_snapshot();
+            basketData.entries = (basketData.entries || []).concat(entry.id);
+
+            return _this.persist_basket(basketData).catch(function(error) {
+                return localforage.removeItem(entryKey).catch(function(cleanupError) {
+                    console.warn('Could not remove uncommitted basket entry:',
+                        number, cleanupError);
+                }).then(function() {
+                    throw error;
+                });
+            });
+        }).then(function() {
+            _this.get('entries').add(entry);
+
+            if (!options.bulk) {
+                _this.trigger('change', _this);
+                _this.trigger('change:add', entry, number);
+            }
+
+            return entry;
+        }, function(error) {
+            console.error('Error while saving basket entry:', error);
+            throw error;
+        });
     },
 
     add_multi: function(numberlist, options) {
 
-        options = options || {};
-        _(options).extend({bulk: true});
-
-        var deferred = $.Deferred();
+        options = _.extend({}, options, {bulk: true});
 
         var _this = this;
-        var deferreds = [];
-        _.each(numberlist, function(number) {
-            deferreds.push(_this.add(number, options));
-        });
 
-        // Wait for every addition to settle before refreshing and reporting.
-        var settled = _.map(deferreds, function(promise) {
-            return $.when(promise).then(function(value) {
-                return {status: 'fulfilled', value: value};
-            }, function(error) {
-                return {status: 'rejected', error: error};
+        // Run the whole batch as one mutation and refresh once afterwards.
+        return this.enqueue_mutation(function() {
+            var results = [];
+            var sequence = Promise.resolve();
+
+            _.each(numberlist, function(number) {
+                sequence = sequence.then(function() {
+                    return _this.add_entry(number, options).then(function(value) {
+                        results.push({status: 'fulfilled', value: value});
+                    }, function(error) {
+                        results.push({status: 'rejected', error: error});
+                    });
+                });
+            });
+
+            return sequence.then(function() {
+                // Bulk updates bypass the single-entry cache invalidation.
+                _this.invalidate_cache();
+                return _this.refresh();
+            }).then(function() {
+                var failure = _.find(results, function(result) {
+                    return result.status === 'rejected';
+                });
+                if (failure) {
+                    throw failure.error;
+                }
             });
         });
-
-        $.when.apply($, settled).then(function() {
-            var results = _.toArray(arguments);
-
-            // Bulk updates bypass the single-entry cache invalidation.
-            _this.invalidate_cache();
-            _this.refresh();
-
-            var failure = _.find(results, function(result) {
-                return result.status === 'rejected';
-            });
-            if (failure) {
-                deferred.reject(failure.error);
-            } else {
-                deferred.resolve();
-            }
-        });
-
-        return deferred.promise();
     },
 
     refresh: function() {
         var _this = this;
-        $.when(this.fetch_entries()).then(function() {
+        return this.fetch_entries().then(function() {
             _this.trigger('change');
         });
     },
@@ -338,99 +359,74 @@ export const BasketModel = Backbone.RelationalModel.extend({
     // remove item from basket
     remove: function(number) {
         var _this = this;
-        var deferred = $.Deferred();
 
-        var remove_entry = function() {
+        return this.enqueue_mutation(function() {
             var entry = _this.get_entry_by_number(number);
             if (!entry) {
-                deferred.resolve();
-                return;
+                return Promise.resolve();
             }
 
-            var entries = _this.get('entries');
-            entries.remove(entry);
-            entry.destroy();
-            _this.persist_basket().then(function() {
-                $.when(_this.fetch_entries()).then(function() {
-                    _this.trigger('change:remove', entry, number);
-                    _this.trigger('change', _this);
-                    deferred.resolve();
+            // Commit the basket without the entry before touching the live
+            // collection or its record.
+            return _this.persist_basket(_this.basket_snapshot([entry.id])).then(function() {
+                _this.invalidate_cache();
+                _this.remove_live_entry(entry);
+                _this.trigger('change:remove', entry, number);
+                _this.trigger('change', _this);
+
+                // Orphaned records are harmless, so cleanup cannot undo removal.
+                return _this.delete_entry_record(entry).catch(function(error) {
+                    console.warn('Could not remove basket entry from storage:',
+                        number, error);
                 });
-            }, function() {
-                deferred.reject();
             });
-        };
-
-        // Wait for a pending Clear so the removal snapshot follows it.
-        if (this._clear_promise) {
-            this._clear_promise.always(remove_entry);
-        } else {
-            remove_entry();
-        }
-
-        return deferred.promise();
+        });
     },
 
     // remove all documents from the collection
     clear: function() {
         var _this = this;
-        var deferred = $.Deferred();
-        var entries = this.get('entries');
-        var removed = _.map(_.filter(entries.models, function(entry) {
-            return Boolean(entry.get('number'));
-        }), function(entry) {
-            return {
-                entry: entry,
-                number: entry.get('number'),
-            };
-        });
 
-        if (!removed.length) {
-            return deferred.resolve().promise();
-        }
-
-        this._clear_promise = deferred.promise();
-
-        // Exclude cleared entries from the persisted basket while leaving the
-        // live collection intact until the write succeeds.
-        this.sync._localeForageKeyFn(this);
-        var basketData = this.toJSON();
-        var removedIds = _.map(removed, function(item) {
-            return item.entry.id;
-        });
-        basketData.entries = _.reject(basketData.entries || [], function(id) {
-            return _.contains(removedIds, id);
-        });
-
-        this.persist_basket(basketData).then(function() {
-            // The adapter also ignores removal errors, so delete entries directly.
-            var removals = _.map(removed, function(item) {
-                var entryKey = item.entry.sync._localforageNamespace + '/' + item.entry.id;
-                return localforage.removeItem(entryKey).catch(function(error) {
-                    console.warn('Could not remove basket entry from storage:',
-                        item.number, error);
-                });
+        return this.enqueue_mutation(function() {
+            var entries = _this.get('entries');
+            var removed = _.map(_.filter(entries.models, function(entry) {
+                return Boolean(entry.get('number'));
+            }), function(entry) {
+                return {
+                    entry: entry,
+                    number: entry.get('number'),
+                };
             });
 
-            return Promise.all(removals).then(function() {
-                _.each(removed, function(item) {
-                    entries.remove(item.entry);
-                    item.entry.trigger('destroy', item.entry, entries, {});
-                });
-                _.each(removed, function(item) {
-                    _this.trigger('change:remove', item.entry, item.number);
-                });
-                _this.trigger('change', _this);
-                _this._clear_promise = null;
-                deferred.resolve();
-            });
-        }, function(error) {
-            console.error('Could not clear basket in storage:', error);
-            _this._clear_promise = null;
-            deferred.reject(error);
-        });
+            if (!removed.length) {
+                return Promise.resolve();
+            }
 
-        return deferred.promise();
+            var removedIds = _.map(removed, function(item) {
+                return item.entry.id;
+            });
+
+            // Commit the cleared basket before removing live entries, so a
+            // failed write leaves the collection intact for a retry.
+            return _this.persist_basket(_this.basket_snapshot(removedIds)).then(function() {
+                // The adapter ignores removal errors, so delete records directly.
+                var removals = _.map(removed, function(item) {
+                    return _this.delete_entry_record(item.entry).catch(function(error) {
+                        console.warn('Could not remove basket entry from storage:',
+                            item.number, error);
+                    });
+                });
+
+                return Promise.all(removals).then(function() {
+                    _.each(removed, function(item) {
+                        _this.remove_live_entry(item.entry);
+                        _this.trigger('change:remove', item.entry, item.number);
+                    });
+                    _this.invalidate_cache();
+                    _this.trigger('change', _this);
+                });
+            });
+        });
     },
 
     get_entries: function(options) {
@@ -608,6 +604,9 @@ export const BasketModel = Backbone.RelationalModel.extend({
             $.when.apply($, deferreds).then(function() {
                 main_deferred.resolve();
             });
+        }, function(error) {
+            // Propagate relation fetch failures so refresh callers can settle.
+            main_deferred.reject(error);
         });
 
         return main_deferred.promise();

@@ -324,6 +324,26 @@ test('covers collection model edge cases', async ({ page }) => {
 
   const state = await page.evaluate(async () => {
     const model = window.navigatorApp.basketModel;
+    const localforage = window.Backbone.localforage.localforageInstance;
+    const basketKey = model.sync.localforageKey;
+    const setItem = localforage.setItem;
+    const getItem = localforage.getItem;
+    const removeItem = localforage.removeItem;
+
+    const existing = model.get_entry_by_number('EP1000000A1');
+    const previousSeen = existing.get('seen');
+    const existingEntryKey = model.entry_storage_key(existing);
+    localforage.setItem = function(key) {
+      if (key === existingEntryKey) {
+        return Promise.reject(new Error('forced seen failure'));
+      }
+      return setItem.apply(localforage, arguments);
+    };
+    const resetSeenError = await model.add('EP1000000A1', {
+      reset_seen: true,
+    }).then(() => 'resolved', () => 'rejected');
+    localforage.setItem = setItem;
+    const seenRestored = existing.get('seen') === previousSeen;
 
     const resetSeenExisting = await model.add('EP1000000A1', {
       reset_seen: true,
@@ -333,31 +353,46 @@ test('covers collection model edge cases', async ({ page }) => {
       () => 'resolved', () => 'rejected'
     );
 
-    const localforage = window.Backbone.localforage.localforageInstance;
-    const setItem = localforage.setItem;
-    localforage.setItem = function() {
-      return Promise.reject(new Error('forced save failure'));
+    const removedId = model.get_entry_by_number('EP1000000A1').id;
+    localforage.setItem = function(key) {
+      if (key === basketKey) {
+        return Promise.reject(new Error('forced save failure'));
+      }
+      return setItem.apply(localforage, arguments);
     };
     const removeError = await model.remove('EP1000000A1').then(
       () => 'resolved', () => 'rejected'
     );
     localforage.setItem = setItem;
+    const entriesAfterRemoveError = model.get('entries').length;
+    const storedAfterRemoveError = (
+      await getItem.call(localforage, basketKey)
+    ).entries;
 
+    const removedAfterError = await model.remove('EP1000000A1').then(
+      () => 'resolved', () => 'rejected'
+    );
     const emptyClear = await model.clear().then(
       () => 'resolved', () => 'rejected'
     );
 
     await model.add('US1234567A', {reset_seen: true});
-    localforage.setItem = function() {
-      return Promise.reject(new Error('forced storage failure'));
+    const clearId = model.get_entry_by_number('US1234567A').id;
+    localforage.setItem = function(key) {
+      if (key === basketKey) {
+        return Promise.reject(new Error('forced storage failure'));
+      }
+      return setItem.apply(localforage, arguments);
     };
     const clearError = await model.clear().then(
       () => 'resolved', () => 'rejected'
     );
     localforage.setItem = setItem;
     const entriesAfterClearError = model.get('entries').length;
+    const storedAfterClearError = (
+      await getItem.call(localforage, basketKey)
+    ).entries;
 
-    const removeItem = localforage.removeItem;
     localforage.removeItem = function() {
       return Promise.reject(new Error('forced removal failure'));
     };
@@ -367,11 +402,11 @@ test('covers collection model edge cases', async ({ page }) => {
     localforage.removeItem = removeItem;
     const entriesAfterRemovalFailure = model.get('entries').length;
 
-    localforage.setItem = function(key, value, callback) {
-      if (key === model.sync.localforageKey) {
+    localforage.setItem = function(key) {
+      if (key === basketKey) {
         return Promise.reject(new Error('forced add failure'));
       }
-      return setItem.call(localforage, key, value, callback);
+      return setItem.apply(localforage, arguments);
     };
     const addError = await model.add('US1234567A').then(
       () => 'resolved', () => 'rejected'
@@ -379,16 +414,69 @@ test('covers collection model edge cases', async ({ page }) => {
     localforage.setItem = setItem;
     const entriesAfterAddError = model.get('entries').length;
 
-    localforage.setItem = function(key, value, callback) {
-      if (key === model.sync.localforageKey) {
+    // If the entry cleanup also fails, the add still rejects cleanly.
+    localforage.setItem = function(key) {
+      if (key === basketKey) {
+        return Promise.reject(new Error('forced cleanup add failure'));
+      }
+      return setItem.apply(localforage, arguments);
+    };
+    localforage.removeItem = function() {
+      return Promise.reject(new Error('forced cleanup failure'));
+    };
+    const addCleanupError = await model.add('EP1000000A1').then(
+      () => 'resolved', () => 'rejected'
+    );
+    localforage.setItem = setItem;
+    localforage.removeItem = removeItem;
+    const entriesAfterAddCleanupError = model.get('entries').length;
+
+    // A retry after storage recovers must commit the basket reference.
+    const retried = await model.add('US1234567A').then(
+      (entry) => entry, () => null
+    );
+    const storedAfterRetry = (
+      await getItem.call(localforage, basketKey)
+    ).entries;
+    const liveAfterRetry = model.get('entries').map(
+      (entry) => entry.get('number')
+    );
+    await model.remove('US1234567A');
+
+    // The basket commit wins even when entry-record cleanup fails.
+    await model.add('EP1000000A1');
+    localforage.removeItem = function() {
+      return Promise.reject(new Error('forced remove cleanup failure'));
+    };
+    const removeCleanupError = await model.remove('EP1000000A1').then(
+      () => 'resolved', () => 'rejected'
+    );
+    localforage.removeItem = removeItem;
+    const entriesAfterRemoveCleanupError = model.get('entries').length;
+    const storedAfterRemoveCleanupError = (
+      await getItem.call(localforage, basketKey)
+    ).entries;
+
+    localforage.setItem = function(key) {
+      if (key === basketKey) {
         return Promise.reject(new Error('forced batch failure'));
       }
-      return setItem.call(localforage, key, value, callback);
+      return setItem.apply(localforage, arguments);
     };
     const addMultiError = await model.add_multi([
       'DE1000000A1', 'WO2024012345A1',
     ]).then(() => 'resolved', () => 'rejected');
     localforage.setItem = setItem;
+    const entriesAfterAddMultiError = model.get('entries').length;
+
+    const originalFetchRelated = model.fetchRelated;
+    model.fetchRelated = function() {
+      return Promise.reject(new Error('forced refresh failure'));
+    };
+    const refreshError = await model.refresh().then(
+      () => 'resolved', () => 'rejected'
+    );
+    model.fetchRelated = originalFetchRelated;
 
     const view = window.navigatorApp.basketView;
     const get = view.model.get;
@@ -404,33 +492,67 @@ test('covers collection model edge cases', async ({ page }) => {
     view.setup_editor();
 
     return {
+      resetSeenError,
+      seenRestored,
       resetSeenExisting,
       missingRemove,
       removeError,
+      entriesAfterRemoveError,
+      removedId,
+      storedAfterRemoveError,
+      removedAfterError,
       emptyClear,
       clearError,
+      clearId,
       entriesAfterClearError,
+      storedAfterClearError,
       removalErrorClear,
       entriesAfterRemovalFailure,
       addError,
       entriesAfterAddError,
+      addCleanupError,
+      entriesAfterAddCleanupError,
+      retryId: retried && retried.id,
+      storedAfterRetry,
+      liveAfterRetry,
+      removeCleanupError,
+      entriesAfterRemoveCleanupError,
+      storedAfterRemoveCleanupError,
       addMultiError,
+      entriesAfterAddMultiError,
+      refreshError,
     };
   });
 
-  expect(state).toEqual({
+  expect(state).toMatchObject({
+    resetSeenError: 'rejected',
+    seenRestored: true,
     resetSeenExisting: 'resolved',
     missingRemove: 'resolved',
     removeError: 'rejected',
+    entriesAfterRemoveError: 1,
+    removedAfterError: 'resolved',
     emptyClear: 'resolved',
     clearError: 'rejected',
     entriesAfterClearError: 1,
     removalErrorClear: 'resolved',
     entriesAfterRemovalFailure: 0,
     addError: 'rejected',
-    entriesAfterAddError: 1,
+    entriesAfterAddError: 0,
+    addCleanupError: 'rejected',
+    entriesAfterAddCleanupError: 0,
+    liveAfterRetry: ['US1234567A'],
+    removeCleanupError: 'resolved',
+    entriesAfterRemoveCleanupError: 0,
+    storedAfterRemoveCleanupError: [],
     addMultiError: 'rejected',
+    entriesAfterAddMultiError: 0,
+    refreshError: 'rejected',
   });
+  expect(state.storedAfterRemoveError).toEqual([state.removedId]);
+  expect(state.storedAfterClearError).toEqual([state.clearId]);
+  expect(state.retryId).toEqual(expect.any(String));
+  expect(state.storedAfterRetry).toEqual([state.retryId]);
 });
 
 test('serializes overlapping add and clear writes', async ({ page }) => {
@@ -555,6 +677,259 @@ test('waits for clear before adding existing or removing entries', async ({ page
   expect(result.stored).not.toContain(result.removedId);
   expect(result.stored).toEqual([result.addedId]);
   expect(result.live).toEqual(['EP1000000A1']);
+});
+
+test('orders clear after an add that already started', async ({ page }) => {
+  await createProject(page, 'Started add');
+
+  const result = await page.evaluate(async () => {
+    const model = window.navigatorApp.basketModel;
+    const localforage = window.Backbone.localforage.localforageInstance;
+    const basketKey = model.sync.localforageKey;
+    const originalSetItem = localforage.setItem;
+    const originalGetItem = localforage.getItem;
+
+    let release;
+    const gate = new Promise((resolve) => { release = resolve; });
+    let startedResolve;
+    const started = new Promise((resolve) => { startedResolve = resolve; });
+    let delayed = false;
+    localforage.setItem = function(key, value, callback) {
+      if (!delayed && String(key).startsWith('BasketEntry/')) {
+        delayed = true;
+        startedResolve();
+        return gate.then(() => originalSetItem.call(localforage, key, value, callback));
+      }
+      return originalSetItem.call(localforage, key, value, callback);
+    };
+
+    const added = model.add('EP1000000A1');
+    await started;
+    const cleared = model.clear();
+
+    let addSettled = false;
+    let clearSettled = false;
+    added.then(() => { addSettled = true; }, () => { addSettled = true; });
+    cleared.then(() => { clearSettled = true; }, () => { clearSettled = true; });
+    await new Promise((resolve) => setTimeout(resolve, 25));
+
+    const addPendingBeforeRelease = !addSettled;
+    const clearPendingBeforeRelease = !clearSettled;
+    release();
+    const outcomes = await Promise.all([
+      added.then(() => 'resolved', () => 'rejected'),
+      cleared.then(() => 'resolved', () => 'rejected'),
+    ]);
+    localforage.setItem = originalSetItem;
+
+    const stored = await originalGetItem.call(localforage, basketKey);
+    return {
+      addPendingBeforeRelease,
+      clearPendingBeforeRelease,
+      outcomes,
+      stored: stored.entries,
+      live: model.get('entries').map((entry) => entry.get('number')),
+    };
+  });
+
+  expect(result.addPendingBeforeRelease).toBe(true);
+  expect(result.clearPendingBeforeRelease).toBe(true);
+  expect(result.outcomes).toEqual(['resolved', 'resolved']);
+  expect(result.stored).toEqual([]);
+  expect(result.live).toEqual([]);
+});
+
+test('serializes repeated clear requests', async ({ page }) => {
+  await createProject(page, 'Repeated clear');
+  await page.evaluate(() => window.navigatorApp.basketModel.add('US1234567A'));
+
+  const result = await page.evaluate(async () => {
+    const model = window.navigatorApp.basketModel;
+    const localforage = window.Backbone.localforage.localforageInstance;
+    const basketKey = model.sync.localforageKey;
+    const originalSetItem = localforage.setItem;
+    const originalGetItem = localforage.getItem;
+
+    let release;
+    const gate = new Promise((resolve) => { release = resolve; });
+    let startedResolve;
+    const started = new Promise((resolve) => { startedResolve = resolve; });
+    let delayed = false;
+    localforage.setItem = function(key, value, callback) {
+      if (!delayed && key === basketKey) {
+        delayed = true;
+        startedResolve();
+        return gate.then(() => originalSetItem.call(localforage, key, value, callback));
+      }
+      return originalSetItem.call(localforage, key, value, callback);
+    };
+
+    const first = model.clear();
+    await started;
+    const second = model.clear();
+
+    let firstSettled = false;
+    let secondSettled = false;
+    first.then(() => { firstSettled = true; }, () => { firstSettled = true; });
+    second.then(() => { secondSettled = true; }, () => { secondSettled = true; });
+    await new Promise((resolve) => setTimeout(resolve, 25));
+
+    const bothPendingBeforeRelease = !firstSettled && !secondSettled;
+    release();
+    const outcomes = await Promise.all([
+      first.then(() => 'resolved', () => 'rejected'),
+      second.then(() => 'resolved', () => 'rejected'),
+    ]);
+    localforage.setItem = originalSetItem;
+
+    const stored = await originalGetItem.call(localforage, basketKey);
+    return {
+      bothPendingBeforeRelease,
+      outcomes,
+      stored: stored.entries,
+      live: model.get('entries').map((entry) => entry.get('number')),
+    };
+  });
+
+  expect(result.bothPendingBeforeRelease).toBe(true);
+  expect(result.outcomes).toEqual(['resolved', 'resolved']);
+  expect(result.stored).toEqual([]);
+  expect(result.live).toEqual([]);
+});
+
+test('settles add_multi after refreshing the collection', async ({ page }) => {
+  await createProject(page, 'Batch refresh');
+
+  const result = await page.evaluate(async () => {
+    const model = window.navigatorApp.basketModel;
+    const localforage = window.Backbone.localforage.localforageInstance;
+    const originalGetItem = localforage.getItem;
+
+    let release;
+    const gate = new Promise((resolve) => { release = resolve; });
+    let startedResolve;
+    const started = new Promise((resolve) => { startedResolve = resolve; });
+    let delayed = false;
+    localforage.getItem = function(key, callback) {
+      if (!delayed && String(key).startsWith('BasketEntry/')) {
+        delayed = true;
+        startedResolve();
+        return gate.then(() => originalGetItem.call(localforage, key, callback));
+      }
+      return originalGetItem.call(localforage, key, callback);
+    };
+
+    const batch = model.add_multi(['EP1000000A1']);
+    await started;
+    let settled = false;
+    batch.then(() => { settled = true; }, () => { settled = true; });
+    await new Promise((resolve) => setTimeout(resolve, 25));
+
+    const pendingBeforeRelease = !settled;
+    release();
+    const outcome = await batch.then(() => 'resolved', () => 'rejected');
+    localforage.getItem = originalGetItem;
+
+    return {
+      pendingBeforeRelease,
+      outcome,
+      live: model.get('entries').map((entry) => entry.get('number')),
+    };
+  });
+
+  expect(result.pendingBeforeRelease).toBe(true);
+  expect(result.outcome).toBe('resolved');
+  expect(result.live).toEqual(['EP1000000A1']);
+});
+
+test('restores collection input when adding fails', async ({ page }) => {
+  await createProject(page, 'Add failure');
+  await openBasketEditor(page);
+
+  await page.evaluate(() => {
+    const localforage = window.Backbone.localforage.localforageInstance;
+    const basketKey = window.navigatorApp.basketModel.sync.localforageKey;
+    window.__setItem = localforage.setItem;
+    localforage.setItem = function(key) {
+      if (key === basketKey) {
+        return Promise.reject(new Error('forced add failure'));
+      }
+      return window.__setItem.apply(localforage, arguments);
+    };
+  });
+
+  await page.locator(basketInput).fill('EP1000000A1');
+  await page.locator(basketInput).press('Enter');
+
+  await expect(page.locator('md-gb-snackbar [part="label"]')).toHaveText(
+    'Could not add all documents to the collection. Please try again.'
+  );
+  await expect(page.locator(basketInput)).toHaveValue('EP1000000A1');
+  await expect(page.locator(basketItems)).toHaveCount(0);
+
+  await page.evaluate(() => {
+    const localforage = window.Backbone.localforage.localforageInstance;
+    localforage.setItem = window.__setItem;
+  });
+  await page.locator(basketInput).press('Enter');
+  await expect(page.locator(basketItems)).toHaveCount(1);
+});
+
+test('handles result dialog collection failures', async ({ page }) => {
+  await page.route('**/api/analytics/daterange/newest**', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify([{pubnumber: 'EP1000000A1'}]),
+    })
+  );
+
+  await page.locator('#querybuilder-flavor-chooser [data-value="comfort"]').click();
+  await page.locator('#querybuilder-comfort-form input[name="applicant"]').fill('ACME');
+  await page.evaluate(() => {
+    window.__userHasModule = window.navigatorApp.user_has_module;
+    window.navigatorApp.user_has_module = () => true;
+    window.navigatorApp.trigger('application:ready');
+    document.querySelector('.analytics-daterange-button[data-kind="newest"]').click();
+  });
+
+  const dialog = page.locator('#result-view');
+  await expect(dialog).toBeVisible();
+  const basketButton = dialog.locator('#result-to-basket-button');
+  await expect(basketButton).toBeVisible();
+
+  await page.evaluate(() => {
+    const model = window.navigatorApp.basketModel;
+    window.__addMultiCalls = 0;
+    window.__originalAddMulti = model.add_multi;
+    model.add_multi = function() {
+      window.__addMultiCalls += 1;
+      return window.__addMultiCalls === 1 ?
+        Promise.reject(new Error('forced batch failure')) : Promise.resolve();
+    };
+  });
+
+  const indicator = dialog.locator('#result-to-basket-indicator');
+  const snackbarLabel = page.locator('md-gb-snackbar [part="label"]');
+
+  await basketButton.click();
+  await expect(snackbarLabel.filter({
+    hasText: 'Could not add all patent numbers to the document collection. Please try again.',
+  })).toHaveCount(1);
+  await expect(indicator).toHaveClass(/glyphicon-plus/);
+  await expect(indicator).not.toHaveClass(/glyphicon-spin/);
+
+  await basketButton.click();
+  await expect(snackbarLabel.filter({
+    hasText: 'Added 1 patent numbers to document collection.',
+  })).toHaveCount(1);
+  await expect(indicator).toHaveClass(/glyphicon-plus/);
+  await expect(indicator).not.toHaveClass(/glyphicon-spin/);
+
+  await page.evaluate(() => {
+    window.navigatorApp.basketModel.add_multi = window.__originalAddMulti;
+    window.navigatorApp.user_has_module = window.__userHasModule;
+  });
 });
 
 test('reports collection storage failures', async ({ page }) => {

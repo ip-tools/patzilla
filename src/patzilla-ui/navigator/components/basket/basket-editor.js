@@ -267,7 +267,20 @@ export const BasketEditorView = CollectionView.extend({
         var _this = this;
         var input = $(this.el).find('#basket-editor-input');
         input.val('');
-        $.when(this.model.add_multi(numbers)).always(function() {
+        $.when(this.model.add_multi(numbers)).then(function() {
+            input.trigger('focus');
+        }, function() {
+            // Restore only numbers that are still missing after the batch.
+            var missing = _.filter(numbers, function(number) {
+                return !_this.model.exists(number);
+            });
+            if (!input.val().trim() && missing.length) {
+                input.val(missing.join('\n'));
+            }
+            navigatorApp.ui.notify(
+                'Could not add all documents to the collection. Please try again.',
+                {type: 'error', icon: 'glyphicon-plus'}
+            );
             input.trigger('focus');
         });
     },
