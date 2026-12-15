@@ -36,9 +36,3 @@ The **Copy** action on a row copies only that document number.
 search results. The Review pager follows the collection, not the previous
 search.
 
-## Clear and storage failures
-
-**Clear collection** removes every entry after confirmation. The editor stores
-the collection in the browser through localforage. If a write fails, the editor
-keeps the previous rows, restores any partially entered numbers, and shows a
-retry notice instead of pretending the change succeeded.
