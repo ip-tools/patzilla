@@ -316,7 +316,11 @@ export const BasketModel = Backbone.RelationalModel.extend({
             _this.invalidate_cache();
             _this.get('entries').add(entry);
 
-            if (!options.bulk) {
+            // Bulk mode keeps the single batch refresh, but result controls
+            // still need the per-entry commit notification.
+            if (options.bulk) {
+                _this.trigger_safely('change:add', entry, number);
+            } else {
                 _this.trigger_safely('change', _this);
                 _this.trigger_safely('change:add', entry, number);
             }

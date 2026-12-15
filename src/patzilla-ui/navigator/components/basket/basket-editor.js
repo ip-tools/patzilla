@@ -223,7 +223,8 @@ export const BasketEditorView = CollectionView.extend({
 
     get_visible_numbers: function() {
         return $(this.el).find('.basket-editor-item').map(function() {
-            return $(this).data('document-number');
+            // Read the attribute directly: jQuery .data() coerces "null" to null.
+            return this.getAttribute('data-document-number');
         }).get();
     },
 

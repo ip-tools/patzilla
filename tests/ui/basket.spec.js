@@ -194,6 +194,12 @@ test('removes single documents and clears the collection', async ({ page }) => {
       window.__fetchEntriesCalls += 1;
       return original.apply(this, arguments);
     };
+    const originalClear = model.clear;
+    window.__clearPromise = null;
+    model.clear = function() {
+      window.__clearPromise = originalClear.apply(this, arguments);
+      return window.__clearPromise;
+    };
   });
 
   await page.locator('#basket-editor-clear-button').click();
@@ -201,6 +207,7 @@ test('removes single documents and clears the collection', async ({ page }) => {
   await expect(dialog).toContainText('Remove all documents from the collection?');
   await dialog.locator('[value="confirm"]').click();
 
+  await page.evaluate(() => window.__clearPromise);
   await expect(page.locator('.basket-entry-count')).toHaveText('0');
   await expect(page.locator(basketItems)).toHaveCount(0);
   await expect(page.locator('#basket-editor-empty')).toBeVisible();
@@ -1180,6 +1187,146 @@ test('removes documents from viewport and result actions', async ({ page }) => {
   )).toBe(0);
 });
 
+test('copies literal null document numbers as strings', async ({ page }) => {
+  await createProject(page, 'Clipboard strings');
+  await page.evaluate(() => window.navigatorApp.basketModel.add_multi([
+    'null', 'EP1000000A1',
+  ]));
+  await openBasketEditor(page);
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+
+  const visible = (
+    await page.locator('.basket-editor-item-number').allTextContents()
+  ).map((number) => number.trim());
+  expect(visible.sort()).toEqual(['EP1000000A1', 'null']);
+
+  await page.locator('#basket-editor-copy-button').click();
+  await expect.poll(
+    () => page.evaluate(() => navigator.clipboard.readText())
+  ).toBe(visible.join('\n'));
+});
+
+test('notifies document controls for committed bulk entries', async ({ page }) => {
+  await createProject(page, 'Bulk events');
+
+  const result = await page.evaluate(async () => {
+    const model = window.navigatorApp.basketModel;
+    const localforage = window.Backbone.localforage.localforageInstance;
+    const basketKey = model.sync.localforageKey;
+    const originalSetItem = localforage.setItem;
+    const events = [];
+    model.on('change:add', (entry, number) => events.push(number));
+
+    await model.add_multi(['EP1000000A1', 'US1234567A']);
+    const successEvents = events.slice();
+
+    events.length = 0;
+    let basketWrites = 0;
+    localforage.setItem = function(key) {
+      if (key === basketKey) {
+        basketWrites += 1;
+        if (basketWrites === 2) {
+          return Promise.reject(new Error('forced commit failure'));
+        }
+      }
+      return originalSetItem.apply(localforage, arguments);
+    };
+    const partial = await model.add_multi([
+      'DE1000000A1', 'WO2024012345A1',
+    ]).then(() => 'resolved', () => 'rejected');
+    localforage.setItem = originalSetItem;
+
+    return {
+      successEvents,
+      partialEvents: events,
+      partial,
+      live: model.get('entries').map((entry) => entry.get('number')),
+    };
+  });
+
+  expect(result.successEvents.sort()).toEqual(['EP1000000A1', 'US1234567A']);
+  expect(result.partial).toBe('rejected');
+  expect(result.partialEvents).toEqual(['DE1000000A1']);
+  expect(result.live.sort()).toEqual([
+    'DE1000000A1', 'EP1000000A1', 'US1234567A',
+  ]);
+});
+
+test('covers document add and seen edge cases', async ({ page }) => {
+  await createProject(page, 'Document action edges');
+
+  const result = await page.evaluate(async () => {
+    const app = window.navigatorApp;
+    const calls = [];
+    const originalAdd = app.add_to_basket;
+    const originalDocuments = app.documents;
+    app.add_to_basket = function(numbers, options) {
+      calls.push({numbers, options});
+      return Promise.resolve();
+    };
+    app.documents = {
+      each: function(callback) {
+        callback({get_patent_number: () => 'EP1000000A1'});
+      },
+    };
+
+    const addButton = document.createElement('button');
+    addButton.className = 'add-patent-number';
+    addButton.dataset.patentNumber = 'US1234567A';
+    document.body.append(addButton);
+    const addAllButton = document.createElement('button');
+    addAllButton.id = 'basket-add-all-documents';
+    document.body.append(addAllButton);
+
+    app.basket_bind_actions();
+    addButton.click();
+    addAllButton.click();
+
+    app.add_to_basket = originalAdd;
+    app.documents = originalDocuments;
+    addButton.remove();
+    addAllButton.remove();
+
+    const emptyRate = await app.document_rate('', 3, false).then(
+      () => 'resolved', () => 'rejected'
+    );
+
+    await app.document_mark_seen('US1234567A');
+    const seenEntry = app.basketModel.get_entry_by_number('US1234567A');
+
+    const localforage = window.Backbone.localforage.localforageInstance;
+    const originalSetItem = localforage.setItem;
+    let entryWrites = 0;
+    localforage.setItem = function(key, value, callback) {
+      if (String(key).startsWith('BasketEntry/')) {
+        entryWrites += 1;
+        if (entryWrites === 2) {
+          return Promise.reject(new Error('forced seen failure'));
+        }
+      }
+      return originalSetItem.apply(localforage, arguments);
+    };
+    await app.document_mark_seen('DE1000000A1');
+    localforage.setItem = originalSetItem;
+    const failedSeenEntry = app.basketModel.get_entry_by_number('DE1000000A1');
+
+    return {
+      calls,
+      emptyRate,
+      seen: Boolean(seenEntry && seenEntry.get('seen')),
+      failedSeen: Boolean(failedSeenEntry && failedSeenEntry.get('seen')),
+    };
+  });
+
+  expect(result.calls).toEqual([
+    {numbers: 'US1234567A', options: undefined},
+    {numbers: ['EP1000000A1'], options: {reset_seen: true}},
+  ]);
+  expect(result.emptyRate).toBe('resolved');
+  expect(result.seen).toBe(true);
+  expect(result.failedSeen).toBe(false);
+});
+
 test('reports collection removal failures', async ({ page }) => {
   await createProject(page, 'Remove failure');
   await openBasketEditor(page);
@@ -1224,20 +1371,137 @@ test('clears entries whose numbers are invalid selectors', async ({ page }) => {
     const model = window.navigatorApp.basketModel;
     const localforage = window.Backbone.localforage.localforageInstance;
     await model.add_multi(['EP[', 'US1234567A']);
+    const liveBefore = model.get('entries').map((entry) => entry.get('number'));
+    const storedBefore = (
+      await localforage.getItem(model.sync.localforageKey)
+    ).entries;
     const outcome = await model.clear().then(
       () => 'resolved', () => 'rejected'
     );
     const stored = await localforage.getItem(model.sync.localforageKey);
     return {
+      liveBefore,
+      storedBefore,
       outcome,
       live: model.get('entries').map((entry) => entry.get('number')),
       stored: stored.entries,
     };
   });
 
+  expect(result.liveBefore.sort()).toEqual(['EP[', 'US1234567A']);
+  expect(result.storedBefore).toHaveLength(2);
   expect(result.outcome).toBe('resolved');
   expect(result.live).toEqual([]);
   expect(result.stored).toEqual([]);
+});
+
+test('reports rating and add action failures', async ({ page }) => {
+  await createProject(page, 'Action failures');
+  await openBasketEditor(page);
+  await page.locator(basketInput).fill('EP1000000A1');
+  await page.locator(basketInput).press('Enter');
+  await expect(page.locator(basketItems)).toHaveCount(1);
+
+  const snackbarLabel = page.locator('md-gb-snackbar [part="label"]');
+
+  // A rejected rating write restores the previous score.
+  await page.evaluate(() => {
+    const localforage = window.Backbone.localforage.localforageInstance;
+    const entry = window.navigatorApp.basketModel.get_entry_by_number(
+      'EP1000000A1'
+    );
+    window.__setItem = localforage.setItem;
+    window.__entryKey = window.navigatorApp.basketModel.entry_storage_key(entry);
+    localforage.setItem = function(key) {
+      if (key === window.__entryKey) {
+        return Promise.reject(new Error('forced rating failure'));
+      }
+      return window.__setItem.apply(localforage, arguments);
+    };
+  });
+
+  await page.locator('.basket-editor-item-rating img[alt="3"]').click();
+  await expect(snackbarLabel.filter({
+    hasText: 'Could not save the rating. Please try again.',
+  })).toHaveCount(1);
+  await expect.poll(() => page.evaluate(
+    () => window.navigatorApp.basketModel.get_entry_by_number(
+      'EP1000000A1'
+    ).get('score')
+  )).toBeUndefined();
+
+  await page.evaluate(() => {
+    const localforage = window.Backbone.localforage.localforageInstance;
+    localforage.setItem = window.__setItem;
+  });
+  await page.locator('.basket-editor-item-rating img[alt="3"]').click();
+  await expect.poll(() => page.evaluate(
+    () => Number(window.navigatorApp.basketModel.get_entry_by_number(
+      'EP1000000A1'
+    ).get('score'))
+  )).toBe(3);
+
+  // A failed add reports and leaves the number out of the collection.
+  await page.evaluate(async () => {
+    const localforage = window.Backbone.localforage.localforageInstance;
+    const basketKey = window.navigatorApp.basketModel.sync.localforageKey;
+    window.__setItem = localforage.setItem;
+    localforage.setItem = function(key) {
+      if (key === basketKey) {
+        return Promise.reject(new Error('forced add failure'));
+      }
+      return window.__setItem.apply(localforage, arguments);
+    };
+    await window.navigatorApp.document_rate('US1234567A', 3, false);
+    localforage.setItem = window.__setItem;
+  });
+  await expect(snackbarLabel.filter({
+    hasText: 'Could not add the document to the collection. Please try again.',
+  })).toHaveCount(1);
+  await expect(page.locator(
+    '.basket-editor-item[data-document-number="US1234567A"]'
+  )).toHaveCount(0);
+
+  // Add-action failures for single and bulk document lists.
+  await page.evaluate(async () => {
+    const localforage = window.Backbone.localforage.localforageInstance;
+    const basketKey = window.navigatorApp.basketModel.sync.localforageKey;
+    window.__setItem = localforage.setItem;
+    localforage.setItem = function(key) {
+      if (key === basketKey) {
+        return Promise.reject(new Error('forced action failure'));
+      }
+      return window.__setItem.apply(localforage, arguments);
+    };
+    await window.navigatorApp.add_to_basket(['DE1000000A1', 'WO2024012345A1']);
+    localforage.setItem = window.__setItem;
+  });
+  await expect(snackbarLabel.filter({
+    hasText: 'Could not add the documents to the collection. Please try again.',
+  })).toHaveCount(1);
+
+  // The background Seen path settles without adding on failure.
+  await page.evaluate(async () => {
+    const localforage = window.Backbone.localforage.localforageInstance;
+    const basketKey = window.navigatorApp.basketModel.sync.localforageKey;
+    window.__setItem = localforage.setItem;
+    localforage.setItem = function(key) {
+      if (key === basketKey) {
+        return Promise.reject(new Error('forced seen failure'));
+      }
+      return window.__setItem.apply(localforage, arguments);
+    };
+    await window.navigatorApp.document_mark_seen('WO2024012345A1');
+    localforage.setItem = window.__setItem;
+  });
+  await expect(page.locator(
+    '.basket-editor-item[data-document-number="WO2024012345A1"]'
+  )).toHaveCount(0);
+
+  await page.evaluate(() => window.navigatorApp.add_to_basket('US1234567A'));
+  await expect(page.locator(
+    '.basket-editor-item[data-document-number="US1234567A"]'
+  )).toHaveCount(1);
 });
 
 test('reports collection storage failures', async ({ page }) => {
@@ -1321,14 +1585,15 @@ test('filters seen, dismissed, rated, and new collection items', async ({ page }
     '.basket-editor-item[data-document-number="US1234567A"] input[name="dismiss"]'
   )).toHaveValue('true');
 
-  // Copy the whole visible collection in list order.
+  // Copy the whole visible collection in DOM order.
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  const visibleNumbers = (
+    await page.locator('.basket-editor-item-number').allTextContents()
+  ).map((number) => number.trim());
   await page.locator('#basket-editor-copy-button').click();
-  await expect.poll(async () => (
-    await page.evaluate(() => navigator.clipboard.readText())
-  ).split('\n').sort()).toEqual([
-    'DE1000000A1', 'EP1000000A1', 'US1234567A', 'WO2024012345A1',
-  ]);
+  await expect.poll(
+    () => page.evaluate(() => navigator.clipboard.readText())
+  ).toBe(visibleNumbers.join('\n'));
 
   // Unchecking a category filters its documents out.
   await page.locator('label[for="basket-filter-rated"]').click();
