@@ -16,9 +16,10 @@ echo "Verifying built-in configuration"
 python -c "
 from patzilla.web.settings import WebSettings
 
-settings = WebSettings.from_ini('/etc/patzilla.ini')
-assert settings.app['cache.type'] == 'memory', settings.app.get('cache.type')
-print('Cache backend:', settings.app['cache.type'])
+settings = WebSettings.from_ini('/etc/patzilla/patzilla.ini')
+assert settings.flavor == 'web'
+assert settings.mongodb_uri is None
+print('Configuration flavor:', settings.flavor)
 "
 
 echo "Loading application"

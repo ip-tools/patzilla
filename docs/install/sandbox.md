@@ -156,11 +156,12 @@ docker compose --file release/oci/test.yml run --rm sut
 docker compose --file release/oci/test.yml down --volumes --remove-orphans
 ```
 
-For a sandbox instance with MongoDB and persistent caching, generate a
-configuration file and use the Docker Compose configuration:
+For a sandbox instance with MongoDB and persistent caching, use the Docker
+Compose configuration. It runs the `nightly` image from the GitHub Container
+Registry. Generate a configuration file:
 
 ```
-docker run --rm local/patzilla make-config production --flavor=docker-compose > release/oci/patzilla.ini
+docker run --rm ghcr.io/ip-tools/patzilla:nightly make-config production --flavor=docker-compose > release/oci/patzilla.ini
 ```
 
 Edit `release/oci/patzilla.ini` to set the OPS credentials, then start the
@@ -170,6 +171,8 @@ services:
 cd release/oci
 docker compose up
 ```
+
+Use `docker compose pull` to update the nightly image.
 
 ## Software tests
 

@@ -1,24 +1,23 @@
 # Run PatZilla and MongoDB using Docker Compose.
 #
+# This uses the nightly image from the GitHub Container Registry.
+#
 # Generate a configuration file first, from within this directory:
 #
-#     docker run --rm ghcr.io/ip-tools/patzilla make-config production \
+#     docker run --rm ghcr.io/ip-tools/patzilla:nightly make-config production \
 #       --flavor=docker-compose > patzilla.ini
 #
-# Then start the services with `docker compose up`.
+# Then start the services with `docker compose up`. Use `docker compose pull`
+# to update the nightly image.
 services:
   patzilla:
-    build:
-      # Build from the project root to use the sources.
-      context: ../..
-      dockerfile: release/oci/Dockerfile
-    image: local/patzilla
+    image: ghcr.io/ip-tools/patzilla:nightly
     # The image entrypoint is `patzilla`.
-    command: ["serve", "/etc/patzilla.ini"]
     ports:
       - "6543:6543"
     volumes:
-      - ./patzilla.ini:/etc/patzilla.ini:ro
+      # Mount a full configuration over the built-in minimal one.
+      - ./patzilla.ini:/etc/patzilla/patzilla.ini:ro
     networks:
       - patzilla
     container_name: patzilla

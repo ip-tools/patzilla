@@ -15,9 +15,9 @@ This part of the documentation covers running PatZilla from the official OCI
 image. Images are published to the GitHub Container Registry as
 `ghcr.io/ip-tools/patzilla`, on Git tags, pull requests, and nightly builds.
 
-The image ships with a minimal `/etc/patzilla.ini` that keeps the Beaker cache
-in process memory and reads the EPO/OPS credentials from environment variables.
-PatZilla therefore runs standalone, without additional services.
+The image ships with a minimal `/etc/patzilla/patzilla.ini` that requires no
+external cache or database and reads the EPO/OPS credentials from environment
+variables. PatZilla therefore runs standalone, without additional services.
 
 To build the image from source, see {ref}`build-docker-image`.
 
@@ -29,7 +29,7 @@ Provide your EPO/OPS credentials and pass them to the container:
 export OPS_API_CONSUMER_KEY=...
 export OPS_API_CONSUMER_SECRET=...
 
-docker run --rm -it \
+docker run --rm \
     --env OPS_API_CONSUMER_KEY \
     --env OPS_API_CONSUMER_SECRET \
     --publish=6543:6543 \
@@ -45,7 +45,7 @@ your research.
 
 ## Configure
 
-The image starts `patzilla serve /etc/patzilla.ini`. To use a full
+The image starts `patzilla serve /etc/patzilla/patzilla.ini`. To use a full
 configuration with MongoDB, persistent caching, additional data sources, or
 user accounts, generate a blueprint and mount it:
 
@@ -62,10 +62,10 @@ expects MongoDB at `mongodb://localhost:27017`; adjust
 Then, mount it into the container:
 
 ```
-docker run --rm -it \
+docker run --rm \
     --env OPS_API_CONSUMER_KEY \
     --env OPS_API_CONSUMER_SECRET \
-    --volume=$PWD/patzilla.ini:/etc/patzilla.ini:ro \
+    --volume=$PWD/patzilla.ini:/etc/patzilla/patzilla.ini:ro \
     --publish=6543:6543 \
     ghcr.io/ip-tools/patzilla
 ```

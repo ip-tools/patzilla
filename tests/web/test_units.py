@@ -65,14 +65,14 @@ def test_build_state_without_mongodb_uses_memory_cache(tmp_path):
     assert cache_regions["search"]["type"] == "memory"
 
 
-def test_default_docker_configuration_uses_memory_cache():
+def test_default_docker_configuration():
     """
     Proof that the configuration built into the container image stays parseable
     and independent of external services.
     """
-    configfile = Path(__file__).parents[2] / "release" / "oci" / "patzilla-default.ini"
+    configfile = Path(__file__).parents[2] / "release" / "oci" / "patzilla-minimal.ini"
 
     settings = WebSettings.from_ini(configfile)
 
-    assert settings.app["cache.type"] == "memory"
+    assert settings.flavor == "web"
     assert settings.mongodb_uri is None
