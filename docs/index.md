@@ -15,6 +15,7 @@
 :maxdepth: 1
 
 datasource/index
+features/collection
 ```
 
 ```{toctree}
