@@ -29,6 +29,8 @@ tests
 nginx-auth
 
 # Local configuration and runtime state
+.env
+**/.env
 *.ini
 **/*.ini
 !release/oci/patzilla-minimal.ini

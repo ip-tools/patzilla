@@ -10,11 +10,12 @@
   `pdftk-java` instead of the discontinued `pdftk` package. The Docker Compose
   configuration refers to the `nightly` image on GHCR.
 - [mw] Ship a minimal `/etc/patzilla/patzilla.ini` in the container image,
-  which requires no external cache or database and reads OPS credentials from
-  the environment, so the image runs standalone. Usage metrics are disabled
-  when no identity database is configured.
+  which requires no external cache or database and reads credentials for all
+  data sources from the environment, so the image runs standalone. Usage
+  metrics are disabled when no identity database is configured.
 - [doc] Describe running the published container image in the installation
-  guide, and building Docker images in the sandbox guide.
+  guide, including all data source credentials, and building Docker images in
+  the sandbox guide. Provide an `.env` blueprint for Docker Compose.
 - [ci] Publish OCI images to the GitHub Container Registry on Git tags, pull
   requests, and nightly builds.
 - [mw] Ported `fabfile.py` from Fabric 1 to Invoke, which supports Python 3.

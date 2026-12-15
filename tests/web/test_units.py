@@ -5,6 +5,7 @@ import pytest
 from beaker.cache import cache_regions
 
 from patzilla.boot.cache import client_cache_region, configure_cache_backend
+from patzilla.navigator.settings import GlobalSettings
 from patzilla.web.dependencies import prefers_xml
 from patzilla.web.settings import WebSettings
 from patzilla.web.state import build_state
@@ -73,6 +74,8 @@ def test_default_docker_configuration():
     configfile = Path(__file__).parents[2] / "release" / "oci" / "patzilla-minimal.ini"
 
     settings = WebSettings.from_ini(configfile)
+    global_settings = GlobalSettings(str(configfile))
 
     assert settings.flavor == "web"
     assert settings.mongodb_uri is None
+    assert global_settings.datasource_settings.datasources == ["ops", "ificlaims", "depatech"]

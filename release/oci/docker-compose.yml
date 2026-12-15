@@ -1,38 +1,34 @@
-# Run PatZilla and MongoDB using Docker Compose.
+# PatZilla — modular patent information research platform and data integration
+# toolkit.
 #
-# This uses the nightly image from the GitHub Container Registry.
+# Documentation: https://patzilla.readthedocs.io/
+# Repository:    https://github.com/ip-tools/patzilla
 #
-# Generate a configuration file first, from within this directory:
+# Run PatZilla from the nightly OCI image on the GitHub Container Registry.
 #
-#     docker run --rm ghcr.io/ip-tools/patzilla:nightly make-config production \
-#       --flavor=docker-compose > patzilla.ini
+# Provide data source credentials in an environment file:
 #
-# Then start the services with `docker compose up`. Use `docker compose pull`
-# to update the nightly image.
+#     cp .env.example .env
+#
+# See `.env.example` for all supported variables.
+#
+# Contributions are welcome! Please open issues and pull requests on GitHub.
+
 services:
   patzilla:
     image: ghcr.io/ip-tools/patzilla:nightly
-    # The image entrypoint is `patzilla`.
     ports:
       - "6543:6543"
-    volumes:
-      # Mount a full configuration over the built-in minimal one.
-      - ./patzilla.ini:/etc/patzilla/patzilla.ini:ro
-    networks:
-      - patzilla
+    # Data source credentials, from the shell environment or the `.env` file.
+    environment:
+      OPS_API_CONSUMER_KEY: ${OPS_API_CONSUMER_KEY:-}
+      OPS_API_CONSUMER_SECRET: ${OPS_API_CONSUMER_SECRET:-}
+      IFICLAIMS_API_URI: ${IFICLAIMS_API_URI:-}
+      IFICLAIMS_API_URI_JSON: ${IFICLAIMS_API_URI_JSON:-}
+      IFICLAIMS_API_USERNAME: ${IFICLAIMS_API_USERNAME:-}
+      IFICLAIMS_API_PASSWORD: ${IFICLAIMS_API_PASSWORD:-}
+      DEPATECH_API_URI: ${DEPATECH_API_URI:-}
+      DEPATECH_API_USERNAME: ${DEPATECH_API_USERNAME:-}
+      DEPATECH_API_PASSWORD: ${DEPATECH_API_PASSWORD:-}
     container_name: patzilla
-    depends_on:
-      - mongodb
     restart: unless-stopped
-
-  mongodb:
-    image: docker.io/mongo:9
-    ports:
-      - "27017:27017"
-    networks:
-      - patzilla
-    container_name: mongodb
-    restart: unless-stopped
-
-networks:
-  patzilla:

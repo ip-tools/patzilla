@@ -1,10 +1,16 @@
 # syntax=docker/dockerfile:1
 
-# Build the PatZilla OCI image from source.
+# PatZilla — modular patent information research platform and data integration
+# toolkit.
 #
-# Usage, from the project root:
+# Documentation: https://patzilla.readthedocs.io/
+# Repository:    https://github.com/ip-tools/patzilla
+#
+# Build the OCI image from source, from the project root:
 #
 #     docker build --file release/oci/Dockerfile --tag local/patzilla .
+#
+# Contributions are welcome! Please open issues and pull requests on GitHub.
 #
 # The image is assembled in multiple stages:
 #
