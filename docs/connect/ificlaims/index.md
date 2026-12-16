@@ -2,9 +2,10 @@
 
 # IFI CLAIMS Direct
 
-PatZilla uses the CLAIMS® Direct data source by [IFI CLAIMS Patent Services]
-to provide professional access to patent information and worldwide full-text
-search.
+PatZilla uses
+[CLAIMS® Direct](https://www.ificlaims.com/platform/claims-direct/), the
+professional patent data service by [IFI CLAIMS Patent Services], to provide
+professional access to patent information and worldwide full-text search.
 
 ## About
 

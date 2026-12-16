@@ -2,8 +2,10 @@
 
 # DPMA DEPATISnet
 
-PatZilla uses DEPATISnet, the patent database of the German Patent and Trade
-Mark Office (DPMA), as an additional search backend.
+PatZilla uses
+[DEPATISnet](https://www.dpma.de/en/ip-search/databases/depatisnet), the patent
+database of the German Patent and Trade Mark Office (DPMA), as an additional
+search backend.
 
 ## About
 

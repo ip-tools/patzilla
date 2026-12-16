@@ -2,8 +2,9 @@
 
 # MTC depa.tech
 
-PatZilla uses the [depa.tech api] data source to provide professional access
-to patent information and full-text search across DE, EP, WO, US, JP and KR.
+PatZilla uses [depa.tech](https://depa.tech/), the patent data API by MTC, to
+provide professional access to patent information and full-text search across
+DE, EP, WO, US, JP and KR.
 
 ## About
 

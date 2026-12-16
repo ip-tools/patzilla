@@ -24,6 +24,15 @@ primary data sources are obligatory, some are optional.
 | {ref}`MTC depa.tech <connect-depatech>` | `depatech` | No | API account |
 | {ref}`USPTO Open Data Portal <connect-uspto>` | `uspto` | No | API key |
 
+## Auxiliary services
+
+Some services are used alongside a search backend and do not need an entry in
+`[ip_navigator] datasources`:
+
+| Service | Purpose | Credentials |
+| --- | --- | --- |
+| {ref}`DPMAregister <connect-dpmaregister>` | Legal and procedural register data | None |
+
 ## Enable data sources
 
 Enable the backends you want to use in the `[ip_navigator]` section of the
@@ -92,6 +101,7 @@ ops/index
 espacenet/index
 depatisnet/index
 depatisconnect/index
+dpmaregister/index
 ificlaims/index
 depatech/index
 uspto/index

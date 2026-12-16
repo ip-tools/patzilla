@@ -2,8 +2,10 @@
 
 # DPMA DEPATISconnect
 
-PatZilla can use DEPATISconnect, a DPMA service for retrieving full texts and
-PDFs, as an auxiliary data source next to DEPATISnet search.
+PatZilla can use
+[DEPATISconnect](https://www.dpma.de/recherchieren/datenabgabe), a DPMA service
+for retrieving full texts and PDFs, as an auxiliary data source next to
+[DEPATISnet](https://www.dpma.de/en/ip-search/databases/depatisnet) search.
 
 ## About
 

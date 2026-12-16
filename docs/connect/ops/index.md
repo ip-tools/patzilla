@@ -2,11 +2,10 @@
 
 # EPO Open Patent Services
 
-PatZilla uses the Open Patent Services (OPS) provided by the European Patent
-Office (EPO) to acquire bibliographic data, full texts, images, and PDFs of
-patent documents. See also
-<https://www.epo.org/en/searching-for-patents/data/web-services/ops> for more
-information about this service.
+PatZilla uses
+[Open Patent Services (OPS)](https://www.epo.org/en/searching-for-patents/data/web-services/ops),
+provided by the European Patent Office (EPO), to acquire bibliographic data,
+full texts, images, and PDFs of patent documents.
 
 ## About
 

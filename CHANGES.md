@@ -200,6 +200,8 @@
   DEPATISconnect, IFI CLAIMS, depa.tech, and USPTO. Application settings moved
   to a new "Configure" section; MongoDB and user database settings live in
   `configure/database/mongodb.md`.
+- [doc] Added a DPMAregister page for the auxiliary register service and linked
+  the data source pages to their product pages.
 
 ## 2026-10-20 0.170.0
 
