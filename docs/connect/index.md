@@ -2,34 +2,12 @@
 
 # Connect
 
-PatZilla connects to MongoDB for its own state and to third-party services for
-patent information. This section covers the configuration file, the data
-sources PatZilla can use, and the settings shared by all backends.
+PatZilla acquires patent information from third-party data sources. This
+section covers the supported backends, how to enable them, and the settings
+shared by all of them.
 
-## Configuration file
-
-Blueprints of configuration files for running PatZilla in development and
-production mode are shipped with the Python package.
-
-In order to copy the *production* PatZilla configuration blueprint to the
-designated location, issue:
-
-```
-patzilla make-config production > /path/to/patzilla.ini
-```
-
-:::{important}
-Always use the *production* configuration blueprint, as outlined above, when
-installing PatZilla from PyPI or Docker. The *development* blueprint is only
-suitable for the {ref}`development sandbox <install-sandbox>`, see
-{ref}`development-mode`.
-:::
-
-## Database
-
-PatZilla stores its own state and user accounts in MongoDB. See
-{ref}`mongodb-configuration` for the connection, cache, and user database
-settings.
+Application-level configuration, including MongoDB and user accounts, is
+covered in {ref}`configure`.
 
 ## Supported data sources
 
@@ -117,5 +95,4 @@ depatisconnect/index
 ificlaims/index
 depatech/index
 uspto/index
-/configure/database/mongodb
 ```

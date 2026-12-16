@@ -23,6 +23,7 @@ features/collection
 :maxdepth: 1
 
 install/index
+configure/index
 connect/index
 running/index
 ```
