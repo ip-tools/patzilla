@@ -17,6 +17,5 @@ orphan: true
 [patzilla on pypi]: https://pypi.org/project/patzilla/
 [pdfimages]: https://manpages.debian.org/testing/poppler-utils/pdfimages.1.en.html
 [pdftk]: https://gitlab.com/pdftk-java/pdftk
-[phantomjs]: http://phantomjs.org/
 [ruby version manager (rvm)]: https://rvm.io/
 [yarn]: https://yarnpkg.com/
