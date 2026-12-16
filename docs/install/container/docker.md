@@ -133,3 +133,6 @@ sessions, and usage metrics are unavailable. Projects can still be created and
 reloaded using browser-local storage. Mount a configuration with
 `mongodb.patzilla.uri` to enable the server-side features.
 ```
+
+For Kubernetes and K3s, use the Helm chart described in
+{ref}`install-kubernetes`. It deploys PatZilla together with MongoDB.

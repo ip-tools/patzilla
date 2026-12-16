@@ -1,0 +1,18 @@
+apiVersion: v2
+name: patzilla
+description: PatZilla patent information research platform with bundled MongoDB.
+type: application
+version: 0.1.0
+appVersion: "latest"
+home: https://github.com/ip-tools/patzilla
+icon: https://raw.githubusercontent.com/ip-tools/patzilla/main/src/patzilla/navigator/static/img/icons/patzilla.svg
+sources:
+  - https://github.com/ip-tools/patzilla
+maintainers:
+  - name: The PatZilla Authors
+    url: https://github.com/ip-tools/patzilla
+keywords:
+  - patents
+  - research
+  - search
+  - mongodb
