@@ -1,7 +1,7 @@
 // (c) 2014-2026 Andreas Motl <andreas.motl@ip-tools.org>
 // Exercise IFI CLAIMS data source adapters.
-const { test, expect } = require('../coverage.fixture');
-const { open_modules } = require('./support');
+const { test, expect } = require('../../coverage.fixture');
+const { open_modules } = require('../support');
 
 test.use({ storageState: { cookies: [], origins: [] } });
 
