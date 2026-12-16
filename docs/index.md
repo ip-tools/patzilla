@@ -14,7 +14,7 @@
 :hidden: true
 :maxdepth: 1
 
-features/collection
+feature/collection
 ```
 
 ```{toctree}
