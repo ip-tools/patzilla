@@ -26,8 +26,11 @@ def mock_playwright(monkeypatch):
     [
         ("http://example.org/navigator?query=pn=EP1&mode=print", True),
         ("http://example.org/navigator?query=pn=EP1&mode=print&mode=print", True),
+        ("http://example.org/navigator?query=pn=EP1&mode=liveview&mode=print", True),
         ("http://example.org/navigator?query=pn=EP1&mode=liveview", False),
         ("http://example.org/navigator?query=pn=EP1&mode=print&mode=liveview", False),
+        ("http://example.org/navigator?query=pn=EP1&mode=print&mode=", False),
+        ("http://patentview.example.org/navigator?query=pn=EP1&mode=print", False),
         ("data:text/html,<h1>PatZilla</h1>", False),
     ],
 )

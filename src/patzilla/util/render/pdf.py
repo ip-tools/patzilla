@@ -74,9 +74,18 @@ def discover_chromium_executable() -> Optional[str]:
 
 
 def _is_print_url(url: str) -> bool:
-    """Signal whether all mode parameters request the navigator's print mode."""
-    modes = parse_qs(urlsplit(url).query).get("mode", [])
-    return bool(modes) and all(mode == "print" for mode in modes)
+    """Signal whether the page's effective navigator mode is print."""
+    parsed = urlsplit(url)
+    hostname = parsed.hostname or ""
+
+    # Viewer hosts force liveview mode in the navigator settings, even when the
+    # incoming URL asks for print. Do not wait for a marker they cannot set.
+    if any(marker in hostname for marker in ("patentview", "viewer", "patview")):
+        return False
+
+    # Starlette and the frontend use the last repeated query parameter.
+    modes = parse_qs(parsed.query, keep_blank_values=True).get("mode", [])
+    return bool(modes) and modes[-1] == "print"
 
 
 def _running_as_root() -> bool:
