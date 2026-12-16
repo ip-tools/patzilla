@@ -101,7 +101,7 @@ ops/index
 espacenet/index
 depatisnet/index
 depatisconnect/index
-dpmaregister/index
+DPMA DPMAregister <dpmaregister/index>
 ificlaims/index
 depatech/index
 uspto/index
