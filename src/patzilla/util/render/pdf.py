@@ -13,6 +13,7 @@ import logging
 import os
 import shutil
 from typing import Any, Optional
+from urllib.parse import parse_qs, urlsplit
 
 from playwright.sync_api import Error as PlaywrightError
 from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
@@ -70,6 +71,11 @@ def discover_chromium_executable() -> Optional[str]:
             return executable
 
     return None
+
+
+def _is_print_url(url: str) -> bool:
+    """Signal whether the URL requests the navigator's print mode."""
+    return parse_qs(urlsplit(url).query).get("mode") == ["print"]
 
 
 def _running_as_root() -> bool:
@@ -132,9 +138,28 @@ class ChromiumPdfRenderer:
                     page = browser.new_page(viewport={"width": 1024, "height": 768})
                     page.goto(url, wait_until="load", timeout=self.timeout * 1000)
 
-                    # The navigator renders results asynchronously. Wait for its
-                    # requests, but still print when a long-running request
-                    # prevents the network from becoming fully idle.
+                    # The navigator signals when asynchronous search results are
+                    # rendered. Waiting only for network idle can capture an
+                    # empty result section before the next request starts.
+                    if _is_print_url(url):
+                        try:
+                            page.wait_for_function(
+                                "() => ['ready', 'error'].includes(document.documentElement.dataset.pdfState)",
+                                timeout=self.timeout * 1000,
+                            )
+                        except PlaywrightTimeoutError as ex:
+                            raise PdfRendererError(
+                                "The print page did not finish rendering within {0} seconds: {1}".format(
+                                    self.timeout, url
+                                )
+                            ) from ex
+
+                        if page.evaluate("() => document.documentElement.dataset.pdfState") == "error":
+                            raise PdfRendererError("The print page reported a rendering error: {0}".format(url))
+
+                    # Wait for remaining assets, but still print when a
+                    # long-running request prevents the network from becoming
+                    # fully idle.
                     try:
                         page.wait_for_load_state("networkidle", timeout=self.timeout * 1000)
                     except PlaywrightTimeoutError:

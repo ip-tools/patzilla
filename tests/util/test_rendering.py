@@ -21,6 +21,19 @@ def mock_playwright(monkeypatch):
     return playwright, browser, page
 
 
+@pytest.mark.parametrize(
+    "url,expected",
+    [
+        ("http://example.org/navigator?query=pn=EP1&mode=print", True),
+        ("http://example.org/navigator?query=pn=EP1&mode=liveview", False),
+        ("data:text/html,<h1>PatZilla</h1>", False),
+    ],
+)
+def test_is_print_url(url, expected):
+    """Only navigator print URLs wait for the frontend readiness marker."""
+    assert pdf._is_print_url(url) is expected
+
+
 def test_render_pdf_uses_chromium_print_media(monkeypatch):
     """The renderer waits for the page, switches to print media, and returns A4."""
     _, browser, page = mock_playwright(monkeypatch)
@@ -32,6 +45,9 @@ def test_render_pdf_uses_chromium_print_media(monkeypatch):
     launch_options = browser.new_page.call_args
     assert launch_options.kwargs["viewport"] == {"width": 1024, "height": 768}
     assert page.goto.call_args == mock.call(url, wait_until="load", timeout=12000)
+    page.wait_for_function.assert_called_once()
+    assert page.wait_for_function.call_args.kwargs["timeout"] == 12000
+    page.evaluate.assert_called_once()
     assert page.wait_for_load_state.call_args == mock.call("networkidle", timeout=12000)
     assert page.emulate_media.call_args == mock.call(media="print")
 
@@ -44,7 +60,7 @@ def test_render_pdf_uses_chromium_print_media(monkeypatch):
 
 def test_render_pdf_uses_discovered_executable(monkeypatch):
     """An explicitly discovered browser is passed to Playwright."""
-    playwright, _, _ = mock_playwright(monkeypatch)
+    playwright, _, page = mock_playwright(monkeypatch)
     renderer = pdf.ChromiumPdfRenderer(executable_path="/opt/chrome")
 
     renderer.render("http://example.org/")
@@ -53,6 +69,35 @@ def test_render_pdf_uses_discovered_executable(monkeypatch):
     assert launch_options["executable_path"] == "/opt/chrome"
     assert launch_options["headless"] is True
     assert "--disable-dev-shm-usage" in launch_options["args"]
+    page.wait_for_function.assert_not_called()
+
+
+def test_render_pdf_reports_print_readiness_timeout(monkeypatch):
+    """A print page that never becomes ready must not produce a partial PDF."""
+    _, browser, page = mock_playwright(monkeypatch)
+    page.wait_for_function.side_effect = pdf.PlaywrightTimeoutError("still loading")
+    renderer = pdf.ChromiumPdfRenderer(executable_path="/usr/bin/chromium")
+
+    with pytest.raises(pdf.PdfRendererError) as ex:
+        renderer.render("http://example.org/navigator?query=pn=EP1&mode=print")
+
+    assert "did not finish rendering" in str(ex.value)
+    page.pdf.assert_not_called()
+    browser.close.assert_called_once_with()
+
+
+def test_render_pdf_reports_print_page_error(monkeypatch):
+    """An explicit error state from the print page aborts rendering."""
+    _, browser, page = mock_playwright(monkeypatch)
+    page.evaluate.return_value = "error"
+    renderer = pdf.ChromiumPdfRenderer(executable_path="/usr/bin/chromium")
+
+    with pytest.raises(pdf.PdfRendererError) as ex:
+        renderer.render("http://example.org/navigator?query=pn=EP1&mode=print")
+
+    assert "reported a rendering error" in str(ex.value)
+    page.pdf.assert_not_called()
+    browser.close.assert_called_once_with()
 
 
 def test_render_pdf_renders_when_network_stays_busy(monkeypatch):
@@ -186,10 +231,13 @@ def test_render_pdf_with_chromium(tmp_path, monkeypatch):
     monkeypatch.setenv("PATZILLA_PDF_NO_SANDBOX", "1")
 
     page_path = tmp_path / "page.html"
-    page_path.write_text("<h1>PatZilla</h1>")
+    page_path.write_text(
+        "<h1>PatZilla</h1>"
+        "<script>document.documentElement.dataset.pdfState = 'ready';</script>"
+    )
 
     try:
-        output = pdf.render_pdf(page_path.as_uri())
+        output = pdf.render_pdf(page_path.as_uri() + "?mode=print")
     except pdf.PdfRendererUnavailable as ex:
         pytest.skip(str(ex))
 
