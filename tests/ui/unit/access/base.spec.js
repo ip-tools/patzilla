@@ -7,7 +7,7 @@ test.use({ storageState: { cookies: [], origins: [] } });
 
 test('exercises generic data source search and crawler helpers', async ({ page }) => {
   await open_modules(page);
-  const result = await page.evaluate(() => {
+  const result = await page.evaluate(async () => {
     const require = window.__webpackRequire;
     const { DatasourceSearch, DatasourceCrawler, GenericExchangeDocument } =
       require('../../../patzilla-ui/access/base.js');
@@ -56,15 +56,21 @@ test('exercises generic data source search and crawler helpers', async ({ page }
       query_data: { foo: 'bar' },
       filter: { strip_kindcodes: true },
     });
-    const crawler_url = crawler.start();
+    const original_ajax = $.ajax;
+    let crawler_request;
+    $.ajax = function (options) {
+      crawler_request = options;
+      return {
+        then: function (callback) {
+          callback({ numbers: ['EP1A1', 'EP1B1', 'EP1A1'] });
+          return { catch: function () {} };
+        },
+      };
+    };
+    const crawler_result = await crawler.start();
+    $.ajax = original_ajax;
     const crawler_numbers = crawler.decode_numberlist({ numbers: ['EP1A1', 'EP1B1'] });
     const filtered = crawler.apply_filter(['EP1A1', 'EP1B1', 'EP1A1']);
-
-    const failing_crawler = new DatasourceCrawler({
-      datasource: 'ops',
-      constituents: 'other',
-      query: { expression: 'pn=EP1', filter: '' },
-    });
 
     const generic = new GenericExchangeDocument({
       '@country': 'EP',
@@ -77,7 +83,8 @@ test('exercises generic data source search and crawler helpers', async ({ page }
       search_results,
       keywords: search.keywords,
       decode,
-      crawler_url: crawler_url && 'deferred',
+      crawler_request_url: crawler_request.url,
+      crawler_result,
       crawler_numbers,
       filtered,
       generic: {
@@ -132,7 +139,10 @@ test('exercises generic data source search and crawler helpers', async ({ page }
   expect(result.decode.valid).toEqual(['alpha', 'beta']);
   expect(result.decode.empty).toBeUndefined();
   expect(result.decode.blank).toEqual([]);
-  expect(result.crawler_url).toBe('deferred');
+  expect(result.crawler_request_url).toContain('/api/ops/published-data/crawl/pub-number');
+  expect(result.crawler_request_url).toContain('expression=pn%3DEP1');
+  expect(result.crawler_request_url).toContain('query_data%5Bfoo%5D=bar');
+  expect(result.crawler_result).toEqual(['EP1']);
   expect(result.crawler_numbers).toEqual(['EP1A1', 'EP1B1']);
   expect(result.filtered).toEqual(['EP1']);
   expect(result.generic.patent_number).toBe('EP42A1');
