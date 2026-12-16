@@ -2,6 +2,11 @@
 
 ## Development
 
+- [qa] Raised JavaScript line coverage above 85% with focused browser tests
+  for data source adapters, document details, collection helpers, storage,
+  settings, and application flows.
+- [ui] Fixed IFI CLAIMS citation lists and restored the Google Patents search
+  adapter wiring.
 - [ui] Show the search activity spinner left of the "Start search" action. In
   review mode, an inactive placeholder button keeps the indicator visible.
 - [license] Dropped the EUPL-1.2 grant; PatZilla is now licensed under

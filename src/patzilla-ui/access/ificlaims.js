@@ -484,6 +484,7 @@ _.extend(IFIClaimsDocument.prototype, GenericExchangeDocument.prototype, QueryLi
     get_patent_citation_list: function(links, id_type) {
 
         var _this = this;
+        var results = [];
 
         var container_top = this.get('bibliographic-data')['technical-data']['citations']['patent-citations'];
         if (container_top) {
