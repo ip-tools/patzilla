@@ -55,6 +55,9 @@ config.optimization.minimize = true;
 config.optimization.minimizer = [
     new MinimizerPlugin({
         parallel: true,
+        // Keep the BannerPlugin notice, and the license comments it refers to,
+        // inside the bundles instead of extracting them into `*.LICENSE.txt`.
+        extractComments: false,
     }),
 ];
 

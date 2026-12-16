@@ -2,6 +2,8 @@
 
 ## Development
 
+- [ui] Keep the PatZilla banner at the top of the minified JavaScript bundles.
+  The minimizer previously extracted it into separate `.LICENSE.txt` files.
 - [qa] Raised JavaScript line coverage above 85% with focused browser tests
   for data source adapters, document details, collection helpers, storage,
   settings, and application flows.
