@@ -4,8 +4,9 @@
 
 PatZilla uses the Open Patent Services (OPS) provided by the European Patent
 Office (EPO) to acquire bibliographic data, full texts, images, and PDFs of
-patent documents. See also <https://ops.epo.org/> for more information about
-this service.
+patent documents. See also
+<https://www.epo.org/en/searching-for-patents/data/web-services/ops> for more
+information about this service.
 
 ## About
 
@@ -15,7 +16,7 @@ raw data via a standardised XML interface. It uses a RESTful architecture.
 OPS data is extracted from the EPO's bibliographic, worldwide legal status,
 full-text and image databases. It therefore comes from the same sources as the
 Espacenet and European Patent Register data. The number of available documents
-[recently passed the 100-million mark](https://forums.epo.org/100-million-documents-in-espacenet-7212).
+recently passed the 100-million mark.
 
 With OPS you can:
 
@@ -49,11 +50,11 @@ In order to use the EPO OPS 3.2 services, you have to register yourself at the
 [EPO Developer Portal] to get authentication credentials for accessing the API.
 The steps for registration are:
 
-- Apply for account registration at <https://developers.epo.org/user/register>,
-  fulfill and submit the form. Just use the "Non-paying" access method or read
-  below for other options.
+- Apply for account registration at the [EPO Developer Portal], fulfill and
+  submit the form. Just use the "Non-paying" access method or read below for
+  other options.
 - Wait until you receive the email confirmation from the EPO Developer Portal.
-- Login to the EPO Developer Portal at <https://developers.epo.org/user/login>.
+- Login to the EPO Developer Portal.
 - Select the option "My Apps" in the upper right corner.
 - Register a new application by clicking "Add a new App". Use "PatZilla" or
   anything you like as an application name.
@@ -169,11 +170,10 @@ gigabytes used throughout the current week.
 ## Resources
 
 - [EPO Developer Portal]
-- [OPS version 3.2 documentation – version 1.3.1](http://documents.epo.org/projects/babylon/eponet.nsf/0/F3ECDCC915C9BCD8C1258060003AA712/$File/ops_v3_2_documentation_version_1_3_1_en.pdf)
-- [Open Patent Services (OPS) » Documentation and downloads](https://www.epo.org/searching-for-patents/technical/espacenet/ops.html#tab-3)
-- [FAQ on Open Patent Services (OPS)](https://www.epo.org/searching-for-patents/technical/espacenet/ops/faq.html)
-- [Terms and conditions for use of the EPO's Open Patent Services (OPS)](http://www.epo.org/service-support/ordering/ops-terms-and-conditions.html)
-- [Fair use charter for the EPO's online patent information products](http://www.epo.org/searching-for-patents/helpful-resources/fair-use.html)
-- [EPO Patent Information Products and Services – Price list](http://documents.epo.org/projects/babylon/eponet.nsf/0/0B52985F1EFEBCBBC12574EC00263E07/$File/epo_patent_information_price-list_01-2018.pdf)
+- [Open Patent Services (OPS)](https://www.epo.org/en/searching-for-patents/data/web-services/ops)
+- [OPS version 3.2 documentation – version 1.3.20](https://link.epo.org/web/searching-for-patents/data/en-ops-v3.2-documentation-version-1.3.20.pdf)
+- [FAQ on Open Patent Services (OPS)](https://www.epo.org/en/service-support/faq/searching-patents/open-patent-services)
+- [Terms and conditions for use of the EPO's Open Patent Services (OPS)](https://www.epo.org/en/service-support/ordering/terms-and-conditions/ops-terms-and-conditions)
+- [Fair use charter for the EPO's online patent information products](https://www.epo.org/en/service-support/ordering/fair-use)
 
-[epo developer portal]: https://developers.epo.org/
+[epo developer portal]: https://developers.epo.org/home-page

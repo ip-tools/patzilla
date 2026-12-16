@@ -17,7 +17,7 @@ This documentation describes how to setup the required packages
 on Debian GNU/Linux system and derivates like Ubuntu.
 
 :::{seealso}
-<https://nodejs.org/en/download/package-manager/#debian-and-ubuntu-based-linux-distributions>
+<https://nodejs.org/en/download>
 :::
 
 ## Setup

@@ -1,6 +1,6 @@
 (connect)=
 
-# Connect data sources
+# Connect
 
 PatZilla connects to MongoDB for its own state and to third-party services for
 patent information. This section covers the configuration file, the data
@@ -27,17 +27,8 @@ suitable for the {ref}`development sandbox <install-sandbox>`, see
 
 ## Database
 
-Please edit the `patzilla.ini` created above and have a look at the `[app:main]`
-section. The database configuration settings for connecting to a MongoDB daemon
-are:
-
-```
-# Database configuration
-mongodb.patzilla.uri = mongodb://localhost:27017/patzilla
-
-# Cache settings
-cache.url = mongodb://localhost:27017/beaker.cache
-```
+PatZilla stores its own state in MongoDB. See {ref}`mongodb-configuration`
+for the connection and cache settings.
 
 ## User database
 
@@ -133,4 +124,5 @@ depatisconnect/index
 ificlaims/index
 depatech/index
 uspto/index
+/configure/database/mongodb
 ```

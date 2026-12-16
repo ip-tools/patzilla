@@ -26,7 +26,7 @@ Currently, PatZilla powers [Europatent PATOffice Navigator] and
 
 **Usage**:
 
-[![PyPI downloads per month](https://static.pepy.tech/personalized-badge/patzilla?period=month&left_text=PyPI%20downloads%20%2F%20month&left_color=gray&right_color=blue)](https://pepy.tech/project/patzilla)
+[![PyPI downloads per month](https://static.pepy.tech/personalized-badge/patzilla?period=month&left_text=PyPI%20downloads%20%2F%20month&left_color=gray&right_color=blue)](https://pepy.tech/projects/patzilla)
 
 **Compatibility**:
 
@@ -208,13 +208,13 @@ inquiries to <mailto:info@elmyra.de>.
 In this way, you are contributing to the ongoing maintenance and further
 development of PatZilla.
 
-[cipo]: http://cipo.gc.ca
+[cipo]: https://ised-isde.canada.ca/site/canadian-intellectual-property-office/en
 [cli documentation]: https://patzilla.readthedocs.io/running/cli.html
 [connect documentation]: https://patzilla.readthedocs.io/connect/
 [document view demo]: https://patentview.ip-tools.io/view/pn/EP0666666A2
 [dpma/depatisnet]: https://depatisnet.dpma.de/DepatisNet/depatisnet?window=1&space=menu&content=index&action=index&switchToLang=en
-[elmyra ug]: https://elmyra.de/
-[epo/ops]: https://ops.epo.org/
+[elmyra ug]: https://elmyra.de/en/
+[epo/ops]: https://www.epo.org/en/searching-for-patents/data/web-services/ops
 [espacenet]: https://worldwide.espacenet.com/
 [europatent patoffice navigator]: https://www.patoffice.de/features-research
 [gnu-agpl-3.0]: https://patzilla.readthedocs.io/_static/license/GNU-AGPL-3.0.txt

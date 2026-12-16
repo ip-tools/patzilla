@@ -21,15 +21,15 @@ the people who contributed to this software:
 - Johannes Zellner <mailto:johannes@zellner.org>
 - Jonah Kadoko <https://github.com/jkadoko>
 - Klaus Hager <[VdPM]>
-- Lars Witte <https://www.patentfamily.com/>
+- Lars Witte <https://patentfamily.com/home/en/>
 - Luca Martinuzzi <[VdPM]>
 - Marc Haus <https://depa.tech/>
 - Martin Bock <https://serviva.com/>
-- Martin Glatzer <https://www.guentner.com/>
+- Martin Glatzer <https://guntner.com/en-us>
 - Michael Behl <mailto:m.behl@europatent.net>
 - Raphael Jung <https://serviva.com/>
 - Robert Frenzel <https://serviva.com/>
-- Siegfried Greiner <http://greiner-mv.de/>
+- Siegfried Greiner
 - Steffen Köhler <mailto:s.koehler@europatent.net>
 - Uwe Spadaccini <https://www.infovida.de/ueber-infovida.html>
 - Vasily P. Vlasov <https://github.com/vasilypvlasov>

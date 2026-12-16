@@ -77,5 +77,5 @@ The HTTP API is available at:
 
 ## Resources
 
-- [DEPATISnet](https://depatisnet.dpma.de/)
-- [DPMA](https://www.dpma.de/english/)
+- [DEPATISnet](https://depatisnet.dpma.de/DepatisNet/)
+- [DPMA](https://www.dpma.de/en/)

@@ -5,7 +5,7 @@ orphan: true
 [backupninja]: https://0xacab.org/riseuplabs/backupninja
 [backupninja-mongodb]: https://github.com/osinka/backupninja-mongodb
 [depa.tech]: https://depa.tech/
-[depa.tech api]: https://depa.tech/api/
+[depa.tech api]: https://depa.tech/manuals
 [deparom]: http://deparom.de/
 [ghengis]: http://genghisapp.com/
 [ifi claims]: https://www.ificlaims.com/

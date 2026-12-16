@@ -86,6 +86,18 @@ language = "en"
 # This patterns also effect to html_static_path and html_extra_path
 exclude_patterns = ['_build', 'Thumbs.db', '.DS_Store', 'backlog.md', 'README.md']
 
+# Links that cannot be checked automatically: local development URLs,
+# authentication-protected portals, and sites that block automated requests.
+# The Connect URL points to the page added by this documentation change and
+# becomes available with the next Read the Docs deployment.
+linkcheck_ignore = [
+    r'https?://localhost\b.*',
+    r'https://developers\.epo\.org/.*',
+    r'https://worldwide\.espacenet\.com/.*',
+    r'https://patentsearch(-develop)?\.elmyra\.de/.*',
+    r'https://patzilla\.readthedocs\.io/connect/',
+]
+
 # The name of the Pygments (syntax highlighting) style to use.
 pygments_style = 'sphinx'
 

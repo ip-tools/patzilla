@@ -46,7 +46,7 @@ In order to use the CLAIMS® Direct database, you have to get in contact with
 IFI. They offer a 30-day free trial for you to preview the database that comes
 with an onboarding and written trial guide.
 
-Please follow up at: <https://www.ificlaims.com/get-started.htm>
+Please follow up at: <https://www.ificlaims.com/contact-us/>
 
 ## Configuration
 
@@ -117,11 +117,12 @@ patzilla ificlaims search "text:(wind or solar) and energy"
 ## Resources
 
 - [IFI CLAIMS Patent Services]
-- [IFI CLAIMS getting started](https://www.ificlaims.com/get-started.htm)
-- [Data collection](https://www.ificlaims.com/product/product-data-collection.htm)
-- [Deployment options](https://www.ificlaims.com/product/product-deployment.htm)
-- [IFI CLAIMS FAQ](https://www.ificlaims.com/about-faq.htm)
+- [CLAIMS Direct](https://www.ificlaims.com/platform/claims-direct/)
+- [Data coverage](https://www.ificlaims.com/platform/data-coverage/)
+- [Deployment options](https://www.ificlaims.com/platform/deployment/)
+- [IFI CLAIMS FAQ](https://www.ificlaims.com/about-us/faqs/)
+- [Contact IFI CLAIMS](https://www.ificlaims.com/contact-us/)
 
-[data collection]: https://www.ificlaims.com/product/product-data-collection.htm
-[deployment options]: https://www.ificlaims.com/product/product-deployment.htm
-[faq]: https://www.ificlaims.com/about-faq.htm
+[data collection]: https://www.ificlaims.com/platform/data-coverage/
+[deployment options]: https://www.ificlaims.com/platform/deployment/
+[faq]: https://www.ificlaims.com/about-us/faqs/

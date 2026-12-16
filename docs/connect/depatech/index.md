@@ -14,7 +14,8 @@ The [depa.tech api] can be used as a backend for service providers and product
 developers. It provides the frontfiles of patent data for the development of
 applications.
 
-For more detailed information, please refer to their [FAQ] page.
+For more detailed information, please refer to the
+[depa.tech manuals](https://depa.tech/manuals).
 
 ## Coverage
 
@@ -30,7 +31,7 @@ from offices DE, EP, WO, US, JP and KR.
 To get access to their public APIs, the customer must have an account for their
 depatech-proxy (basic authentication). They will provide you such an account by
 sending an email to <mailto:marc.haus@mtc.berlin> or by visiting the
-[depa.tech api] page.
+[depa.tech contact page](https://depa.tech/contact).
 
 ## Configuration
 
@@ -90,6 +91,6 @@ export features as the other search backends.
 ## Resources
 
 - [depa.tech api]
-- [depa.tech FAQ](https://depa.tech/faq/)
-
-[faq]: https://depa.tech/faq/
+- [depa.tech manuals](https://depa.tech/manuals)
+- [depa.tech pricing](https://depa.tech/pricing)
+- [depa.tech contact](https://depa.tech/contact)

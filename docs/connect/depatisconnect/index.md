@@ -76,5 +76,5 @@ through these endpoints:
 
 ## Resources
 
-- [DEPATISnet](https://depatisnet.dpma.de/)
-- [DPMA](https://www.dpma.de/english/)
+- [DEPATISnet](https://depatisnet.dpma.de/DepatisNet/)
+- [DPMA](https://www.dpma.de/en/)
