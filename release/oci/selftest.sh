@@ -10,7 +10,9 @@ echo "Invoking patzilla"
 patzilla --version
 
 echo "Generating configuration file"
-patzilla make-config production > /tmp/patzilla.ini
+configfile="$(mktemp)"
+trap 'rm -f "$configfile"' EXIT
+patzilla make-config production > "$configfile"
 
 echo "Verifying built-in configuration"
 python -c "

@@ -48,6 +48,7 @@ def install(c, version="", target=""):
     print(f"Installing package {pkg_name}, version {version} to target {target}.")
 
     target_path = os.path.join(INSTALLATION_PATH, "sites", target)
+    # Existing hosts may still point uWSGI at `.venv2`; update the service configuration.
     venv_path = os.path.join(target_path, ".venv")
     pip_path = posixpath.join(venv_path, "bin", "pip")
 

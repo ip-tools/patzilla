@@ -17,11 +17,8 @@ on:
   workflow_dispatch:
 
 permissions:
-  # Permit pushing to GHCR.
+  # The build job only needs to read the sources.
   contents: read
-  packages: write
-  # Enable signed provenance/attestations.
-  id-token: write
 
 # Cancel in-progress jobs when pushing to the same branch.
 concurrency:
@@ -43,6 +40,7 @@ jobs:
         with:
           fetch-depth: 0
           fetch-tags: true
+          persist-credentials: false
 
       - name: Install uv
         uses: astral-sh/setup-uv@v10.4.2
@@ -76,6 +74,10 @@ jobs:
   build-and-publish:
     needs: build-and-test
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # Permit pushing to GHCR.
+      packages: write
 
     steps:
       - name: Acquire sources
@@ -83,6 +85,7 @@ jobs:
         with:
           fetch-depth: 0
           fetch-tags: true
+          persist-credentials: false
 
       - name: Define image name and tags
         id: meta
@@ -97,11 +100,15 @@ jobs:
             type=ref,event=pr
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
+            type=sha,format=long,enable=${{ github.event_name == 'workflow_dispatch' }}
 
       - name: Inspect metadata
+        env:
+          TAGS: ${{ steps.meta.outputs.tags }}
+          LABELS: ${{ steps.meta.outputs.labels }}
         run: |
-          echo "Tags:      ${{ steps.meta.outputs.tags }}"
-          echo "Labels:    ${{ steps.meta.outputs.labels }}"
+          echo "Tags:      $TAGS"
+          echo "Labels:    $LABELS"
 
       - name: Set up QEMU
         uses: docker/setup-qemu-action@v4
@@ -111,12 +118,18 @@ jobs:
         uses: docker/setup-buildx-action@v4
 
       - name: Inspect builder
+        env:
+          NAME: ${{ steps.buildx.outputs.name }}
+          ENDPOINT: ${{ steps.buildx.outputs.endpoint }}
+          STATUS: ${{ steps.buildx.outputs.status }}
+          FLAGS: ${{ steps.buildx.outputs.flags }}
+          PLATFORMS: ${{ steps.buildx.outputs.platforms }}
         run: |
-          echo "Name:      ${{ steps.buildx.outputs.name }}"
-          echo "Endpoint:  ${{ steps.buildx.outputs.endpoint }}"
-          echo "Status:    ${{ steps.buildx.outputs.status }}"
-          echo "Flags:     ${{ steps.buildx.outputs.flags }}"
-          echo "Platforms: ${{ steps.buildx.outputs.platforms }}"
+          echo "Name:      $NAME"
+          echo "Endpoint:  $ENDPOINT"
+          echo "Status:    $STATUS"
+          echo "Flags:     $FLAGS"
+          echo "Platforms: $PLATFORMS"
 
       - name: Login to GHCR
         uses: docker/login-action@v4

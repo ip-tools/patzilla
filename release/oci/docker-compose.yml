@@ -30,5 +30,6 @@ services:
       DEPATECH_API_URI: ${DEPATECH_API_URI:-}
       DEPATECH_API_USERNAME: ${DEPATECH_API_USERNAME:-}
       DEPATECH_API_PASSWORD: ${DEPATECH_API_PASSWORD:-}
+      USPTO_API_KEY: ${USPTO_API_KEY:-}
     container_name: patzilla
     restart: unless-stopped

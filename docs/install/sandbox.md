@@ -251,7 +251,8 @@ docker compose --file release/oci/test.yml down --volumes --remove-orphans
 ```
 
 For a sandbox instance with data source credentials, copy the environment
-blueprint, fill in your credentials, and run the nightly image from GHCR:
+blueprint, uncomment the URI for each provider you enable, fill in its
+credentials, and run the nightly image from GHCR:
 
 ```
 cp release/oci/.env.example release/oci/.env
