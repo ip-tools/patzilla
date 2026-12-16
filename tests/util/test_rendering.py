@@ -180,8 +180,11 @@ def test_render_pdf_uses_default_renderer(monkeypatch):
 
 
 @pytest.mark.slow
-def test_render_pdf_with_chromium(tmp_path):
+def test_render_pdf_with_chromium(tmp_path, monkeypatch):
     """Render a real PDF when a Chromium browser is available."""
+    # CI runners and containers often cannot provide Chromium's sandbox.
+    monkeypatch.setenv("PATZILLA_PDF_NO_SANDBOX", "1")
+
     page_path = tmp_path / "page.html"
     page_path.write_text("<h1>PatZilla</h1>")
 
