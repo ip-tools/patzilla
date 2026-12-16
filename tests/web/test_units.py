@@ -75,7 +75,13 @@ def test_default_docker_configuration():
 
     settings = WebSettings.from_ini(configfile)
     global_settings = GlobalSettings(str(configfile))
+    datasource = global_settings.datasource_settings.datasource
 
     assert settings.flavor == "web"
     assert settings.mongodb_uri is None
-    assert global_settings.datasource_settings.datasources == ["ops", "ificlaims", "depatech"]
+    assert global_settings.datasource_settings.datasources == [
+        "ops", "depatisnet", "espacenet", "ificlaims", "depatech", "uspto",
+    ]
+    assert datasource.ops.fulltext_enabled is True
+    assert datasource.espacenet.fulltext_countries == ["DE", "US"]
+    assert datasource.ificlaims.fulltext_countries == ["BE", "CA", "CN", "FR", "GB", "IN", "JP", "KR", "LU", "NL", "RU"]

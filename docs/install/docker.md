@@ -46,9 +46,9 @@ your research.
 
 ## More data sources
 
-The built-in configuration enables EPO/OPS, IFI CLAIMS Direct, and MTC
-depa.tech. Provide credentials for the data sources you have access to, and
-forward them to the container:
+The built-in configuration enables EPO/OPS, IFI CLAIMS Direct, MTC depa.tech,
+DEPATISnet, Espacenet, and the USPTO Open Data Portal. Provide credentials for
+the data sources you have access to, and forward them to the container:
 
 ```
 export OPS_API_CONSUMER_KEY=...
