@@ -4,6 +4,7 @@
 
 import {Application} from "marionette";
 import {GenericExchangeDocument} from "patzilla.access.base";
+import {GooglePatentSearch} from "patzilla.access.google";
 import moment from "moment";
 
 /**

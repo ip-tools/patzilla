@@ -304,6 +304,7 @@ const config = {
             'patzilla.access.epo.espacenet':                 path.resolve(__ui, 'access', 'epo-espacenet'),
             'patzilla.access.epo.ops':                       path.resolve(__ui, 'access', 'epo-ops'),
             'patzilla.access.epo.ops.base':                  path.resolve(__ui, 'access', 'epo-ops-base'),
+            'patzilla.access.google':                         path.resolve(__ui, 'access', 'google'),
             'patzilla.access.ificlaims':                     path.resolve(__ui, 'access', 'ificlaims'),
             'patzilla.access.ificlaims-help':                path.resolve(__ui, 'access', 'ificlaims-help'),
             'patzilla.access.sip':                           path.resolve(__ui, 'access', 'sip'),

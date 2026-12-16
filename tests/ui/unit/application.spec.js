@@ -193,6 +193,18 @@ test('exercises search dispatch and generic search callbacks', async ({ page }) 
     };
     app.perform_search({ flavor: 'cql' });
 
+    // Google dispatch.
+    const { GooglePatentSearch } = window.__webpackRequire(
+      '../../../patzilla-ui/access/google.js'
+    );
+    const original_google_search = GooglePatentSearch.prototype.search;
+    GooglePatentSearch.prototype.search = function (info, query, options) {
+      calls.searches.push({ google: query, options });
+    };
+    app.get_datasource = () => 'google';
+    app.perform_search({});
+    GooglePatentSearch.prototype.search = original_google_search;
+
     // Unknown data source.
     app.get_datasource = () => 'unknown';
     app.perform_search({});
@@ -258,6 +270,7 @@ test('exercises search dispatch and generic search callbacks', async ({ page }) 
     .toBeGreaterThanOrEqual(1);
   expect(result.calls.notify.some((message) => message.includes('unknown'))).toBeTruthy();
   expect(result.calls.searches.some((entry) => entry.generic)).toBeTruthy();
+  expect(result.calls.searches.some((entry) => entry.google)).toBeTruthy();
   expect(result.calls.listsearch_always).toBeTruthy();
   expect(result.metadata_keywords).toEqual(['keyword']);
 });
