@@ -23,17 +23,18 @@ install PatZilla on other distributions and platforms.
 
 ### Minimum prerequisites
 
-Foundation: [MongoDB], [PDFtk], [pdfimages] and [ImageMagick]:
+Foundation: [MongoDB], [PDFtk], [pdfimages] and [ImageMagick]. Recent Debian
+releases no longer ship the original `pdftk` package, so install `pdftk-java`
+instead:
 
 ```
 # Debian Linux
-apt install mongodb-clients mongodb-server pdftk poppler-utils imagemagick fonts-dejavu-core
+apt install mongodb-clients mongodb-server pdftk-java poppler-utils imagemagick fonts-dejavu-core
 
 # Mac OS X
 # https://github.com/turforlag/homebrew-cervezas
-# https://github.com/spl/homebrew-pdftk (deprecated)
 brew tap turforlag/homebrew-cervezas
-brew install mongodb pdftk poppler imagemagick
+brew install mongodb pdftk-java poppler imagemagick
 ```
 
 Python stack:

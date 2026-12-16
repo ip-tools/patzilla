@@ -230,3 +230,35 @@ configure respective access credentials by setting corresponding
 environment variables before invoking the test suite. The documentation
 about the {ref}`cli` shows how to do that.
 :::
+
+(build-docker-image)=
+
+## Build Docker image
+
+The OCI image configuration resides in the `release/oci` folder. Build the
+image from the project root:
+
+```
+docker build --file release/oci/Dockerfile --tag local/patzilla .
+```
+
+Run the self-test of the built image:
+
+```
+docker compose --file release/oci/test.yml build
+docker compose --file release/oci/test.yml run --rm sut
+docker compose --file release/oci/test.yml down --volumes --remove-orphans
+```
+
+For a sandbox instance with data source credentials, copy the environment
+blueprint, uncomment the URI for each provider you enable, fill in its
+credentials, and run the nightly image from GHCR:
+
+```
+cp release/oci/.env.example release/oci/.env
+$EDITOR release/oci/.env
+cd release/oci
+docker compose up
+```
+
+Use `docker compose pull` to update the nightly image.

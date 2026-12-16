@@ -1,114 +1,108 @@
 # -*- coding: utf-8 -*-
-# (c) 2013-2018 Andreas Motl, Elmyra UG
+# (c) 2013-2026 Andreas Motl, Elmyra UG
+"""
+Deployment tasks for PatZilla installations.
+
+Ported from Fabric 1 to Invoke, which supports Python 3.
+
+Because the collection is named `fabfile.py`, invoke it using:
+
+    inv -c fabfile --list
+    inv -c fabfile install --target=develop
+
+Invoke runs commands on the local machine only, so the tasks wrap `ssh`,
+`scp`, and `rsync` to reach the installation host configured by the
+`PATZILLA_HOST` environment variable.
+"""
 import os
-from fabric.contrib.project import rsync_project
-from fabric.decorators import task, hosts
-from fabric.colors import yellow, red
-from fabric.utils import abort
-from fabric.state import env
-from cuisine import run, file_exists, file_is_dir, file_is_file, file_upload, dir_ensure
-from pip._internal.utils.misc import ask
+import posixpath
+import shlex
 
-env.colorize_errors = True
-env.confirm = False
+from invoke import task
 
-INSTALLATION_HOST = os.environ['PATZILLA_HOST']
-INSTALLATION_PATH = '/opt/patzilla'
+INSTALLATION_HOST = os.environ.get("PATZILLA_HOST", "localhost")
+INSTALLATION_PATH = "/opt/patzilla"
 
-# TODO: Task for uploading package file
-# TODO: Task for uploading configuration file
+
+def remote_run(command: str) -> str:
+    """Wrap a command for execution on the installation host."""
+    return f"ssh {shlex.quote(INSTALLATION_HOST)} {shlex.quote(command)}"
+
+
+def remote_copy(local_path: str, target_path: str) -> str:
+    """Wrap `scp` for uploading a file to the installation host."""
+    return f"scp {shlex.quote(local_path)} {shlex.quote(INSTALLATION_HOST + ':' + target_path)}"
+
 
 @task
-@hosts(INSTALLATION_HOST)
-def install(version, target):
-
+def install(c, version="", target=""):
+    """Install a PatZilla package release into a target environment."""
     if not target:
-        abort('Task argument "target" is required.')
+        raise SystemExit('Task argument "target" is required.')
 
-    current_dir = os.path.dirname(__file__)
-    project_path = current_dir
-    pkg_version = get_project_version(project_path)
-    pkg_name = get_project_name()
-
+    project_path = os.path.dirname(os.path.abspath(__file__))
     if not version:
-        version = pkg_version
+        version = get_project_version(project_path)
 
-    print('Installing package {0}, version {1} to target {2}.'.format(*list(map(yellow, [pkg_name, version, target]))))
-    if env.confirm:
-        response = ask('Proceed (y/n)? ', ('y', 'n'))
-    else:
-        response = 'y'
+    pkg_name = get_project_name()
+    print(f"Installing package {pkg_name}, version {version} to target {target}.")
 
-    if response == 'y':
+    target_path = os.path.join(INSTALLATION_PATH, "sites", target)
+    # Existing hosts may still point uWSGI at `.venv2`; update the service configuration.
+    venv_path = os.path.join(target_path, ".venv")
+    pip_path = posixpath.join(venv_path, "bin", "pip")
 
-        # From filesystem
-        #source_package = '~/install/PatZilla/PatZilla-{version}.tar.gz'.format(version=version)
+    # Create the target directory and virtual environment when missing.
+    c.run(remote_run(f"mkdir --parents {shlex.quote(target_path)}"))
+    c.run(remote_run(f"test -d {shlex.quote(venv_path)} || python3 -m venv {shlex.quote(venv_path)}"))
 
-        # From PyPI
-        source_package = 'patzilla=={version}'.format(version=version)
-        source_config = './src/patzilla/config/production.ini.tpl'
+    setup_package(c, f"{pkg_name}=={version}", pip_path)
+    upload_config(c, "./src/patzilla/config/production.ini.tpl", target_path)
+    restart_service(c, target)
 
-        target_path = os.path.join(INSTALLATION_PATH, 'sites', target)
-        dir_ensure(target_path, recursive=True)
 
-        venv_path = target_path + '/.venv2'
+def setup_package(c, package, pip_path, options=""):
+    """Install or upgrade a package using the target environment's pip."""
+    c.run(remote_run(f"{shlex.quote(pip_path)} install --upgrade pip setuptools wheel"))
+    c.run(remote_run(f"{shlex.quote(pip_path)} install --verbose {options} {shlex.quote(package)}"))
 
-        #if not file_is_file(source_package):
-        #    abort('Source package does not exist: ' + source_package)
 
-        if not file_is_dir(target_path):
-            abort('Target path does not exist: ' + target_path)
+def upload_config(c, config_path, target_path):
+    """Upload the configuration file blueprint to the target environment."""
+    c.run(remote_copy(config_path, posixpath.join(target_path, posixpath.basename(config_path))))
 
-        if not file_is_dir(venv_path):
-            run('virtualenv --no-site-packages "{0}"'.format(venv_path))
-            #setup_package('which', venv_path)
-            # TODO: put these packages to a more convenient location
 
-        setup_package(source_package, venv_path)
-
-        upload_config(source_config, target_path)
-
-        restart_service(target)
-
-    else:
-        print(yellow('Skipped package install due to user request.'))
-
-def setup_package(package, virtualenv, options=''):
-    #--index-url=http://c.pypi.python.org/simple
-    pip_cmd_template = """
-        source {virtualenv}/bin/activate;
-        sh -c "pip install --upgrade setuptools==36.4.0";
-        sh -c "pip install --upgrade pip==19.2.3";
-        sh -c "export TEMP=/var/tmp; pip install --cache-dir=/var/cache/pip --verbose {options} {package}"
-        """
-    #sh -c "pip install --download-cache=/var/cache/pip --allow-all-external --allow-unverified=which --verbose {options} {package}"
-    run(pip_cmd_template.format(**locals()))
-
-def upload_config(config_path, target_path):
-    file_upload(target_path, config_path)
-
-def restart_service(target):
+def restart_service(c, target):
+    """Reload the uWSGI application for the target environment."""
     uwsgi_names = {
-        'develop':      'patentsearch-develop',
-        'staging':      'patentsearch-staging',
-        'prod':         'patentsearch-prod',
-        'patoffice':    'patentsearch.patoffice',
-        'vdpm':         'patentsearch.vdpm',
+        "develop": "patentsearch-develop",
+        "staging": "patentsearch-staging",
+        "prod": "patentsearch-prod",
+        "patoffice": "patentsearch.patoffice",
+        "vdpm": "patentsearch.vdpm",
     }
     uwsgi_name = uwsgi_names.get(target, target)
     if uwsgi_name:
-        run('service uwsgi reload %s' % uwsgi_name)
+        c.run(remote_run(f"service uwsgi reload {shlex.quote(uwsgi_name)}"))
     else:
-        print((red('WARNING: Could not restart service "%s"' % target)))
+        print(f'WARNING: Could not restart service "{target}"')
+
 
 @task
-@hosts(INSTALLATION_HOST)
-def upload_nginx_auth():
-    rsync_project(INSTALLATION_PATH, local_dir='nginx-auth')
+def upload_nginx_auth(c):
+    """Upload the `nginx-auth` directory to the installation host."""
+    source = "nginx-auth/"
+    target = posixpath.join(INSTALLATION_PATH, "nginx-auth") + "/"
+    c.run(f"rsync --archive --compress --verbose {shlex.quote(source)} {shlex.quote(INSTALLATION_HOST + ':' + target)}")
+
 
 def get_project_version(project_path):
+    """Derive the project version from the Git tags."""
     from versioningit import get_version
+
     return get_version(project_path)
 
+
 def get_project_name():
-    return 'patzilla'
+    """Return the distribution name of the project."""
+    return "patzilla"

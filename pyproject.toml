@@ -153,6 +153,9 @@ dependencies = [
   "xlsxwriter<4",
   "xmljson<1",
 ]
+optional-dependencies.deploy = [
+  "invoke<3",
+]
 optional-dependencies.develop = [
   "poethepoet<1",
   "pyproject-fmt<3",
@@ -224,9 +227,7 @@ src.exclude = [
   "src/patzilla/util/cql/**",
 ]
 analysis.allowed-unresolved-imports = [
-  "cuisine",
-  "fabric.**",
-  "pip.**",
+  "invoke",
 ]
 
 [tool.pytest]

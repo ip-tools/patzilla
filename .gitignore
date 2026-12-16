@@ -23,3 +23,4 @@ o-*.min.js
 o-*.min.map
 yarn-error.log
 patzilla-uspto-cache.sqlite
+release/oci/patzilla.ini

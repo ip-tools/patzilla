@@ -17,8 +17,8 @@ After successfully installing the software, you might want to
 follow up with its {ref}`configuration`.
 
 Installation of PatZilla can be done natively on your system, or by using
-Docker. Depending on your preferences, please follow either
-{ref}`install-linux-macos` or {ref}`install-docker`.
+containers. Depending on your preferences, please follow either
+{ref}`install-linux-macos` or {ref}`install-container`.
 
 :::{important}
 When installing PatZilla from PyPI or Docker, use the *production*
@@ -30,3 +30,10 @@ unminified JavaScript assets that are not included in the Python package. See
 
 If you are interested in contributing to PatZilla, you should setup
 a development sandbox, see {ref}`install-sandbox`.
+
+```{toctree}
+:hidden: true
+:maxdepth: 1
+
+container/index
+```

@@ -1,0 +1,48 @@
+# Exclude build artifacts and local state from the Docker build context.
+#
+# Keep `.git`: `versioningit` derives the package version from the Git tags.
+
+# Python artifacts
+.venv
+.venv*
+__pycache__
+**/__pycache__
+**/*.py[cod]
+*.egg-info
+**/*.egg-info
+build
+dist
+
+# JavaScript artifacts
+node_modules
+**/node_modules
+.yarn
+.pnp.*
+
+# Generated frontend bundles, rebuilt in the `assets` stage
+src/patzilla/navigator/static/assets
+
+# Tests, documentation, and CI
+.github
+docs
+tests
+nginx-auth
+
+# Local configuration and runtime state
+.env
+**/.env
+*.ini
+**/*.ini
+!release/oci/patzilla-minimal.ini
+*.log
+.coverage
+.coverage-reports
+coverage.xml
+test-results
+playwright-report
+var
+tmp
+
+# Miscellaneous
+.DS_Store
+Vagrantfile

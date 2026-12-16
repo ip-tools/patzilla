@@ -50,9 +50,10 @@ def build_state(settings: WebSettings) -> AppState:
 
     global_settings = GlobalSettings(str(settings.configfile))
 
-    # Per-user usage accounting needs the identity database, so it is only available
-    # in the web flavor. Minimal flavor (CLI, tests) measures nothing, like before.
-    metrics = UserMetricsManager() if settings.flavor == "web" else None
+    # Per-user usage accounting needs the identity database, so it is only
+    # enabled when MongoDB is configured. Minimal flavor (CLI, tests) measures
+    # nothing, like before.
+    metrics = UserMetricsManager() if settings.flavor == "web" and settings.mongodb_uri else None
     state = AppState(
         settings=settings,
         global_settings=global_settings,

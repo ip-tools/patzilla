@@ -9,6 +9,22 @@
   adapter wiring.
 - [ui] Show the search activity spinner left of the "Start search" action. In
   review mode, an inactive placeholder button keeps the indicator visible.
+- [mw] Modernized the Docker build configuration and moved it to
+  `release/oci`. The image is now built from source in multiple stages,
+  compiles the frontend bundles, and runs as an unprivileged user. It uses
+  `pdftk-java` instead of the discontinued `pdftk` package. The Docker Compose
+  configuration refers to the `nightly` image on GHCR.
+- [mw] Ship a minimal `/etc/patzilla/patzilla.ini` in the container image,
+  which requires no external cache or database and reads credentials for all
+  data sources from the environment, so the image runs standalone. Usage
+  metrics are disabled when no identity database is configured.
+- [doc] Describe running the published container image in the installation
+  guide, including all data source credentials, and building Docker images in
+  the sandbox guide. Provide an `.env` blueprint for Docker Compose.
+- [ci] Publish OCI images to the GitHub Container Registry on Git tags, pull
+  requests, and nightly builds.
+- [mw] Ported `fabfile.py` from Fabric 1 to Invoke, which supports Python 3.
+  Its dependency moved into a new `deploy` extra.
 - [license] Dropped the EUPL-1.2 grant; PatZilla is now licensed under
   AGPL-3.0 only. The EUPL grants rights unconditionally and offers no
   counterpart to the AGPL Section 7 additional terms, so keeping it would have
