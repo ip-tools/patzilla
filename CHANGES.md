@@ -195,6 +195,9 @@
 - [mw] Fixed USPTO ODP lookups for bare publication numbers, rejected foreign
   identifiers, and reported invalid document numbers as CLI errors.
 - [ui] Started displaying invalid patent numbers removed by normalization
+- [doc] Consolidated all data source documentation under a canonical "Connect"
+  section, with a uniform page layout for EPO OPS, Espacenet, DEPATISnet,
+  DEPATISconnect, IFI CLAIMS, depa.tech, and USPTO.
 
 ## 2026-10-20 0.170.0
 

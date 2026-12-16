@@ -90,4 +90,4 @@ serve requests otherwise. See {ref}`development-mode` for details.
 :::
 
 Then, edit the configuration file according to your needs, see
-{ref}`configuration`, and follow up with {ref}`running`.
+{ref}`connect`, and follow up with {ref}`running`.

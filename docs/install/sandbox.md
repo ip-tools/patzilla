@@ -107,7 +107,7 @@ TemplateLookupException: Can not locate template for uri 'patzilla.navigator:tem
 ```
 
 To resolve the error, either recreate the configuration file using the
-*production* blueprint, see {ref}`configuration`, or set
+*production* blueprint, see {ref}`connect`, or set
 `development_mode = false` in your existing configuration file.
 :::
 

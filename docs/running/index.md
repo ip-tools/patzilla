@@ -24,7 +24,8 @@ mongod --dbpath=./var/lib/mongodb
 
 ## Running PatZilla
 
-Start the web server using the {ref}`configuration` file created before:
+Start the web server using the configuration file created in
+{ref}`data source configuration <connect>`:
 
 ```
 patzilla serve /path/to/patzilla.ini

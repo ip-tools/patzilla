@@ -133,6 +133,8 @@ Auxiliary data sources:
 - [USPTO Open Data Portal]
 - [CIPO]
 
+See the [connect documentation] for configuration details and credentials.
+
 ## Getting started
 
 Getting started with the software or deploying it yourself is quite easy if
@@ -208,6 +210,7 @@ development of PatZilla.
 
 [cipo]: http://cipo.gc.ca
 [cli documentation]: https://patzilla.readthedocs.io/running/cli.html
+[connect documentation]: https://patzilla.readthedocs.io/connect/
 [document view demo]: https://patentview.ip-tools.io/view/pn/EP0666666A2
 [dpma/depatisnet]: https://depatisnet.dpma.de/DepatisNet/depatisnet?window=1&space=menu&content=index&action=index&switchToLang=en
 [elmyra ug]: https://elmyra.de/
