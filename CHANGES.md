@@ -197,8 +197,8 @@
 - [ui] Started displaying invalid patent numbers removed by normalization
 - [doc] Consolidated all data source documentation under a canonical "Connect"
   section, with a uniform page layout for EPO OPS, Espacenet, DEPATISnet,
-  DEPATISconnect, IFI CLAIMS, depa.tech, and USPTO. MongoDB settings moved to
-  `configure/database/mongodb.md`.
+  DEPATISconnect, IFI CLAIMS, depa.tech, and USPTO. MongoDB and user database
+  settings moved to `configure/database/mongodb.md`.
 
 ## 2026-10-20 0.170.0
 

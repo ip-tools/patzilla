@@ -17,6 +17,23 @@ The production blueprint also defines the cache regions and expiration times.
 Adjust them in the same section when your deployment needs different caching
 behavior.
 
+## User database
+
+User accounts are stored in the same MongoDB database. Provision them with the
+`patzilla-user` command:
+
+```
+export PATZILLA_CONFIG=/path/to/patzilla.ini
+patzilla-user add --fullname "John Doe" --username "john.doe@example.org" --password "john123"
+```
+
+See {ref}`user-model` for importing users, enabling modules, and adding
+per-user data source credentials.
+
+:::{hint}
+When running PatZilla in development mode, you might want to skip this step.
+:::
+
 ## Operations
 
 - To install and start MongoDB, see {ref}`running`.

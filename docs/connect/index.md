@@ -27,16 +27,9 @@ suitable for the {ref}`development sandbox <install-sandbox>`, see
 
 ## Database
 
-PatZilla stores its own state in MongoDB. See {ref}`mongodb-configuration`
-for the connection and cache settings.
-
-## User database
-
-To provision user accounts, please refer to the {ref}`user-model`.
-
-:::{hint}
-When running PatZilla in development mode, you might want to skip this step.
-:::
+PatZilla stores its own state and user accounts in MongoDB. See
+{ref}`mongodb-configuration` for the connection, cache, and user database
+settings.
 
 ## Supported data sources
 
