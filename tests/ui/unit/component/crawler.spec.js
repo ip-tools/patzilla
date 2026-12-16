@@ -36,7 +36,12 @@ test('collects result numbers through the crawler panel', async ({ page }) => {
     $('#fetch-result-numbers-action').trigger('click');
   });
 
-  await expect(page.locator('#result-content')).toHaveValue(
+  // Wait for Bootstrap to finish opening the modal. Otherwise the next click
+  // replaces the region while the first show transition is still pending, and
+  // Bootstrap re-appends the detached dialog to `<body>` when it completes.
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator('#result-content')).toHaveValue(
     'EP1000000A1\nEP1000000B1'
   );
 
@@ -44,7 +49,7 @@ test('collects result numbers through the crawler panel', async ({ page }) => {
     navigatorApp.metadata.trigger('metadataview:setup_ui');
     $('#fetch-result-numbers-no-kindcodes-action').trigger('click');
   });
-  await expect(page.locator('#result-content')).toHaveValue('EP1000000');
+  await expect(dialog.locator('#result-content')).toHaveValue('EP1000000');
 
   const messages = await page.evaluate(() => {
     const calls = [];
