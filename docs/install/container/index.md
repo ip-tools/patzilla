@@ -1,3 +1,6 @@
+```{include} ../../resources.md
+```
+
 (install-container)=
 
 # Installation using containers

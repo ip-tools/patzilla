@@ -2,6 +2,9 @@
 orphan: true
 ---
 
+```{include} ../resources.md
+```
+
 (install)=
 
 # Installation

@@ -2,6 +2,9 @@
 orphan: true
 ---
 
+```{include} ../resources.md
+```
+
 (install-linux-macos)=
 
 # Installation on Linux or macOS
@@ -88,8 +91,3 @@ serve requests otherwise. See {ref}`development-mode` for details.
 
 Then, edit the configuration file according to your needs, see
 {ref}`configure` and {ref}`connect`, and follow up with {ref}`running`.
-
-[imagemagick]: https://imagemagick.org/
-[mongodb]: https://github.com/mongodb/mongo
-[pdfimages]: https://manpages.debian.org/testing/poppler-utils/pdfimages.1.en.html
-[pdftk]: https://gitlab.com/pdftk-java/pdftk

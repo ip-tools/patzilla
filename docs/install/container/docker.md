@@ -1,3 +1,6 @@
+```{include} ../../resources.md
+```
+
 (install-docker)=
 
 # Installation with Docker

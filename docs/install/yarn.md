@@ -2,6 +2,9 @@
 orphan: true
 ---
 
+```{include} ../resources.md
+```
+
 (setup-yarn)=
 
 # Setup Yarn
@@ -29,6 +32,3 @@ apt install --yes nodejs
 # Install Yarn package manager (globally)
 npm install --global yarn
 ```
-
-[node.js]: https://nodejs.org/en
-[yarn]: https://yarnpkg.com/

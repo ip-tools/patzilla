@@ -2,6 +2,9 @@
 orphan: true
 ---
 
+```{include} ../resources.md
+```
+
 (genghis)=
 
 # Genghis setup
@@ -123,7 +126,3 @@ Activate configuration:
 nginx -t
 systemctl reload nginx
 ```
-
-[genghis]: https://github.com/bobthecow/genghis
-[mongodb]: https://github.com/mongodb/mongo
-[ruby version manager (rvm)]: https://rvm.io/
