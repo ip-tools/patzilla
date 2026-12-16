@@ -1,6 +1,3 @@
-```{include} ../../resources.md
-```
-
 (install-docker)=
 
 # Installation with Docker
@@ -111,7 +108,7 @@ docker run --rm ghcr.io/ip-tools/patzilla:latest make-config production > patzil
 Please edit the newly created `patzilla.ini` according to your needs,
 specifically the data source credentials and any other settings you need.
 More details can be found at {ref}`EPO OPS system-wide configuration
-<epo-ops-system-wide>`. The blueprint enables only EPO/OPS, DEPATISnet, and
+<connect-ops-system-wide>`. The blueprint enables only EPO/OPS, DEPATISnet, and
 Espacenet; add any other data sources to the `datasources` setting and
 configure their options. It expects MongoDB at `mongodb://localhost:27017`;
 adjust `mongodb.patzilla.uri` and `cache.url` for your environment.
