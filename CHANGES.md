@@ -195,13 +195,6 @@
 - [mw] Fixed USPTO ODP lookups for bare publication numbers, rejected foreign
   identifiers, and reported invalid document numbers as CLI errors.
 - [ui] Started displaying invalid patent numbers removed by normalization
-- [doc] Consolidated all data source documentation under a canonical "Connect"
-  section, with a uniform page layout for EPO OPS, Espacenet, DEPATISnet,
-  DEPATISconnect, IFI CLAIMS, depa.tech, and USPTO. Application settings moved
-  to a new "Configure" section; MongoDB and user database settings live in
-  `configure/database/mongodb.md`.
-- [doc] Added a DPMAregister page for the auxiliary register service and linked
-  the data source pages to their product pages.
 
 ## 2026-10-20 0.170.0
 
