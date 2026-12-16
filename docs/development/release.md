@@ -2,9 +2,6 @@
 orphan: true
 ---
 
-```{include} ../resources.md
-```
-
 (release)=
 
 # Release

@@ -2,9 +2,6 @@
 orphan: true
 ---
 
-```{include} ../resources.md
-```
-
 (mongodb-backup)=
 
 # MongoDB backup
@@ -59,3 +56,7 @@ chmod go-rwx /etc/backup.d/30.mongodb
 backupninja --test --now
 backupninja --debug --now
 ```
+
+[backupninja]: https://github.com/sol1/backupninja
+[backupninja-mongodb]: https://github.com/alaz/backupninja-mongodb
+[mongodb]: https://github.com/mongodb/mongo

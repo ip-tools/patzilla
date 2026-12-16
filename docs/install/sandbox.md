@@ -2,9 +2,6 @@
 orphan: true
 ---
 
-```{include} ../resources.md
-```
-
 (install-development)=
 
 (install-sandbox)=
@@ -262,3 +259,5 @@ docker compose up
 ```
 
 Use `docker compose pull` to update the nightly image.
+
+[pdftk]: https://gitlab.com/pdftk-java/pdftk

@@ -2,9 +2,6 @@
 orphan: true
 ---
 
-```{include} ../resources.md
-```
-
 (user-model)=
 
 # User model
@@ -138,4 +135,7 @@ This is an example document for a regular user. All credentials are randomly gen
 }
 ```
 
+[ifi claims]: https://www.ificlaims.com/
+[mtc depa.tech]: https://depa.tech/
+[mongodb]: https://github.com/mongodb/mongo
 [uspto open data portal]: https://data.uspto.gov/

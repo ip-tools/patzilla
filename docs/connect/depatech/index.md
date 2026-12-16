@@ -2,9 +2,6 @@
 
 # MTC depa.tech
 
-```{include} ../../resources.md
-```
-
 PatZilla uses the [depa.tech api] data source to provide professional access
 to patent information and full-text search across DE, EP, WO, US, JP and KR.
 
@@ -94,3 +91,7 @@ export features as the other search backends.
 - [depa.tech manuals](https://depa.tech/manuals)
 - [depa.tech pricing](https://depa.tech/pricing)
 - [depa.tech contact](https://depa.tech/contact)
+
+[depa.tech]: https://depa.tech/
+[depa.tech api]: https://depa.tech/manuals
+[deparom]: https://depa.tech/

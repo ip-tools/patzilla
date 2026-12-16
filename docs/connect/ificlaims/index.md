@@ -2,9 +2,6 @@
 
 # IFI CLAIMS Direct
 
-```{include} ../../resources.md
-```
-
 PatZilla uses the CLAIMS® Direct data source by [IFI CLAIMS Patent Services]
 to provide professional access to patent information and worldwide full-text
 search.
@@ -126,3 +123,4 @@ patzilla ificlaims search "text:(wind or solar) and energy"
 [data collection]: https://www.ificlaims.com/platform/data-coverage/
 [deployment options]: https://www.ificlaims.com/platform/deployment/
 [faq]: https://www.ificlaims.com/about-us/faqs/
+[ifi claims patent services]: https://www.ificlaims.com/
