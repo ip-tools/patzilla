@@ -84,6 +84,7 @@ used for information only:
   > - `analytics`: Module to run analytic processes over search results.
   > - `ificlaims`: Enable data source "[IFI Claims]".
   > - `depatech`: Enable data source "[MTC depa.tech]".
+  > - `uspto`: Enable data source "[USPTO Open Data Portal]".
 
 - Datasource credentials: `upstream_credentials` is a dictionary
   containing authentication information for each data source provider:
@@ -91,6 +92,7 @@ used for information only:
   > - `ops`: Credentials for accessing Open Patent Services from EPO
   > - `ificlaims`: Credentials for accessing the IFI Claims API
   > - `depatech`: Credentials for accessing the depa.tech API from MTC
+  > - `uspto`: API key for accessing the USPTO Open Data Portal
 
 ## Example
 
@@ -113,7 +115,8 @@ This is an example document for a regular user. All credentials are randomly gen
         "family-citations",
         "analytics",
         "ificlaims",
-        "depatech"
+        "depatech",
+        "uspto"
     ],
     upstream_credentials: {
         ops: {
@@ -121,13 +124,18 @@ This is an example document for a regular user. All credentials are randomly gen
             consumer_secret: "degTefyekDevgew1"
         },
         ificlaims: {
-            username: "john.doe",
-            password: "Tichbeed"
+            api_username: "john.doe",
+            api_password: "Tichbeed"
         },
         depatech: {
-            username: "john.doe",
-            password: "ogdotdut"
+            api_username: "john.doe",
+            api_password: "ogdotdut"
+        },
+        uspto: {
+            api_key: "your-api-key"
         }
     }
 }
 ```
+
+[uspto open data portal]: https://data.uspto.gov/

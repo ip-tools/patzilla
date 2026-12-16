@@ -45,7 +45,7 @@ apt install python2.7 python2.7-dev python-virtualenv build-essential libxml2-de
 
 ### Distribute & Pip
 
-The recommended way to install PatZilla is with [pip](http://www.pip-installer.org/):
+The recommended way to install PatZilla is with [pip](https://pip.pypa.io/en/stable/):
 
 ```
 pip install patzilla
@@ -59,7 +59,7 @@ patzilla 0.142.5
 ```
 
 If you need an older version, please visit
-the [release history](https://pypi.org/project/patzilla/#history)
+the [release history](https://pypi.org/project/patzilla/)
 of [PatZilla on PyPI](https://pypi.org/project/patzilla/).
 
 :::{tip}
@@ -90,4 +90,4 @@ serve requests otherwise. See {ref}`development-mode` for details.
 :::
 
 Then, edit the configuration file according to your needs, see
-{ref}`configuration`, and follow up with {ref}`running`.
+{ref}`configure` and {ref}`connect`, and follow up with {ref}`running`.

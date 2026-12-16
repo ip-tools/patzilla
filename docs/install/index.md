@@ -14,7 +14,7 @@ The first step to using any software package is getting it properly installed.
 Please read this section carefully.
 
 After successfully installing the software, you might want to
-follow up with its {ref}`configuration`.
+{ref}`configure` it and {ref}`connect` it to the data sources.
 
 Installation of PatZilla can be done natively on your system, or by using
 containers. Depending on your preferences, please follow either

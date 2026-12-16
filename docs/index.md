@@ -14,7 +14,6 @@
 :hidden: true
 :maxdepth: 1
 
-datasource/index
 features/collection
 ```
 
@@ -25,6 +24,7 @@ features/collection
 
 install/index
 configure/index
+connect/index
 running/index
 ```
 
