@@ -74,8 +74,9 @@ def discover_chromium_executable() -> Optional[str]:
 
 
 def _is_print_url(url: str) -> bool:
-    """Signal whether the URL requests the navigator's print mode."""
-    return parse_qs(urlsplit(url).query).get("mode") == ["print"]
+    """Signal whether all mode parameters request the navigator's print mode."""
+    modes = parse_qs(urlsplit(url).query).get("mode", [])
+    return bool(modes) and all(mode == "print" for mode in modes)
 
 
 def _running_as_root() -> bool:

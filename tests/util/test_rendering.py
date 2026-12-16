@@ -25,7 +25,9 @@ def mock_playwright(monkeypatch):
     "url,expected",
     [
         ("http://example.org/navigator?query=pn=EP1&mode=print", True),
+        ("http://example.org/navigator?query=pn=EP1&mode=print&mode=print", True),
         ("http://example.org/navigator?query=pn=EP1&mode=liveview", False),
+        ("http://example.org/navigator?query=pn=EP1&mode=print&mode=liveview", False),
         ("data:text/html,<h1>PatZilla</h1>", False),
     ],
 )
