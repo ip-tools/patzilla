@@ -154,7 +154,7 @@ dependencies = [
   "xmljson<1",
 ]
 optional-dependencies.deploy = [
-  "invoke<3",
+  "invoke<4",
 ]
 optional-dependencies.develop = [
   "poethepoet<1",
