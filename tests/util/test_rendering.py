@@ -65,12 +65,23 @@ def test_render_pdf_renders_when_network_stays_busy(monkeypatch):
     page.pdf.assert_called_once()
 
 
+def test_launch_options_enable_sandbox_by_default(monkeypatch):
+    """Keep Chromium's sandbox enabled for regular non-root installations."""
+    monkeypatch.setattr(pdf, "_running_as_root", lambda: False)
+    monkeypatch.delenv("PATZILLA_PDF_NO_SANDBOX", raising=False)
+    options = pdf.ChromiumPdfRenderer(executable_path="/usr/bin/chromium")._launch_options()
+
+    assert options["chromium_sandbox"] is True
+    assert "--no-sandbox" not in options["args"]
+
+
 def test_launch_options_disable_sandbox_for_root(monkeypatch):
     """Chromium cannot use its sandbox when the application runs as root."""
     monkeypatch.setattr(pdf, "_running_as_root", lambda: True)
     options = pdf.ChromiumPdfRenderer(executable_path="/usr/bin/chromium")._launch_options()
 
     assert options["executable_path"] == "/usr/bin/chromium"
+    assert options["chromium_sandbox"] is False
     assert "--no-sandbox" in options["args"]
 
 
@@ -80,6 +91,7 @@ def test_launch_options_disable_sandbox_by_environment(monkeypatch):
     monkeypatch.setenv("PATZILLA_PDF_NO_SANDBOX", "yes")
     options = pdf.ChromiumPdfRenderer(executable_path="/usr/bin/chromium")._launch_options()
 
+    assert options["chromium_sandbox"] is False
     assert "--no-sandbox" in options["args"]
 
 

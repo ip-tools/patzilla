@@ -107,9 +107,11 @@ class ChromiumPdfRenderer:
         if self.executable_path:
             options["executable_path"] = self.executable_path
 
-        # Containers often run without the kernel features Chromium's sandbox
-        # needs. Only opt out when running as root or when explicitly requested.
-        if _running_as_root() or _environment_flag("PATZILLA_PDF_NO_SANDBOX"):
+        # Playwright disables the Chromium sandbox by default. Keep it enabled,
+        # unless running as root or explicitly disabled for constrained hosts.
+        sandbox_disabled = _running_as_root() or _environment_flag("PATZILLA_PDF_NO_SANDBOX")
+        options["chromium_sandbox"] = not sandbox_disabled
+        if sandbox_disabled:
             options["args"].append("--no-sandbox")
 
         return options

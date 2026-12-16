@@ -104,11 +104,11 @@ clear-cache:
 # Render sample PDFs through the application's print-to-PDF endpoint.
 pdf-EP666666:
 	curl --fail --output var/tmp/patzilla-EP666666.pdf \
-		'http://localhost:6543/navigator?query=pn%3DEP666666&pdf=true'
+		'http://localhost:6543/navigator/?query=pn%3DEP666666&pdf=true'
 
 pdf-mammut:
 	curl --fail --output var/tmp/patzilla-mammut.pdf \
-		'http://localhost:6543/navigator?query=pa=mammut&pdf=true'
+		'http://localhost:6543/navigator/?query=pa=mammut&pdf=true'
 
 
 # ==========================================

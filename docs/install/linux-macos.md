@@ -45,8 +45,9 @@ apt install python2.7 python2.7-dev python-virtualenv build-essential libxml2-de
 
 ### PDF rendering
 
-The print-to-PDF export uses [Playwright] with headless Chromium. Install the
-browser binary after installing the Python package:
+The print-to-PDF export uses [Playwright](https://playwright.dev/python/) with
+headless Chromium. Install the browser binary after installing the Python
+package:
 
 ```
 playwright install --with-deps chromium
