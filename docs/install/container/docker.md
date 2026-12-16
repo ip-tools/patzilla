@@ -1,8 +1,4 @@
----
-orphan: true
----
-
-```{include} ../resources.md
+```{include} ../../resources.md
 ```
 
 (install-docker)=
