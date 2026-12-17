@@ -102,7 +102,7 @@
     "license-webpack-plugin": "^4",
     "modernizr-loader": "^1",
     "monocart-coverage-reports": "^3.3.1",
-    "sass": "^1.107",
+    "sass": "^1.107 || ^2.0.0",
     "sass-loader": "^17",
     "script-loader": "^0.7",
     "style-loader": "^4",
