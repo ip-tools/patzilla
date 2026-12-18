@@ -170,9 +170,9 @@ yarn playwright test tests/ui/navigator.spec.js --grep "navigator loads the quer
   `.github/workflows/release-oci.yml` workflow builds, tests, and publishes
   images to the GitHub Container Registry.
 
-### For Example
+### Data Backends
 
-Those are examples how new data backends can be added, in different flavours.
+Those are examples how new data backends can be added, in different flavors.
 
 - [USPTO Open Data Portal]
 - [SIP search]
@@ -181,12 +181,10 @@ Those are examples how new data backends can be added, in different flavours.
 
 ### Guidelines
 
-- Use [attrs] and [cattrs] for transient entities to build a strong data model
-  backbone.
+- Do not introduce new uses of Bunch or Munch.
+  Migrate touched code to use [attrs].
 - Use [mongoengine] models for persistent entities.
-- Prefer object-oriented code (OO) for domain and service logic. Follow FastAPI
-  idioms — functions and dependencies — for routes and HTTP plumbing.
-- Do not introduce new uses of Bunch or Munch. Migrate touched code to [attrs].
+- Follow FastAPI idioms — functions and dependencies — for routes and HTTP plumbing.
 
 ### Tests
 
