@@ -6,46 +6,6 @@ import moment from "moment";
 import {View} from 'marionette';
 
 
-// bootstrap-editable uses Font Awesome icons,
-// so override with buttons from v3, to stick with Glyphicons.
-require('x-editable-bs4/dist/bootstrap5-editable/js/bootstrap-editable');
-require('x-editable-bs4/dist/bootstrap5-editable/css/bootstrap-editable');
-
-// The Bootstrap 5 build of x-editable initializes itself on DOMContentLoaded,
-// so defer configuring its form buttons until after that has happened.
-function setup_editable_buttons() {
-    if (!$.fn.editableform) {
-        return false;
-    }
-    $.fn.editableform.buttons =
-        '<button type="submit" class="btn btn-primary btn-sm editable-submit">' +
-        '<i class="glyphicon glyphicon-ok"></i>' +
-        '</button>' +
-        '<button type="button" class="btn btn-secondary btn-sm editable-cancel">' +
-        '<i class="glyphicon glyphicon-remove"></i>' +
-        '</button>';
-    return true;
-}
-if (!setup_editable_buttons()) {
-    $(function() {
-        window.setTimeout(setup_editable_buttons, 0);
-    });
-}
-
-// Validate project names for creation and renaming.
-export function project_name_validation_error(collection, projectname) {
-    if (!projectname) {
-        return 'Project name must not be empty.';
-    }
-
-    var duplicate = _.find(collection.models, function(project) {
-        return project.get('name') === projectname;
-    });
-    if (duplicate) {
-        return 'Project name already exists.';
-    }
-}
-
 const QueryModel = Backbone.RelationalModel.extend({
 
     sync: Backbone.localforage.sync('Query'),
@@ -417,6 +377,7 @@ export const ProjectChooserView = View.extend({
         // Expose the localforage namespace as the organization label.
         return {
             organization: navigatorApp.options.config.get('context'),
+            name: this.model.get('name'),
         };
     },
 
@@ -443,44 +404,33 @@ export const ProjectChooserView = View.extend({
         console.log('ProjectChooserView.onDomRefresh');
     },
 
-    projectname_validate: function(projectname) {
-        return project_name_validation_error(this.collection, projectname);
-    },
-
     setup_ui: function() {
         console.log('ProjectChooserView.setup_ui');
 
-        var _this = this;
+        // Switch workspaces from the organization/project breadcrumb.
+        $(this.el).find('#project-organization')
+            .off('click.nav')
+            .on('click.nav', function(event) {
+                event.preventDefault();
+                navigatorApp.trigger('workspace:show', 'organization');
+            });
+        $(this.el).find('#project-chooser-name')
+            .off('click.nav')
+            .on('click.nav', function(event) {
+                event.preventDefault();
+                navigatorApp.trigger('workspace:show', 'project');
+            });
 
-        // Wire project renaming and populate the project switcher.
-        var $project_chooser = $('#project-chooser-name');
-
-        // 1. rename a project by making the project name inline-editable
-        $project_chooser.editable({
-            mode: 'inline',
-            placeholder: 'Enter project name',
-            success: function(response, projectname) {
-                // rename project
-                _this.model.set('name', projectname);
-                _this.model.save();
-            },
-            validate: function(value) {
-                return _this.projectname_validate(value);
-            },
-        });
-
-        // 2. set project name
+        // Set the project name and sync the active workspace marker.
         this.set_name(this.model.get('name'));
+        navigatorApp.workspaceManager && navigatorApp.workspaceManager.update_header();
 
-
-        // 3. populate dropdown-menu for switching the current project
-
-        // where to append the project entries
+        // Populate dropdown-menu for switching the current project.
+        // TODO: refactor to ProjectChooserItemView, introduce ProjectChooserModel
         var container = $(this.data_list_selector);
         var collection = this.collection;
 
         // sort collection by modification date, descending
-        // TODO: refactor to ProjectChooserItemView, introduce ProjectChooserModel
         container.empty();
         collection.sortByField('modified', 'desc').each(function(project) {
             var name = project.get('name');
@@ -488,9 +438,9 @@ export const ProjectChooserView = View.extend({
             // TODO: refactor to project.html
             var entry = _.template(
                 '<li>' +
-                    '<a class="dropdown-item incognito d-flex justify-content-between" href="javascript: void(0);" data-value="<%= name %>">' +
-                        '<span class=""><%= name %></span>' +
-                        '<span class="ms-5"><%= modified %></span>' +
+                    '<a class="dropdown-item incognito d-flex justify-content-between" href="javascript: void(0);" data-value="<%- name %>">' +
+                        '<span class=""><%- name %></span>' +
+                        '<span class="ms-5"><%- modified %></span>' +
                     '</a>' +
                 '</li>')({name: name, modified: moment(modified).fromNow()});
             container.append(entry);
@@ -502,53 +452,17 @@ export const ProjectChooserView = View.extend({
         project_links.on('click', function() {
             var projectname = $(this).data('value').toString();
             console.info('Switching to project:', projectname);
+            navigatorApp.trigger('workspace:show', 'project');
             navigatorApp.trigger('project:load', projectname);
         });
 
     },
 
-    start_create_project: function() {
-
-        var _this = this;
-
-        // Switch the name editor from renaming to project creation.
-        var chooser = $('#project-chooser-name');
-        chooser.off();
-        chooser.editable('destroy');
-        chooser.editable({
-            mode: 'inline',
-            toggle: 'manual',
-            placeholder: 'Enter new project name',
-            success: function(response, projectname) {
-                navigatorApp.trigger('project:load', projectname);
-                navigatorApp.ui.notify(
-                    'Project "' + projectname + '" created.',
-                    {type: 'success', icon: 'glyphicon-plus'});
-            },
-            validate: function(value) {
-                return _this.projectname_validate(value);
-            },
-        });
-
-        chooser.editable('show');
-        chooser.editable('setValue', '');
-
-        chooser.on('hidden', function(event, reason) {
-            if (reason != 'save') {
-                chooser.editable('destroy');
-                _this.setup_ui();
-            }
-        });
-
-    },
-
     set_name: function(name) {
-        // set project name
-        if (name) {
-            $('#project-chooser-name').editable('setValue', name);
-        } else {
-            $('#project-chooser-name').hide();
-        }
+        // Show the project name as plain breadcrumb text, not an inline editor.
+        var project_name = $(this.el).find('#project-chooser-name');
+        project_name.text(name || '');
+        project_name.toggle(Boolean(name));
     },
 
     clear: function() {

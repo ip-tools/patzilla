@@ -1,0 +1,25 @@
+<%
+// -*- coding: utf-8 -*-
+// (c) 2026 Andreas Motl <andreas.motl@ip-tools.org>
+%>
+
+<% if (_.isEmpty(projects)) { %>
+<li class="organization-project-empty">No projects yet.</li>
+<% } else { %>
+<% _.each(projects, function(project) { %>
+<li class="organization-project-row">
+    <div class="organization-project-info">
+        <button type="button" class="organization-project-name" data-project-open="<%- project.name %>">
+            <%- project.name %>
+        </button>
+        <span class="organization-project-meta">
+            Modified <%- project.modified %>
+        </span>
+    </div>
+    <button type="button" class="btn btn-outline-secondary btn-sm"
+            data-project-open="<%- project.name %>">
+        Open
+    </button>
+</li>
+<% }); %>
+<% } %>

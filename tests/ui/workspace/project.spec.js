@@ -165,7 +165,7 @@ test('hides the workspace header in embedded mode', async ({ page }) => {
   const response = await page.goto('/navigator/embed/item?type=patent&pn=EP0666667A2');
   expect(response?.ok()).toBe(true);
   await page.waitForFunction(() => Boolean(window.navigatorApp?.embeddingController));
-  await expect(page.locator('.workspace-header')).toBeHidden();
+  await expect(page.locator('#project-workspace .workspace-header')).toBeHidden();
 });
 
 test('persists the fade seen documents feature', async ({ page }) => {

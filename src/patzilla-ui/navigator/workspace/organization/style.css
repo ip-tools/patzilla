@@ -1,0 +1,152 @@
+/*
+// -*- coding: utf-8 -*-
+// (c) 2026 Andreas Motl <andreas.motl@ip-tools.org>
+*/
+
+/* Organization project listings */
+.organization-panel {
+    min-height: 12rem;
+}
+
+.organization-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin: 1.25rem 0;
+}
+
+.organization-stat {
+    display: flex;
+    flex-direction: column;
+    min-width: 8rem;
+    padding: 0.75rem 1rem;
+    background-color: #f6f8fa;
+    border: 1px solid #d0d7de;
+    border-radius: 6px;
+}
+
+.organization-stat-value {
+    color: #24292f;
+    font-size: 1.5rem;
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+.organization-stat-label {
+    color: #57606a;
+    font-size: 0.875rem;
+}
+
+.organization-section {
+    margin-top: 1.5rem;
+}
+
+.organization-section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-bottom: 0.75rem;
+}
+
+.organization-section-title {
+    margin: 0;
+    font-size: 1.1rem;
+}
+
+.organization-project-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border: 1px solid #d0d7de;
+    border-radius: 6px;
+}
+
+.organization-project-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    padding: 0.75rem 1rem;
+}
+
+.organization-project-row + .organization-project-row {
+    border-top: 1px solid #d0d7de;
+}
+
+.organization-project-info {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.organization-project-name {
+    appearance: none;
+    padding: 0;
+    color: #0969da;
+    font-weight: 600;
+    text-align: left;
+    background: transparent;
+    border: 0;
+    cursor: pointer;
+}
+
+.organization-project-name:hover,
+.organization-project-name:focus-visible {
+    text-decoration: underline;
+}
+
+.organization-project-name:focus-visible {
+    outline: 2px solid #17a2b8;
+    outline-offset: 2px;
+}
+
+.organization-project-meta {
+    color: #57606a;
+    font-size: 0.875rem;
+}
+
+.organization-project-empty {
+    padding: 1rem;
+    color: #57606a;
+}
+
+/* Dedicated create-project page */
+#organization-workspace.workspace-creating .workspace-header {
+    display: none;
+}
+
+.organization-back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    margin-bottom: 1rem;
+    padding: 0;
+    color: #0969da;
+    background: transparent;
+    border: 0;
+}
+
+.organization-back-link:hover,
+.organization-back-link:focus-visible {
+    text-decoration: underline;
+}
+
+.organization-back-link:focus-visible {
+    outline: 2px solid #17a2b8;
+    outline-offset: 2px;
+}
+
+.organization-project-create {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    max-width: 40rem;
+}
+
+.organization-project-create .form-control {
+    flex: 1 1 18rem;
+    min-width: 0;
+}

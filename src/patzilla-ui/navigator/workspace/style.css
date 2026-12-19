@@ -1,0 +1,184 @@
+/*
+// -*- coding: utf-8 -*-
+// (c) 2026 Andreas Motl <andreas.motl@ip-tools.org>
+*/
+
+/* Workspace navigation */
+.workspace {
+    padding-top: 0.5rem;
+}
+
+.workspace[hidden] {
+    display: none;
+}
+
+body.mode-liveview .workspace {
+    padding-top: 0;
+}
+
+.workspace-header {
+    display: flex;
+    flex-flow: row wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1rem;
+    border-bottom: 1px solid #d0d7de;
+}
+
+.workspace-tabbar {
+    display: flex;
+    flex: 1 1 auto;
+    flex-flow: row wrap;
+    align-items: flex-end;
+    gap: 0.25rem;
+    margin-bottom: -1px;
+}
+
+.workspace-basket-status {
+    flex: 0 0 auto;
+    padding-bottom: 0.35rem;
+}
+
+.workspace-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    appearance: none;
+    margin-bottom: -1px;
+    padding: 0.5rem 0.8rem;
+    color: #57606a;
+    font-weight: 500;
+    background: transparent;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
+    cursor: pointer;
+}
+
+.workspace-tab .material-icons {
+    font-size: 1.1rem;
+    line-height: 1;
+}
+
+.workspace-tab:hover,
+.workspace-tab:focus-visible {
+    color: #24292f;
+    border-bottom-color: #d0d7de;
+}
+
+.workspace-tab:focus-visible {
+    outline: 2px solid #17a2b8;
+    outline-offset: 2px;
+}
+
+.workspace-tab.active {
+    color: #24292f;
+    border-bottom-color: #24292f;
+}
+
+/* Content panes */
+.workspace-pane[hidden] {
+    display: none;
+}
+
+.workspace-panel {
+    padding: 1rem 1.25rem;
+    background-color: #fff;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+}
+
+.workspace-panel-title {
+    margin-top: 0;
+    margin-bottom: 0.5rem;
+    font-size: 1.25rem;
+}
+
+/* Settings shared by project and organization workspaces */
+.settings-section {
+    margin-top: 1.5rem;
+    padding-top: 1rem;
+    border-top: 1px solid #dee2e6;
+}
+
+.settings-section-title {
+    margin-bottom: 0.75rem;
+    font-size: 1.1rem;
+}
+
+.settings-toggle {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.25rem;
+    padding-left: 0;
+    cursor: pointer;
+}
+
+.settings-toggle .form-check-input {
+    margin-left: 0;
+    cursor: pointer;
+}
+
+.settings-rename {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    max-width: 40rem;
+}
+
+.settings-rename .form-control {
+    flex: 1 1 18rem;
+    min-width: 0;
+}
+
+.settings-error {
+    min-height: 1.25rem;
+    margin-top: 0.35rem;
+    color: #dc3545;
+    font-size: 0.875rem;
+}
+
+.settings-danger-zone {
+    padding: 1rem;
+    border: 1px solid #dc3545;
+    border-radius: 4px;
+}
+
+.settings-danger-zone .settings-section-title {
+    color: #b02a37;
+}
+
+.settings-action {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    padding: 0.75rem 0;
+}
+
+.settings-action + .settings-action {
+    border-top: 1px solid #f1f3f5;
+}
+
+.settings-action-text {
+    flex: 1 1 20rem;
+    min-width: 0;
+}
+
+.settings-action-text .form-text {
+    margin-bottom: 0;
+}
+
+.settings-action .btn {
+    white-space: nowrap;
+}
+
+@media (max-width: 767.98px) {
+    .workspace-tab {
+        padding-right: 0.55rem;
+        padding-left: 0.55rem;
+    }
+}

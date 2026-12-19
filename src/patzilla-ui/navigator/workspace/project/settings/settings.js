@@ -3,7 +3,7 @@
 'use strict';
 
 import {View} from 'marionette';
-import {project_name_validation_error} from "patzilla.navigator.components.project/project";
+import {project_name_validation_error} from "patzilla.navigator.components.project/validation";
 
 require('patzilla.navigator.components.storage');
 var slugify = require('slugify');

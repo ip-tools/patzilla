@@ -1,11 +1,10 @@
 // (c) 2014-2026 Andreas Motl <andreas.motl@ip-tools.org>
 const { test, expect } = require('../coverage.fixture');
+const { createProject, switchProject } = require('../project-helpers');
 
 test.use({ storageState: { cookies: [], origins: [] } });
 
-const editor = '#project-name-editor .editable-container';
 const basketEditor = '#basket-editor';
-const projectList = '#project-chooser-list';
 const editTab = '#project-workspace-tab-edit';
 const searchTab = '#project-workspace-tab-search';
 const exportTab = '#project-workspace-tab-export';
@@ -14,44 +13,6 @@ async function openNavigator(page) {
   const response = await page.goto('/navigator/');
   expect(response?.ok()).toBe(true);
   await expect(page.locator('#querybuilder-area')).toBeVisible();
-}
-
-async function createProject(page, name) {
-  await page.locator('#menu-region .menu-opener').click();
-  await page.locator('#project-create-button').click();
-  await expect(page.locator(editor)).toBeVisible();
-  await page.locator(`${editor} .editable-input input`).fill(name);
-  await page.locator(`${editor} .editable-submit`).click();
-
-  await page.waitForFunction((expectedName) => {
-    const app = window.navigatorApp;
-    return Boolean(
-      app?.project &&
-      app.project.get('name') === expectedName &&
-      app.options.config.get('project') === expectedName
-    );
-  }, name);
-  await expect(page.locator('#project-chooser-name')).toHaveText(name);
-}
-
-async function switchProject(page, name) {
-  await page.locator(`${projectList} > button`).click();
-
-  const entry = page
-    .locator(`${projectList} .dropdown-menu a`)
-    .filter({ has: page.getByText(name, { exact: true }) });
-
-  await expect(entry).toHaveCount(1);
-  await entry.click();
-  await page.waitForFunction((expectedName) => {
-    const app = window.navigatorApp;
-    return Boolean(
-      app?.project &&
-      app.project.get('name') === expectedName &&
-      app.options.config.get('project') === expectedName
-    );
-  }, name);
-  await expect(page.locator('#project-chooser-name')).toHaveText(name);
 }
 
 async function pasteNumbers(page, text) {

@@ -1,26 +1,15 @@
 // (c) 2014-2026 Andreas Motl <andreas.motl@ip-tools.org>
 const { test, expect } = require('../coverage.fixture');
+const {
+  chooserName,
+  projectList,
+  createProject,
+  switchProject,
+} = require('../project-helpers');
 
 test.use({ storageState: { cookies: [], origins: [] } });
 
-const chooserName = '#project-chooser-name';
-const editor = '#project-name-editor .editable-container';
-const projectList = '#project-chooser-list';
 const settingsTab = '#project-workspace-tab-settings';
-
-async function waitForActiveProject(page, name) {
-
-  await page.waitForFunction((expectedName) => {
-    const app = window.navigatorApp;
-    return Boolean(
-      app?.project &&
-        app.project.get('name') === expectedName &&
-        app.options.config.get('project') === expectedName
-    );
-  }, name);
-
-  await expect(page.locator(chooserName)).toHaveText(name);
-}
 
 async function openNavigator(page) {
   const response = await page.goto('/navigator/');
@@ -32,36 +21,6 @@ async function openNavigator(page) {
 async function openSettings(page) {
   await page.locator(settingsTab).click();
   await expect(page.locator('#project-workspace-pane-settings')).toBeVisible();
-}
-
-async function startCreate(page) {
-  await page.locator('#menu-region .menu-opener').click();
-  await page.locator('#project-create-button').click();
-  await expect(page.locator('#menu-region .dropdown-menu')).toBeHidden();
-  await expect(page.locator(editor)).toBeVisible();
-}
-
-async function submitEditor(page, value) {
-  await page.locator(`${editor} .editable-input input`).fill(value);
-  await page.locator(`${editor} .editable-submit`).click();
-}
-
-async function createProject(page, name) {
-  await startCreate(page);
-  await submitEditor(page, name);
-  await waitForActiveProject(page, name);
-}
-
-async function switchProject(page, name) {
-  await page.locator(`${projectList} > button`).click();
-
-  const entry = page
-    .locator(`${projectList} .dropdown-menu a`)
-    .filter({ has: page.getByText(name, { exact: true }) });
-
-  await expect(entry).toHaveCount(1);
-  await entry.click();
-  await waitForActiveProject(page, name);
 }
 
 async function projectId(page) {
@@ -86,18 +45,23 @@ test('does not underline the project name on hover', async ({ page }) => {
   await expect(projectName).toHaveCSS('text-decoration-line', 'none');
 });
 
-test('places project creation in the main menu', async ({ page }) => {
-  const create = page.locator('#menu-region #project-create-button');
+test('places project creation in the organization workspace', async ({ page }) => {
+  await page.locator('#project-organization').click();
+  await page.locator('#organization-workspace-tab-repositories').click();
+
+  const create = page.locator(
+    '#organization-workspace-pane-repositories [data-organization-action="new-project"]'
+  );
   await expect(create).toHaveCount(1);
-  await expect(create).not.toHaveClass(/disabled/);
-  await expect(create).toHaveAttribute('aria-disabled', 'false');
+  await expect(create).toContainText('New project');
+  await expect(page.locator('#menu-region #project-create-button')).toHaveCount(0);
   await expect(page.locator('#settings-panel #project-create-button')).toHaveCount(0);
 });
 
 test('groups project data actions into a danger zone', async ({ page }) => {
   await openSettings(page);
 
-  const dangerZone = page.locator('.settings-danger-zone');
+  const dangerZone = page.locator('#project-workspace .settings-danger-zone');
   await expect(dangerZone.locator('.settings-section-title')).toHaveText('Danger Zone');
   await expect(dangerZone.locator('#project-delete-button')).toContainText('Delete current project');
   await expect(dangerZone.locator('#project-import-button')).toContainText('Import from JSON file');
@@ -147,50 +111,35 @@ test('creates projects, switches between them, and reloads their list', async ({
 
 test('validates empty and duplicate names during creation', async ({ page }) => {
   await createProject(page, 'Alpha');
-  await startCreate(page);
 
-  await submitEditor(page, '');
-  await expect(page.locator(`${editor} .editable-error-block`)).toHaveText(
-    'Project name must not be empty.'
-  );
+  await page.locator('#project-organization').click();
+  await page.locator('#organization-workspace-tab-repositories').click();
+  await page.locator(
+    '#organization-workspace-pane-repositories [data-organization-action="new-project"]'
+  ).click();
 
-  await submitEditor(page, 'Alpha');
-  await expect(page.locator(`${editor} .editable-error-block`)).toHaveText(
-    'Project name already exists.'
-  );
+  const input = page.locator('#organization-project-name');
+  const error = page.locator('#organization-project-error');
 
-  await submitEditor(page, 'Beta');
-  await waitForActiveProject(page, 'Beta');
-});
+  await page.locator('#organization-project-create').click();
+  await expect(error).toHaveText('Project name must not be empty.');
 
-test('validates and persists a renamed project', async ({ page }) => {
-  await createProject(page, 'Alpha');
-  await createProject(page, 'Beta');
-  const id = await projectId(page);
+  await input.fill('Alpha');
+  await page.locator('#organization-project-create').click();
+  await expect(error).toHaveText('Project name already exists.');
 
-  await page.locator(chooserName).click();
-  await expect(page.locator(editor)).toBeVisible();
+  await input.fill('Beta');
+  await page.locator('#organization-project-create').click();
 
-  await submitEditor(page, 'Alpha');
-  await expect(page.locator(`${editor} .editable-error-block`)).toHaveText(
-    'Project name already exists.'
-  );
-
-  await submitEditor(page, 'Gamma');
-  await expect(page.locator(chooserName)).toHaveText('Gamma');
-
-  // A rerender can precede completion of the asynchronous save.
-  await expect
-    .poll(async () => (await storedProject(page, id))?.name)
-    .toBe('Gamma');
-
-  await switchProject(page, 'Alpha');
-  await switchProject(page, 'Gamma');
-  expect(await projectId(page)).toBe(id);
-
-  await openNavigator(page);
-  await switchProject(page, 'Gamma');
-  expect(await projectId(page)).toBe(id);
+  await page.waitForFunction((expectedName) => {
+    const app = window.navigatorApp;
+    return Boolean(
+      app?.project &&
+        app.project.get('name') === expectedName &&
+        app.options.config.get('project') === expectedName
+    );
+  }, 'Beta');
+  await expect(page.locator(chooserName)).toHaveText('Beta');
 });
 
 test('renames a project from the settings panel', async ({ page }) => {
@@ -239,6 +188,15 @@ test('renames a project from the settings panel', async ({ page }) => {
   await expect
     .poll(async () => (await storedProject(page, id))?.name)
     .toBe('Gamma');
+
+  // The renamed project survives switching and reloading.
+  await switchProject(page, 'Alpha');
+  await switchProject(page, 'Gamma');
+  expect(await projectId(page)).toBe(id);
+
+  await openNavigator(page);
+  await switchProject(page, 'Gamma');
+  expect(await projectId(page)).toBe(id);
 });
 
 test('cancels and confirms project deletion', async ({ page }) => {
@@ -253,7 +211,15 @@ test('cancels and confirms project deletion', async ({ page }) => {
   await expect(dialog).toContainText('Beta');
   await dialog.locator('[value="close"]').click();
   await expect(dialog).toBeHidden();
-  await waitForActiveProject(page, 'Beta');
+
+  await page.waitForFunction((expectedName) => {
+    const app = window.navigatorApp;
+    return Boolean(
+      app?.project &&
+        app.project.get('name') === expectedName &&
+        app.options.config.get('project') === expectedName
+    );
+  }, 'Beta');
   expect((await storedProject(page, betaId))?.name).toBe('Beta');
 
   await openSettings(page);

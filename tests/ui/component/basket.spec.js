@@ -1,32 +1,15 @@
 // (c) 2014-2026 Andreas Motl <andreas.motl@ip-tools.org>
 const { test, expect } = require('../coverage.fixture');
+const { chooserName, createProject, switchProject } = require('../project-helpers');
 
 test.use({ storageState: { cookies: [], origins: [] } });
 
-const chooserName = '#project-chooser-name';
-const projectList = '#project-chooser-list';
-const editor = '#project-name-editor .editable-container';
 const basketEditor = '#basket-editor';
 const basketInput = '#basket-editor-input';
 const basketItems = '.basket-editor-item';
 const editTab = '#project-workspace-tab-edit';
 const searchTab = '#project-workspace-tab-search';
 const reviewTab = '#project-workspace-tab-review';
-
-async function waitForActiveProject(page, name) {
-
-  // The chooser renders before the basket has finished loading.
-  await page.waitForFunction((expectedName) => {
-    const app = window.navigatorApp;
-    return Boolean(
-      app?.project &&
-        app.project.get('name') === expectedName &&
-        app.options.config.get('project') === expectedName
-    );
-  }, name);
-
-  await expect(page.locator(chooserName)).toHaveText(name);
-}
 
 async function openNavigator(page) {
   const response = await page.goto('/navigator/');
@@ -45,27 +28,6 @@ async function closeBasketEditor(page) {
     await page.locator(searchTab).click();
     await expect(page.locator('#project-workspace-pane-edit')).toBeHidden();
   }
-}
-
-async function createProject(page, name) {
-  await page.locator('#menu-region .menu-opener').click();
-  await page.locator('#project-create-button').click();
-  await expect(page.locator(editor)).toBeVisible();
-  await page.locator(`${editor} .editable-input input`).fill(name);
-  await page.locator(`${editor} .editable-submit`).click();
-  await waitForActiveProject(page, name);
-}
-
-async function switchProject(page, name) {
-  await page.locator(`${projectList} > button`).click();
-
-  const entry = page
-    .locator(`${projectList} .dropdown-menu a`)
-    .filter({ has: page.getByText(name, { exact: true }) });
-
-  await expect(entry).toHaveCount(1);
-  await entry.click();
-  await waitForActiveProject(page, name);
 }
 
 async function pasteNumbers(page, text) {

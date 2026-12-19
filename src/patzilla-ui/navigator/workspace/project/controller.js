@@ -2,13 +2,15 @@
 // (c) 2014-2026 Andreas Motl <andreas.motl@ip-tools.org>
 'use strict';
 
-import {MarionetteController} from "patzilla.lib.marionette";
+import {WorkspaceTabsController} from "patzilla.navigator.workspace.base";
 
 /**
  * Controls project workspace navigation for search, collection, export,
  * keywords, and project settings.
  */
-const ProjectWorkspaceController = MarionetteController.extend({
+const ProjectWorkspaceController = WorkspaceTabsController.extend({
+
+    root: '#project-workspace',
 
     // Tabs which are backed by a content pane.
     panes: {
@@ -21,11 +23,14 @@ const ProjectWorkspaceController = MarionetteController.extend({
     },
 
     initialize: function() {
-        this.active_tab = 'search';
-        this.listenTo(navigatorApp, 'application:boot', this.setup_ui);
+        WorkspaceTabsController.prototype.initialize.call(this, {
+            root: '#project-workspace',
+            tab: 'search',
+        });
 
         // Keep search results visible when a search starts from another pane.
         this.listenTo(navigatorApp, 'search:before', function() {
+            navigatorApp.trigger('workspace:show', 'project');
             this.show('search');
         });
     },
@@ -34,66 +39,27 @@ const ProjectWorkspaceController = MarionetteController.extend({
         var _this = this;
 
         // Only offer tabs whose subsystem is available.
-        $('[data-workspace-tab="keywords"]').toggle(navigatorApp.component_enabled('keywords'));
-        $('[data-workspace-tab="export"]').toggle(navigatorApp.component_enabled('export'));
+        this.tabs().filter('[data-workspace-tab="keywords"]')
+            .toggle(navigatorApp.component_enabled('keywords'));
+        this.tabs().filter('[data-workspace-tab="export"]')
+            .toggle(navigatorApp.component_enabled('export'));
 
-        // Bind the workspace tabs once the application layout is available.
-        $('[data-workspace-tab]').off('click.workspace').on('click.workspace', function(event) {
-            event.preventDefault();
-            _this.activate($(this).data('workspace-tab'));
-        });
+        WorkspaceTabsController.prototype.setup_ui.call(this);
 
         // Let the header search action jump back to the search pane.
         $('.header-search').off('click.workspace').on('click.workspace', function(event) {
             event.preventDefault();
             _this.activate('search');
         });
-
-        // Support keyboard navigation between tabs.
-        $('[data-workspace-tab]').off('keydown.workspace').on('keydown.workspace', function(event) {
-            var key = event.key;
-            if (!_(['ArrowLeft', 'ArrowRight', 'Home', 'End']).contains(key)) {
-                return;
-            }
-
-            event.preventDefault();
-            event.stopPropagation();
-            var tabs = $('[data-workspace-tab]').filter(':visible');
-            var current = tabs.index(this);
-            var length = tabs.length;
-            var candidates = [];
-
-            if (key === 'Home') {
-                for (var index = 0; index < length; index++) candidates.push(index);
-            } else if (key === 'End') {
-                for (var index = length - 1; index >= 0; index--) candidates.push(index);
-            } else {
-                var direction = key === 'ArrowRight' ? 1 : -1;
-                for (var offset = 1; offset <= length; offset++) {
-                    candidates.push((current + direction * offset + length) % length);
-                }
-            }
-
-            // Skip tabs whose action cannot activate, keeping focus and marker aligned.
-            for (var i = 0; i < candidates.length; i++) {
-                var candidate = tabs.eq(candidates[i]);
-                if (_this.activate(candidate.data('workspace-tab'))) {
-                    candidate.trigger('focus');
-                    return;
-                }
-            }
-
-            // Restore focus when no other tab can be activated.
-            $('[data-workspace-tab].active').trigger('focus');
-        });
-
-        this.show(this.active_tab);
     },
 
     /**
      * Activate a workspace tab or run its associated action.
      */
     activate: function(name) {
+        // Any project action makes the project workspace visible.
+        navigatorApp.trigger('workspace:show', 'project');
+
         if (name === 'review') {
             return this.review();
         }
@@ -121,36 +87,11 @@ const ProjectWorkspaceController = MarionetteController.extend({
         return true;
     },
 
-    /**
-     * Display the pane associated with the given tab.
-     */
     show: function(name) {
-        var pane = this.panes[name];
-        if (!pane) {
-            console.warn('Unknown workspace tab:', name);
-            return;
-        }
-
-        this.active_tab = name;
-
-        $('[data-workspace-tab]').each(function() {
-            var selected = $(this).data('workspace-tab') === name;
-            $(this)
-                .toggleClass('active', selected)
-                .attr('aria-selected', selected ? 'true' : 'false')
-                .attr('tabindex', selected ? 0 : -1);
-        });
-
-        $('.workspace-pane').each(function() {
-            var selected = this.id === pane;
-            if (!selected && $.contains(this, document.activeElement)) {
-                document.activeElement.blur();
-            }
-            $(this).prop('hidden', !selected).toggleClass('active', selected);
-        });
+        WorkspaceTabsController.prototype.show.call(this, name);
 
         // Review reuses the result pane without its search controls.
-        $('.workspace').toggleClass('workspace-review', name === 'review');
+        $(this.root).toggleClass('workspace-review', name === 'review');
     },
 
     /**
