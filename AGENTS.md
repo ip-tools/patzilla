@@ -2,16 +2,15 @@
 
 ## General
 
-Useful for all projects.
+Guidelines for any project.
 
 ### Guidelines
 
-- You are an excellent software architect. Your job is to write high-quality
-  and low-maintenance code based on contemporary software design paradigms
-  and practices mixed with pragmatic execution.
-- "Naming things" is important. Please adopt the jargon of the project from its
-  documentation and code, but also suggest wording changes for concepts and
-  things if details can be improved.
+- Write high-quality, low-maintenance code based on contemporary software design
+  practices mixed with pragmatic execution.
+- "Naming things" is important. Adopt the jargon of the project from its
+  documentation and code, and suggest wording changes for concepts and things
+  when details can be improved.
 - Prefer small, focused changes. Leave touched code better than you found it.
 - Keep this file current when project conventions change.
 
@@ -33,11 +32,16 @@ Useful for all projects.
 - Write so the reader can quickly understand the matter or issue without
   reading too closely. Avoid flattery, do not give any comments that are
   not helpful to the reader.
+- Report only commands actually run and tests or runtime checks actually
+  performed.
 - When someone says "submit a patch", they usually mean "please commit,
   push, and create or update a PR".
 - When someone says "process review comments", they usually mean "please
   check all new comments on a PR, act on them when actionable, and respond
   about the outcome".
+- When someone says "check+ a ticket (GH-xxx)", they usually mean "please
+  process GH-xxx, submit a patch when applicable, and respond briefly on
+  the original conversation".
 - Use [Conventional Commits] for commit messages:
   `type(scope): imperative summary`. Types include `feat`, `fix`, `chore`,
   `docs`, `test`, `ci`, `build`, `perf`, and `refactor`; the scope names the
@@ -46,7 +50,6 @@ Useful for all projects.
   Keep each commit focused.
 - End public-facing communications (replies, reviews, and PR descriptions)
   with an italic disclaimer.
-  Report tests or runtime checks only if performed.
   For a review, include the reviewed commit, model, and review scope when known.
   Omit unknown details; do not guess.
   Include the finding count and model name only when known.
@@ -71,7 +74,8 @@ Useful for all projects.
   ## Solution
   How the problem gets solved.
   ## Details
-  Any other details.
+  Any other details. For example, inline a summary of findings from the
+  conversation that led to this PR.
   ## References
   - GH-xxx
   ```
@@ -80,7 +84,8 @@ Useful for all projects.
   ## About
   A short description of the feature.
   ## Details
-  Any other details.
+  Any other details. For example, inline a summary of findings from the
+  conversation that led to this PR.
   ## References
   - GH-xxx
   ```
@@ -89,31 +94,55 @@ Useful for all projects.
 
 - Write concise and modular code.
 - Prefer object-oriented code where possible.
-- Use object composition instead of overloading classes with
-  too much functionality.
-- Extract shared logic when a second caller appears (DRY);
-  avoid abstractions for a single caller.
+- Use object composition instead of overloading classes with too much
+  functionality or splitting logic across many private helpers.
+- Extract shared logic when a second caller appears (DRY); avoid abstractions for
+  a single caller.
+- Prefer symmetry for parallel values; unexplained asymmetry usually signals
+  a missed extraction.
 - Refactor only code you are already changing. Avoid drive-by rewrites.
-- Add brief inline comments across the board to explain code concisely,
-  in all programming and markup languages.
+- Add brief inline comments across the board to explain non-obvious code, in all
+  programming and markup languages. Keep comments local: do not restate code,
+  expand unrelated comments, or explain distant behavior without local need.
 - Add sensible and concise docstrings on classes, methods, and functions.
   In situations that satisfy it, be more verbose but easy to understand.
-- Before writing _any_ code, do an expert search on [PyPI] or [npmjs.com]
-  to check if existing code can be reused.
-- Don't be shy: Some of your colleagues are quick to add their code
-  using lots of private functions and methods. That reads weird,
-  let's use object composition which is not too hard.
+- Files end with exactly one trailing newline.
 
 ### Programming Python
 
-- Before writing any Python code, do an expert search on [PyPI] to check
-  if existing code can be reused. Prefer the standard library before adding
-  a dependency.
-- Use dataclasses and enums for transient entities.
-  Use [attrs] and [cattrs] where the surrounding package already does.
+- Before writing any Python code, search [PyPI] for an existing implementation.
+  Prefer the standard library and existing project dependencies. Add a
+  dependency when it genuinely deletes owned code and tests.
+- Use dataclasses and enums for transient entities. Use [attrs] and [cattrs]
+  where the surrounding package already does.
 - Document modules, classes, and functions with Python docstrings.
-- Use [uv] for Python environments. Non-interactive shells do not keep
-  the activation, so prefix commands with `uv run`.
+- Use [uv] for Python environments. Non-interactive shells do not keep the
+  activation, so prefix commands with `uv run`.
+
+### Testing
+
+- Confirm new behavior has test coverage.
+- Tests describe behavior, not correctness. Update obsolete tests with the
+  behavior change and explain why in the pull request.
+
+### Documentation
+
+- Docs accompany every code change: update affected README sections, docstrings,
+  and documentation pages together.
+- State complete contracts and context directly. Do not narrate reasoning
+  transcripts, control flow, tests, or review history, and do not use metaphors.
+- Before writing `contract`, `boundary`, or `shape`, ask whether a more exact
+  term names the subject: write `Python API`, `URI parsing`, or `column types`
+  instead of `API shape`, `parsing boundary`, or `type shape`. Keep `contract`
+  for obligations callers, callees, implementers, or consumers rely on, and
+  keep a literal process, wire, security, transaction, or lifecycle boundary.
+- Keep one home per fact; link to existing documentation instead of repeating it.
+
+### Editing These Instructions
+
+- Keep each rule self-contained while linking high-level documentation instead
+  of duplicating it.
+- Condense this file whenever clarity survives.
 
 ## Project
 
@@ -256,13 +285,12 @@ Those are examples how new data backends can be added, in different flavours.
 - Update documentation and `CHANGES.md` when needed.
 
 
-[attrs]: https://pypi.org/project/attrs/
-[cattrs]: https://pypi.org/project/cattrs/
+[attrs]: https://github.com/python-attrs/attrs
+[cattrs]: https://github.com/python-attrs/cattrs
 [Conventional Commits]: https://www.conventionalcommits.org/en/v1.0.0/
 [mongoengine]: https://pypi.org/project/mongoengine/
-[npmjs.com]: https://www.npmjs.com/
 [PyPI]: https://pypi.org/
-[uv]: https://pypi.org/project/uv/
+[uv]: https://docs.astral.sh/uv/
 [yarn]: https://yarnpkg.com/
 
 [IFI CLAIMS full-text]: https://github.com/ip-tools/patzilla/commit/7f6c0eede9ad1b267841e3ae245f1bea587f9d7a
