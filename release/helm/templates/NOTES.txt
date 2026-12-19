@@ -1,0 +1,47 @@
+PatZilla has been deployed to namespace {{ .Release.Namespace }}.
+
+{{- if .Values.ingress.enabled }}
+
+The application is exposed through an Ingress:
+
+{{- range .Values.ingress.hosts }}
+  http{{ if $.Values.ingress.tls }}s{{ end }}://{{ .host }}/
+{{- end }}
+
+{{- else }}
+
+Access PatZilla through a port forward:
+
+  kubectl --namespace {{ .Release.Namespace }} port-forward \
+    service/{{ include "patzilla.fullname" . }} 6543:{{ .Values.service.port }}
+
+Then visit http://127.0.0.1:6543/navigator/ in your browser.
+
+{{- end }}
+
+{{- if .Values.mongodb.enabled }}
+
+MongoDB is bundled with the release. Its data is stored in the
+{{ include "patzilla.mongodb.fullname" . }}-0 persistent volume claim.
+
+{{- else }}
+
+The release uses the external MongoDB configured in `externalMongodb`.
+
+{{- end }}
+
+{{- if not .Values.credentials.existingSecret }}
+
+Data source credentials are read from the `{{ include "patzilla.credentials.secretName" . }}`
+Secret. Update it with `kubectl` or a values file, then restart the deployment.
+
+{{- else }}
+
+Data source credentials are read from the `{{ .Values.credentials.existingSecret }}`
+Secret.
+
+{{- end }}
+
+Run the chart's smoke test with:
+
+  helm test {{ .Release.Name }} --namespace {{ .Release.Namespace }}

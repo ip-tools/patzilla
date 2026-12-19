@@ -1,0 +1,168 @@
+# Default values for the PatZilla Helm chart.
+#
+# The chart deploys PatZilla together with a single-node MongoDB instance. It
+# is suitable for small and medium installations on K3s. For high
+# availability, disable the bundled MongoDB and use an external replica set.
+
+# Override the chart name or the generated resource names.
+nameOverride: ""
+fullnameOverride: ""
+
+replicaCount: 1
+
+image:
+  repository: ghcr.io/ip-tools/patzilla
+  pullPolicy: IfNotPresent
+  # Overrides the image tag, which defaults to the chart appVersion.
+  tag: ""
+
+imagePullSecrets: []
+
+serviceAccount:
+  create: true
+  automount: false
+  annotations: {}
+  name: ""
+
+podAnnotations: {}
+podLabels: {}
+
+podSecurityContext:
+  fsGroup: 1000
+
+securityContext:
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop:
+      - ALL
+  runAsGroup: 1000
+  runAsNonRoot: true
+  runAsUser: 1000
+  seccompProfile:
+    type: RuntimeDefault
+
+service:
+  type: ClusterIP
+  port: 6543
+
+ingress:
+  enabled: false
+  # K3s ships Traefik as its default ingress controller.
+  className: traefik
+  annotations: {}
+  hosts:
+    - host: patzilla.example.org
+      paths:
+        - path: /
+          pathType: Prefix
+  tls: []
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 512Mi
+  limits:
+    memory: 2Gi
+
+nodeSelector: {}
+tolerations: []
+affinity: {}
+
+patzilla:
+  # Comma-separated list of enabled data sources.
+  datasources: "ops, depatisnet, espacenet, ificlaims, depatech, uspto"
+
+  proxy:
+    # Trust X-Forwarded-* headers. K3s Traefik sets these headers.
+    trustedHosts: "*"
+    # Serve the application below a path prefix, e.g. /patzilla.
+    rootPath: ""
+
+  auth:
+    # Passwordless email sign-in requires publicBaseUrl and SMTP settings.
+    magicLinkEnabled: false
+    magicLinkAllowSignup: true
+    publicBaseUrl: ""
+    # Enable when PatZilla is served through HTTPS.
+    sessionCookieSecure: false
+    basicAuthEnabled: false
+
+  server:
+    threads: 40
+
+  # Additional INI settings, appended verbatim to the generated configuration.
+  extraConfig: ""
+
+credentials:
+  # Use an existing Secret with data source credentials. Its keys are the
+  # environment variable names listed below. When empty, the chart creates a
+  # Secret from the values below.
+  existingSecret: ""
+
+  opsApiConsumerKey: ""
+  opsApiConsumerSecret: ""
+
+  ificlaimsApiUri: ""
+  ificlaimsApiUriJson: ""
+  ificlaimsApiUsername: ""
+  ificlaimsApiPassword: ""
+
+  depatechApiUri: ""
+  depatechApiUsername: ""
+  depatechApiPassword: ""
+
+  usptoApiKey: ""
+
+mongodb:
+  # Deploy MongoDB alongside PatZilla. Disable to use an external database.
+  enabled: true
+
+  image:
+    repository: docker.io/library/mongo
+    pullPolicy: IfNotPresent
+    tag: "9"
+
+  auth:
+    enabled: true
+    rootUsername: patzilla
+    # Leave empty to generate a random password on first installation. Use a
+    # password with URL-safe characters, because it is embedded in a URI.
+    rootPassword: ""
+    database: patzilla
+
+  service:
+    port: 27017
+
+  persistence:
+    enabled: true
+    # Empty uses the cluster's default StorageClass, e.g. local-path on K3s.
+    storageClass: ""
+    accessMode: ReadWriteOnce
+    size: 8Gi
+
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      memory: 1Gi
+
+  podSecurityContext:
+    fsGroup: 999
+
+  securityContext:
+    allowPrivilegeEscalation: false
+    capabilities:
+      drop:
+        - ALL
+    runAsGroup: 999
+    runAsNonRoot: true
+    runAsUser: 999
+    seccompProfile:
+      type: RuntimeDefault
+
+externalMongodb:
+  # Used when mongodb.enabled=false. Include credentials and authSource.
+  uri: ""
+  # Cache database URI. Defaults to uri when empty.
+  cacheUri: ""

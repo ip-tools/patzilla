@@ -101,6 +101,43 @@ jobs:
         flags: python
         name: python-${{ matrix.python-version }}
 
+  tests-helm:
+    runs-on: "ubuntu-latest"
+
+    defaults:
+      run:
+        shell: bash
+
+    name: Helm chart
+    steps:
+
+    - name: Acquire sources
+      uses: actions/checkout@v7
+
+    - name: Install Helm
+      uses: azure/setup-helm@v4
+      with:
+        version: v3.19.0
+
+    - name: Lint chart
+      run: |
+        helm lint release/helm --strict
+
+    - name: Render bundled MongoDB configuration
+      run: |
+        helm template patzilla release/helm \
+          --namespace patzilla \
+          > /tmp/patzilla-default.yaml
+
+    - name: Render external MongoDB configuration
+      run: |
+        helm template patzilla release/helm \
+          --namespace patzilla \
+          --set mongodb.enabled=false \
+          --set-string externalMongodb.uri='mongodb://user:pass@mongo.example.org:27017/patzilla?authSource=admin' \
+          --set-string externalMongodb.cacheUri='mongodb://user:pass@mongo.example.org:27017/beaker.cache?authSource=admin' \
+          > /tmp/patzilla-external.yaml
+
   tests-docs:
     runs-on: "ubuntu-latest"
 

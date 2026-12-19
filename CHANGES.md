@@ -11,6 +11,13 @@
   adapter wiring.
 - [ui] Show the search activity spinner left of the "Start search" action. In
   review mode, an inactive placeholder button keeps the indicator visible.
+- [mw] Added a Helm chart in `release/helm` for deploying PatZilla with a
+  bundled, persistent MongoDB on Kubernetes and K3s. The chart manages the
+  application configuration and credentials, supports optional Traefik
+  ingress, and includes a smoke test.
+- [doc] Documented installing PatZilla on Kubernetes with Helm and K3s at
+  `install/container/kubernetes`, including MongoDB persistence, credentials,
+  ingress, upgrades, and troubleshooting.
 - [mw] Modernized the Docker build configuration and moved it to
   `release/oci`. The image is now built from source in multiple stages,
   compiles the frontend bundles, and runs as an unprivileged user. It uses
