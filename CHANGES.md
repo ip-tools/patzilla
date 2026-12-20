@@ -1,153 +1,169 @@
-# PatZilla CHANGES
+# Changelog
 
-## Development
+All notable changes to this project will be documented in this file.
 
-- [qa] Raised JavaScript line coverage above 85% with focused browser tests
-  for data source adapters, document details, collection helpers, storage,
-  settings, and application flows.
-- [ui] Fixed IFI CLAIMS citation lists and restored the Google Patents search
-  adapter wiring.
-- [mw] Modernized the Docker build configuration and moved it to
-  `release/oci`. The image is now built from source in multiple stages,
-  compiles the frontend bundles, and runs as an unprivileged user. It uses
-  `pdftk-java` instead of the discontinued `pdftk` package. The Docker Compose
-  configuration refers to the `nightly` image on GHCR.
-- [mw] Ship a minimal `/etc/patzilla/patzilla.ini` in the container image,
-  which requires no external cache or database and reads credentials for all
-  data sources from the environment, so the image runs standalone. Usage
-  metrics are disabled when no identity database is configured.
-- [doc] Describe running the published container image in the installation
-  guide, including all data source credentials, and building Docker images in
-  the sandbox guide. Provide an `.env` blueprint for Docker Compose.
-- [ci] Publish OCI images to the GitHub Container Registry on Git tags, manual
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added
+
+- Passwordless email magic-link authentication with optional self-registration.
+  Sign-in links are single-use, time-limited, rate-limited, and validated using
+  CSRF and redirect checks. Configure it in the `[auth]` section, and set
+  `public_base_url` and the `[smtp]` settings for email delivery.
+- A USPTO Open Data Portal data source adapter based on `pyUSPTO`. Configure it
+  using `[datasource:uspto]` or the `USPTO_API_KEY` environment variable. The
+  adapter is enabled conditionally when an API key is available.
+- Direct acquisition of full patent PDFs from USPTO PPUBS using its session
+  token and `downloadPdf` endpoint, with page-image assembly as fallback.
+- Access to Espacenet for claims and description (DE and US).
+- Text report export in ODT format. Thanks, @papoteur-mga.
+- A minimal `/etc/patzilla/patzilla.ini` shipped in the container image, which
+  requires no external cache or database and reads credentials for all data
+  sources from the environment, so the image runs standalone. Usage metrics are
+  disabled when no identity database is configured.
+- OCI images published to the GitHub Container Registry on Git tags, manual
   runs, and nightly builds.
-- [license] Dropped the EUPL-1.2 grant; PatZilla is now licensed under
-  AGPL-3.0 only. The EUPL grants rights unconditionally and offers no
-  counterpart to the AGPL Section 7 additional terms, so keeping it would have
-  allowed the usage those terms prohibit.
-- [license] Added AGPL-3.0 Section 7 additional terms to a new `NOTICE` file,
-  which replaces `THIRD-PARTY-NOTICES.rst` and also enumerates the backend and
-  frontend third-party components.
-- [qa] Track JavaScript coverage from the Playwright browser tests and upload
-  it to Codecov alongside the Python coverage.
-- [mw] Normalized OPS error response header names to lowercase. Upstream now
-  sends headers like `Content-Type` instead of `content-type`, which broke JSON
-  Pointer lookups in error envelopes and the backend error panel.
-- [ui] Modernized the navigator workspace with tabbed Search, Edit, Review,
-  Export, Keywords, and Settings panels, including dedicated project settings.
-- [ui] Replaced the collection textarea with an item-based editor. The Edit
-  panel lists documents newest first with inline ratings, copy and remove
-  actions, New, Seen, Dismissed, and Rated badges, category filters with an
-  "All" reset, a "Copy collection" action, a "Review collection" action, and
-  a confirmed "Clear collection" action.
-- [ui] Reworked the keyword editor into a chip-based token input. Keywords may
+- AGPL-3.0 Section 7 additional terms in a new `NOTICE` file, which replaces
+  `THIRD-PARTY-NOTICES.rst` and also enumerates the backend and frontend
+  third-party components.
+- Display of invalid patent numbers removed by normalization.
+
+### Changed
+
+- Modernized the Docker build configuration and moved it to `release/oci`. The
+  image is now built from source in multiple stages, compiles the frontend
+  bundles, and runs as an unprivileged user. It uses `pdftk-java` instead of the
+  discontinued `pdftk` package. The Docker Compose configuration refers to the
+  `nightly` image on GHCR.
+- Described running the published container image in the installation guide,
+  including all data source credentials, and building Docker images in the
+  sandbox guide. Provided an `.env` blueprint for Docker Compose.
+- Modernized the navigator workspace with tabbed Search, Edit, Review, Export,
+  Keywords, and Settings panels, including dedicated project settings.
+- Replaced the collection textarea with an item-based editor. The Edit panel
+  lists documents newest first with inline ratings, copy and remove actions,
+  New, Seen, Dismissed, and Rated badges, category filters with an "All" reset,
+  a "Copy collection" action, a "Review collection" action, and a confirmed
+  "Clear collection" action.
+- Reworked the keyword editor into a chip-based token input. Keywords may
   contain spaces, Enter and comma commit a chip, pasting comma- or
   newline-separated lists adds multiple keywords, and each style row offers a
   copy action for a newline-separated list. The panel now uses styled rows and
   a footer with save status. Saving no longer duplicates editor rows, and edits
   made while a save is running stay marked as unsaved.
-- [ui] Restored the user-friendly message for expired permalinks. Backend
-  errors had been flattened to plain strings, so the navigator displayed the
-  raw technical error instead. The contact sentence is omitted when no
-  purchase address is configured.
-- [ui] Modernized the header using a GitHub- and Discourse-style navigation.
-  The PatZilla pictogram and `organization/project` chooser are on the left,
-  while the product logo, environment badge, and disabled Search action sit on
-  the right. The account menu with "Sign out" is the rightmost action, and
-  "Sign out", fullscreen mode, feature requests, and problem reports moved
-  from the main menu into the account dropdown. The header is hidden in
-  liveview mode, and print mode omits its navigation controls.
-- [ui] Moved the "Start search" action next to the top pagination and wrapped
-  the query modifiers into a flyout opened from the "Search modifiers" item in
-  the search utilities menu. This dissolves the former `query-actions` row and
+- Modernized the header using a GitHub- and Discourse-style navigation. The
+  PatZilla pictogram and `organization/project` chooser are on the left, while
+  the product logo, environment badge, and disabled Search action sit on the
+  right. The account menu with "Sign out" is the rightmost action, and "Sign
+  out", fullscreen mode, feature requests, and problem reports moved from the
+  main menu into the account dropdown. The header is hidden in liveview mode,
+  and print mode omits its navigation controls.
+- Moved the "Start search" action next to the top pagination and wrapped the
+  query modifiers into a flyout opened from the "Search modifiers" item in the
+  search utilities menu. This dissolves the former `query-actions` row and
   saves horizontal space in the query builder header.
-- [ui] Modernized the project navigation header. The localforage namespace and
+- Modernized the project navigation header. The localforage namespace and
   project name are displayed as an `organization/project` hierarchy above the
   query builder, with the basket controls and project actions right-aligned.
   The basket textarea moved into an "Editor" modal, and submissions to
   third-party systems are performed from a transient form instead of the
   dissolved `basket-form`.
-- [ui] Fixed rating a document writing to an `undefined` localforage key
-  instead of the basket entry collection, which logged
-  "undefined used as a key, but it is not a string." to the browser console.
-- [ui] Fixed links from non-patent literature citations to Crossref Metadata
-  Search by using its current `/search/works?q=` endpoint.
-- [ui] Keep document views within the viewport. The "Full publication cycle"
-  list no longer adds a nested container whose margin caused horizontal
-  scrolling.
-- [ui] Improved drawing carousel navigation: new drawings are built from the
+- Improved drawing carousel navigation: new drawings are built from the
   currently displayed drawing, decoded and painted before the slide starts,
   and navigation wraps around at both ends.
-- [mw] Datasource settings exposed to the browser are now built from an
-  allowlist in the application, so credentials and upstream API URIs can no
-  longer leak through configuration omissions. The `datasources_protected_fields`
-  setting has been removed.
-- [mw] Updated `transitions` to 0.9.3 and activated the previously dormant
-  date range analytics state machine. "Oldest" and "newest" searches now
-  narrow their date ranges until the result count fits the page size.
-- [ui] Hide empty citation environment links and summary rows in
-  "Family » Citations" when there are no patent citations to explore,
-  instead of rendering links with empty `numberlist` and `query` parameters.
-- [ui] Migrated the frontend from Bootstrap 4 to Bootstrap 5.
-- [ui] Use native Bootstrap 5 button groups for query modifiers and export
-  options, replacing the custom RadioPlus selection handling. Clicking an
-  active order or family modifier again clears the selection.
-- [mw] Added passwordless email magic-link authentication with optional
-  self-registration. Sign-in links are single-use, time-limited, rate-limited,
-  and validated using CSRF and redirect checks. Configure it in the `[auth]`
-  section, and set `public_base_url` and the `[smtp]` settings for email
-  delivery.
-- [mw] Migrated to Python 3
-- [mw] Updated backend dependency packages
-- [mw] Updated MongoEngine to 0.29.3 and PyMongo to 4.x for compatibility.
-  Added integration tests for SIP concordance queries and GridFS cache operations.
-- [ui] Updated UI dependency packages
-- [mw] Fixed DEPATISnet connectivity
-- [mw] Validated support for Python up to 3.15
-- [mw] Validated support for MongoDB up to 9.x
-- [mw] Fixed URLs to CIPO. Thanks, @papoteur-mga.
-- [mw] Fixed CIPO drawing retrieval when upstream reports rate limiting.
-- [mw] Improved management of failing access to image from OPS.
-  Thanks, @papoteur-mga.
-- [mw] Enabled access to Espacenet for claims and description (DE and US)
-- [mw] Replaced the Pyramid/Cornice stack with FastAPI and uvicorn.
-  Start the web application using `patzilla serve /path/to/patzilla.ini`.
-  The INI configuration format is retained, with reverse-proxy headers and
-  path prefixes configured natively in the `[proxy]` section.
-  Behaviour changes: HTTP errors of API endpoints use the JSON error envelope,
-  endpoints do not respond to `HEAD` requests, XML responses must be requested
-  explicitly using the `Accept` header. The OpenAPI documentation is available
-  at `/api/docs` when enabled using `api.docs = true`.
-- [ui] Use generic PatZilla branding when no vendor theme is configured.
-- [feat] Export: Added text report in ODT format. Thanks, @papoteur-mga.
-- [mw] Replaced the `unoconv` based PDF report export with a native
-  ReportLab implementation, removing the LibreOffice/OpenOffice dependency.
-- [mw] Migrated packaging configuration to `pyproject.toml` and version
-  management to `versioningit`.
-- [mw] Moved development, documentation, deployment, and release requirements
-  into optional dependency extras in `pyproject.toml`.
-- [doc] Clarified the difference between production and development setups.
+- Updated `transitions` to 0.9.3 and activated the previously dormant date
+  range analytics state machine. "Oldest" and "newest" searches now narrow
+  their date ranges until the result count fits the page size.
+- Migrated the frontend from Bootstrap 4 to Bootstrap 5.
+- Used native Bootstrap 5 button groups for query modifiers and export options,
+  replacing the custom RadioPlus selection handling. Clicking an active order
+  or family modifier again clears the selection.
+- Tracked JavaScript coverage from the Playwright browser tests and uploaded it
+  to Codecov alongside the Python coverage.
+- Raised JavaScript line coverage above 85% with focused browser tests for data
+  source adapters, document details, collection helpers, storage, settings, and
+  application flows.
+- Migrated to Python 3.
+- Updated backend dependency packages.
+- Updated MongoEngine to 0.29.3 and PyMongo to 4.x for compatibility.
+- Updated UI dependency packages.
+- Validated support for Python up to 3.15.
+- Validated support for MongoDB up to 9.x.
+- Replaced the Pyramid/Cornice stack with FastAPI and uvicorn. Start the web
+  application using `patzilla serve /path/to/patzilla.ini`. The INI
+  configuration format is retained, with reverse-proxy headers and path
+  prefixes configured natively in the `[proxy]` section. Behaviour changes:
+  HTTP errors of API endpoints use the JSON error envelope, endpoints do not
+  respond to `HEAD` requests, XML responses must be requested explicitly using
+  the `Accept` header. The OpenAPI documentation is available at `/api/docs`
+  when enabled using `api.docs = true`.
+- Used generic PatZilla branding when no vendor theme is configured.
+- Replaced the `unoconv` based PDF report export with a native ReportLab
+  implementation, removing the LibreOffice/OpenOffice dependency.
+- Migrated packaging configuration to `pyproject.toml` and version management
+  to `versioningit`.
+- Moved development, documentation, deployment, and release requirements into
+  optional dependency extras in `pyproject.toml`.
+- Clarified the difference between production and development setups.
   Development mode expects unminified JavaScript assets that are only available
-  in the development sandbox, not in installations from PyPI or Docker.
-  Thanks, @papoteur-mga and @think-nice-things.
-- [mw] Added a USPTO Open Data Portal data source adapter based on `pyUSPTO`.
-  Configure it using `[datasource:uspto]` or the `USPTO_API_KEY` environment
-  variable. The adapter is enabled conditionally when an API key is available.
-- [mw] Updated the USPTO ODP adapter to `pyUSPTO` 0.7. Searches accept full CPC
+  in the development sandbox, not in installations from PyPI or Docker. Thanks,
+  @papoteur-mga and @think-nice-things.
+- Updated the USPTO ODP adapter to `pyUSPTO` 0.7. Searches accept full CPC
   symbols, main groups, and subclasses, and patent-number criteria accept US
   prefixes, separators, kind codes, series-code application numbers, and PCT
   application numbers. Document lookups use the lightweight metadata endpoints
   and no longer fetch the document bag.
-- [mw] Acquire full patent PDFs directly from USPTO PPUBS using its session
-  token and `downloadPdf` endpoint, with page-image assembly as fallback.
-- [mw] Migrated USPTO PDF and drawing acquisition from the retired PPUBS
+- Migrated USPTO PDF and drawing acquisition from the retired PPUBS
   `/dirsearch-public` endpoints to the token-based API at
   `https://ppubs.uspto.gov/api`.
-- [mw] Fixed USPTO ODP lookups for bare publication numbers, rejected foreign
-  identifiers, and reported invalid document numbers as CLI errors.
-- [ui] Started displaying invalid patent numbers removed by normalization
 
-## 2026-10-20 0.170.0
+### Removed
+
+- Dropped the EUPL-1.2 grant; PatZilla is now licensed under AGPL-3.0 only. The
+  EUPL grants rights unconditionally and offers no counterpart to the AGPL
+  Section 7 additional terms, so keeping it would have allowed the usage those
+  terms prohibit.
+
+### Fixed
+
+- Fixed IFI CLAIMS citation lists and restored the Google Patents search
+  adapter wiring.
+- Normalized OPS error response header names to lowercase. Upstream now sends
+  headers like `Content-Type` instead of `content-type`, which broke JSON
+  Pointer lookups in error envelopes and the backend error panel.
+- Restored the user-friendly message for expired permalinks. Backend errors had
+  been flattened to plain strings, so the navigator displayed the raw technical
+  error instead. The contact sentence is omitted when no purchase address is
+  configured.
+- Fixed rating a document writing to an `undefined` localforage key instead of
+  the basket entry collection, which logged "undefined used as a key, but it is
+  not a string." to the browser console.
+- Fixed links from non-patent literature citations to Crossref Metadata Search
+  by using its current `/search/works?q=` endpoint.
+- Kept document views within the viewport. The "Full publication cycle" list no
+  longer adds a nested container whose margin caused horizontal scrolling.
+- Hid empty citation environment links and summary rows in "Family » Citations"
+  when there are no patent citations to explore, instead of rendering links
+  with empty `numberlist` and `query` parameters.
+- Fixed DEPATISnet connectivity.
+- Fixed URLs to CIPO. Thanks, @papoteur-mga.
+- Fixed CIPO drawing retrieval when upstream reports rate limiting.
+- Improved management of failing access to images from OPS. Thanks,
+  @papoteur-mga.
+- Fixed USPTO ODP lookups for bare publication numbers, rejected foreign
+  identifiers, and reported invalid document numbers as CLI errors.
+
+### Security
+
+- Built datasource settings exposed to the browser from an allowlist in the
+  application, so credentials and upstream API URIs can no longer leak through
+  configuration omissions. The `datasources_protected_fields` setting has been
+  removed.
+
+## [0.170.0] - 2026-10-20
 
 - [mw] Fix dependencies for Python 2 compatibility
 - [mw] Update dependencies to resolve security warnings
@@ -207,16 +223,16 @@
 - [mw] Fix access to DPMA DEPATISnet
 - [mw] Fix access to DPMA DPMAregister
 
-## 2019-11-01 0.169.3
+## [0.169.3] - 2019-11-01
 
 - Fixes and improvements for building and installation procedure
 
-## 2019-11-01 0.169.2
+## [0.169.2] - 2019-11-01
 
 - [mw] Upgrade to `python-epo-ops-client==3.1.1`. Thanks, @gsong!
   <https://meta.ip-tools.org/t/bibliographic-data-missing-from-ops-family-response/161>
 
-## 2019-09-19 0.169.1
+## [0.169.1] - 2019-09-19
 
 - [mw] Improve API URI handling for upstream data source
 - [mw] Fix `ops_family_inpadoc` service
@@ -227,12 +243,12 @@
 
     A little workaround with aliases.
 
-## 2019-06-06 0.168.1
+## [0.168.1] - 2019-06-06
 
 - [ui] Add missing `tsconfig.json`. Thanks, Andrii.
 - [ui] Bump material-ui versions
 
-## 2019-05-29 0.168.0
+## [0.168.0] - 2019-05-29
 
 - [mw] Prevent wrong data format slipping through from data source
 - [ui] Attempt to mitigate <https://github.com/marcj/css-element-queries/issues/268>
@@ -245,32 +261,32 @@
 - [ui] Introduce TypeScript and Material-UI
 - [ui] Add fullscreen dialog based on Material-UI
 
-## 2019-05-15 0.167.2
+## [0.167.2] - 2019-05-15
 
 - [ui] Fix snackbar actionHandler
 
-## 2019-05-15 0.167.1
+## [0.167.1] - 2019-05-15
 
 - [ui] Tune minimum visibility duration of snackbar
 - [ui] Filter dangling BasketEntry items. Thanks, Andreas.
 
-## 2019-05-14 0.167.0
+## [0.167.0] - 2019-05-14
 
 - [ui] Improve input string sanitation
 - [ui] Project import/export
 - [ui] Improve snackbar
 - [ui] Improve project chooser layout
 
-## 2019-05-13 0.166.2
+## [0.166.2] - 2019-05-13
 
 - [ui] Improve "Fix export with non-ascii characters accidentally slipped into patent numbers"
 - [mw] Fix per-vendor settings for OPS credentials
 
-## 2019-05-13 0.166.1
+## [0.166.1] - 2019-05-13
 
 - [mw] Fix missing dependency
 
-## 2019-05-13 0.166.0
+## [0.166.0] - 2019-05-13
 
 - [ui] Upgrade to jQuery 3.4.1
 - [ui] Add "clean-webpack-plugin" to cleanup the assets folder before building
@@ -280,7 +296,7 @@
 - [mw] No need to manually encode form fields with "mechanize" anymore.
   Thanks, [Kovid](https://github.com/kovidgoyal)!
 
-## 2019-05-08 0.165.0
+## [0.165.0] - 2019-05-08
 
 - Fix broken "nasa-public-domain" demo link. Thanks, Andrii!
 - Adjust DEPATISnet data source adapter to upstream changes. Thanks, Gaby!
@@ -289,12 +305,12 @@
 - Remove defunct upstream database
 - Add `patview` to the list of accepted patentview subdomains
 
-## 2019-03-09 0.164.1
+## [0.164.1] - 2019-03-09
 
 - Fix/improve Makefile and inline doctests
 - Fix DPMAregister data source
 
-## 2019-03-05 0.164.0
+## [0.164.0] - 2019-03-05
 
 - [doc] Update documentation
 - [mw] Allow access to /ping endpoint
@@ -307,23 +323,23 @@
 - [mw] Try USPTO servers before DPMA servers when accessing PDF documents
 - [mw] Deduplicate results with "family member by priority" feature
 
-## 2019-02-21 0.163.0
+## [0.163.0] - 2019-02-21
 
 - [mw] Use EPO publication server for obtaining PDFs of EP publications (#12). Thanks, Felix!
 - [mw] Use USPTO publication servers for obtaining PDFs of US documents
 - [mw] Improve generic PDF data source
 - [mw] Fix "Family member by priority" functionality
 
-## 2019-02-14 0.162.2
+## [0.162.2] - 2019-02-14
 
 - [ui] Fix opening keyword editor
 
-## 2019-02-14 0.162.1
+## [0.162.1] - 2019-02-14
 
 - [ui] Fix feature flag evaluation
 - [ui] Tune snackbar position, padding and colors based on ambient
 
-## 2019-02-13 0.162.0
+## [0.162.0] - 2019-02-13
 
 - [ui] Gradually ramping up ES6
 - [ui] Notify users by MDC Snackbar, ditch NotificationFx
@@ -345,11 +361,11 @@
 - [mw] Trim verboseness when not having DEPATISconnect enabled
 - [mw] Fix and improve data export
 
-## 2018-11-26 0.161.1
+## [0.161.1] - 2018-11-26
 
 - [ui] Add missing `get_unique_key` method on `GenericExchangeDocument` placeholder items
 
-## 2018-11-26 0.161.0
+## [0.161.0] - 2018-11-26
 
 - [ui] Make IssueReporter work on dev and prod equally good
 - [ui] Improve Stack subsystem mechanics
@@ -362,7 +378,7 @@
 - [ui] Add a few Material Design Components
 - [ui] Add Stack opener button
 
-## 2018-11-23 0.160.0
+## [0.160.0] - 2018-11-23
 
 - [ui] Bump wording
 - [ui] Fix conditional menu item display
@@ -376,7 +392,7 @@
 - [ui] Add action for expanding comment panels of all documents
 - [ui] Introduce Stack subsystem
 
-## 2018-11-20 0.159.0
+## [0.159.0] - 2018-11-20
 
 - [ui] Fix comfort form zoom text width
 - [ui] Fix z-index for sticky header
@@ -391,32 +407,32 @@
 - [ui] Improve theming for search action button
 - [ui] Add stub for custom export variant
 
-## 2018-11-16 0.158.0
+## [0.158.0] - 2018-11-16
 
 - [ui] Improve responsiveness of query builder and its widgets
 
-## 2018-11-15 0.157.0
+## [0.157.0] - 2018-11-15
 
 - [ui] Add grid content variant
 
-## 2018-11-14 0.156.1
+## [0.156.1] - 2018-11-14
 
 - [ui] Fix header layout
 
-## 2018-11-14 0.156.0
+## [0.156.0] - 2018-11-14
 
 - [ui] Add wide header variant
 
-## 2018-10-24 0.155.1
+## [0.155.1] - 2018-10-24
 
 - [ui] Fix regression re. query-link propagation when following cited documents
 
-## 2018-10-13 0.155.0
+## [0.155.0] - 2018-10-13
 
 - [mw] Improve DEPAROM query expression syntax handling
 - [ui] Simplify header layout by using CSS Flexbox
 
-## 2018-10-12 0.154.0
+## [0.154.0] - 2018-10-12
 
 - [ui] Fix occasional cropped display of drawings
 - [ui] Prepare drawings loader for fetching new items when navigating to previous item
@@ -426,7 +442,7 @@
 - [ui] Hide previous/next drawing navigation buttons when displaying a single drawing
 - [ui] Prevent out of bounds navigation to the previous drawing if there's just one item in the collection
 
-## 2018-10-08 0.153.0
+## [0.153.0] - 2018-10-08
 
 - [mw] Don't run Ikofax expression through CQL parser
 - [ui] Fix error propagation
@@ -449,7 +465,7 @@
 - [ui] Better demo values for new comfort form fields "appdate" and "priodate"
 - [ui] Search by kindcode through comfort form at DEPATISnet
 
-## 2018-09-28 0.152.0
+## [0.152.0] - 2018-09-28
 
 - Exclude .DS_Store files from the release tarball
 - [mw] Fix Umlaut issues with DEPATISnet. Thanks, Martin!
@@ -461,7 +477,7 @@
 - [ui] Adjust field name chooser for Ikofax syntax
 - [mw] Compute keywords from Ikofax expression (quick solution)
 
-## 2018-09-26 0.151.0
+## [0.151.0] - 2018-09-26
 
 - Add status endpoints for monitoring upstream services
 
@@ -523,13 +539,13 @@
 
 - [ui] Move logout link to the bottom of the menu
 
-## 2018-03-17 0.150.0
+## [0.150.0] - 2018-03-17
 
 - Honor tag "email:invalid" for "list emails" endpoint
 - Improve location of general notification box
 - Improve user experience for "import database"
 
-## 2018-03-16 0.149.0
+## [0.149.0] - 2018-03-16
 
 - Upgrade to MechanicalSoup 0.10.0. Thanks, Matthieu and Dan!
 - Improve whitelabel capabilities
@@ -538,24 +554,24 @@
 - Improve confirm dialogs for database "wipe" and "import" actions
 - Improve whitespace handling at query expression translation time. Thanks, Luca!
 
-## 2018-01-22 0.148.1
+## [0.148.1] - 2018-01-22
 
 - Fix DPMAregister crawler
 
-## 2018-01-19 0.148.0
+## [0.148.0] - 2018-01-19
 
 - DPMAregister crawler: Use improvements from MechanicalSoup==1.0.0-dev. Thanks, Matthieu!
 - DPMAregister crawler: Acquisition of localized artefacts (language en vs. de)
 
-## 2018-01-02 0.147.1
+## [0.147.1] - 2018-01-02
 
 - Fix decoding of DPMAregister "pct-or-regional-{publishing,filing}-data" for list representations
 
-## 2018-01-02 0.147.0
+## [0.147.0] - 2018-01-02
 
 - Add HTTP interface to DPMAregister data
 
-## 2017-12-19 0.146.0
+## [0.146.0] - 2017-12-19
 
 - Some updates to the DPMAregister access library. Thanks, Felix!
 
@@ -576,55 +592,55 @@
 
 - Upgrade to Moment.js 2.20.0 re. CVE-2016-4055
 
-## 2017-11-16 0.145.0
+## [0.145.0] - 2017-11-16
 
 - [cmd] Add `patzilla-user import` command for importing users from CSV file, see also {ref}`user-import`.
 
-## 2017-11-16 0.144.0
+## [0.144.0] - 2017-11-16
 
 - [cmd] Add `patzilla-user add` command for adding users to the database, see also {ref}`user-add`.
 
-## 2017-11-15 0.143.2
+## [0.143.2] - 2017-11-15
 
 - [ui] Fix leaking of templateHelpers variables into model attributes
 - [ui] Fix export woes after switching between projects
 
-## 2017-10-31 0.143.1
+## [0.143.1] - 2017-10-31
 
 - Documentation: Overall improvements and polishing
 
-## 2017-10-31 0.143.0
+## [0.143.0] - 2017-10-31
 
 - Add console interface program `patzilla`
 - Add command `patzilla make-config {development,production}` for generating a configuration file template
 - Improve documentation
 
-## 2017-10-31 0.142.5
+## [0.142.5] - 2017-10-31
 
 - Fix MANIFEST.in
 - Update fabfile and documentation regarding installation from PyPI
 
-## 2017-10-31 0.142.4
+## [0.142.4] - 2017-10-31
 
 - Attempt to fix README
 - Make Makefile not commit itself when minifying urlcleaner.js
 
-## 2017-10-31 0.142.3
+## [0.142.3] - 2017-10-31
 
 - Fix numberlist search in opaque parameter mode for patentview domains
 - Fix Makefile
 - Naming things
 - Add NASA public domain demo to README
 
-## 2017-10-31 0.142.2
+## [0.142.2] - 2017-10-31
 
 - Improve release process, upload to PyPI
 
-## 2017-10-31 0.142.1
+## [0.142.1] - 2017-10-31
 
 - Update documentation and infrastructure
 
-## 2017-10-25 0.142.0
+## [0.142.0] - 2017-10-25
 
 - Add Sphinx documentation infrastructure and skeleton
 - Fix search metadata reset behavior
@@ -636,7 +652,7 @@
 - Account for DEPATISnet responding with US application publication numbers
   with leading zeros after country code, e.g. US020170285092A1
 
-## 2017-10-13 0.141.0
+## [0.141.0] - 2017-10-13
 
 - Enable display of "CPCNO" classifications
 
@@ -649,18 +665,18 @@
   > - Parse "chemistry" and other figref nodes in "summary-of-invention.tech-solution" section, e.g. JP2017128728A
   > - Description section "description-of-embodiments.embodiments-example" was missing, e.g. JP2017128728A
 
-## 2017-10-12 0.140.2
+## [0.140.2] - 2017-10-12
 
 - Fix drilldown capabilities in liveview mode
 - Fix liveview mode when running on localhost
 - Fix pagesize chooser reset behavior
 
-## 2017-10-12 0.140.1
+## [0.140.1] - 2017-10-12
 
 - Improve patentview domain handling
 - Update demo query just before expiration
 
-## 2017-10-12 0.140.0
+## [0.140.0] - 2017-10-12
 
 - Improve command line access to data sources
 - Improve auxiliary tools selection for “convert” and “pdftk”
@@ -669,43 +685,43 @@
 - Fix segfaults with lxml on Debian Wheezy (7.11)
 - Update production setup documentation
 
-## 2017-10-12 0.139.7
+## [0.139.7] - 2017-10-12
 
 - Fix “result-count-total” formatting - once more
 
-## 2017-10-12 0.139.6
+## [0.139.6] - 2017-10-12
 
 - Fix “result-count-total” formatting
 
-## 2017-10-12 0.139.5
+## [0.139.5] - 2017-10-12
 
 - Attempt to fix “result-count-total” formatting
 - Bring tooling for production setup up to speed
 
-## 2017-10-11 0.139.4
+## [0.139.4] - 2017-10-11
 
 - Fix: Number normalization for DE..T1 documents didn't match expectations of OPS 3.2
 - Improve and harmonize command line access to data sources
 
-## 2017-10-11 0.139.3
+## [0.139.3] - 2017-10-11
 
 - Fix typo in setup.py
 - Improve texts re. whitelabeling
 - Fix: Daterange "within" query stopped working after upgrade to OPS 3.2
 - Fix: Paging stopped working in review mode
 
-## 2017-10-11 0.139.2
+## [0.139.2] - 2017-10-11
 
 - Fix citations display problem for document US9674560B1
 - Slightly improve NPL citations display
 
-## 2017-10-11 0.139.1
+## [0.139.1] - 2017-10-11
 
 - Add utility routine for purging seen numbers to database tool
 - Fix database wipe confirm dialog
 - Project delete should account for child BasketEntry entities
 
-## 2017-10-11 0.139.0
+## [0.139.0] - 2017-10-11
 
 - Get rid of more static html templates and refactor to javascript application
 - Fix image loading for jQuery Raty
@@ -715,7 +731,7 @@
 - Use vanilla or slightly patched components from upstream:
   jqPagination, KeyBoarder, notificationFx, jquery-hotkeys, lz-string
 
-## 2017-10-09 0.138.0
+## [0.138.0] - 2017-10-09
 
 - Update configuration file templates re. vendoring
 
@@ -737,7 +753,7 @@
   > - 3rd-party libraries and widgets
   > - Application core
 
-## 2017-10-06 0.137.0
+## [0.137.0] - 2017-10-06
 
 - Fix opaquelinks subsystem
 - Fix exception when crawling without criteria
@@ -749,7 +765,7 @@
 - Improve handling of global and runtime configuration settings
 - Add vendor branding assets as discrete css stylesheets
 
-## 2017-09-15 0.136.0
+## [0.136.0] - 2017-09-15
 
 - Fix: Don’t cache “404 Not Found” responses from OPS' image inquiry API
 - Fix hard errors in the aftermath of repository cleanup
@@ -788,7 +804,7 @@
 - Release packaging wrt webpack
 - Improve vendor information handling
 
-## 2017-09-08 0.135.0
+## [0.135.0] - 2017-09-08
 
 - Update IFI CLAIMS API endpoint
 - Use [OL] prefix for displaying titles without @lang attribute
@@ -812,18 +828,18 @@
 - Migrate to OPS API version 3.2
 - Improve/fix patent display after OPS 3.2 migration
 
-## 2017-04-06 0.134.1
+## [0.134.1] - 2017-04-06
 
 - Improve search backend error handling and display
 
-## 2017-04-05 0.134.0
+## [0.134.0] - 2017-04-05
 
 - Minor improvement to basket.add(…) method
 - Fix IFI CLAIMS anomaly: KR20170037210A has "name" instead of "last-name" in applicants node
 - Also grok “image/jpeg” as source format from IFI CLAIMS for delivering single pages and drawings
 - Enable caching for IFI CLAIMS media downloads
 
-## 2017-04-04 0.133.0
+## [0.133.0] - 2017-04-04
 
 - Fix parties (applicants, inventors) display for IFI CLAIMS: An error occurred when displaying the document 'IN268402B’. Thanks, Benjamin!
 - Fix exception flood from basket model
@@ -834,56 +850,56 @@
 - Improve language priorization for fulltexts from IFI CLAIMS: EN, DE, others
 - Add datasource label to fulltext sections
 
-## 2017-03-28 0.132.3
+## [0.132.3] - 2017-03-28
 
 - Improve/fix IFI CLAIMS data model implementation
 - Add “CN” to list of countries where bibliographic data can be acquired from IFI CLAIMS
 - Add datasource label to detail view
 
-## 2017-03-28 0.132.2
+## [0.132.2] - 2017-03-28
 
 - Attempt to fix bibliographic model implementation again
 
-## 2017-03-28 0.132.1
+## [0.132.1] - 2017-03-28
 
 - Fix bibliographic model implementations
 
-## 2017-03-28 0.132.0
+## [0.132.0] - 2017-03-28
 
 - Improve fulltext/claims display for RU2015121704A via IFI CLAIMS
 - Refactor bibliographic model implementation
 - Optionally display bibliographic data from IFI CLAIMS (e.g. IN2015CH00356A)
 
-## 2017-03-10 0.131.0
+## [0.131.0] - 2017-03-10
 
 - Improve logging and error handling
 - Enable fulltext acquisition for countries BE, CA, CN, FR, GB, JP, KR, LU, NL, RU through IFI CLAIMS
 
-## 2017-03-08 0.130.3
+## [0.130.3] - 2017-03-08
 
 - Update IFI CLAIMS documentation re. combined {!complexphrase} expressions
 - Improve IFI CLAIMS translation re. queries with {!complexphrase} fulltext criteria
 
-## 2017-03-08 0.130.2
+## [0.130.2] - 2017-03-08
 
 - Fix numberlist crawling after distinguishing between query expression and query filter parameters
 
-## 2017-03-07 0.130.1
+## [0.130.1] - 2017-03-07
 
 - Minor fix to allow exporting of projects with “seen only” documents
 
-## 2017-03-07 0.130.0
+## [0.130.0] - 2017-03-07
 
 - Bugfix re. bad assignment between “seen” and “rated” documents in basket model
 - Switch to interface flavor “expert” when signalling through url parameter “mode=expert”
 - IFI CLAIMS: Distinguish between query expression and query filter parameters to better support certain time range searches
 
-## 2017-03-03 0.129.1
+## [0.129.1] - 2017-03-03
 
 - Fix support email delivery
 - Fix deployment
 
-## 2017-03-02 0.129.0
+## [0.129.0] - 2017-03-02
 
 - IFI CLAIMS: Properly respond to “no servers hosting shard” error messages
 - IFI CLAIMS: Improve keyword highlighting
@@ -893,65 +909,65 @@
 - Move support email body template from code to configuration
 - Also add user as recipient for support emails
 
-## 2017-02-27 0.128.2
+## [0.128.2] - 2017-02-27
 
 - Improve datetime and fulltext parsing for IFI CLAIMS
 
-## 2017-02-27 0.128.1
+## [0.128.1] - 2017-02-27
 
 - Improve IFI CLAIMS interface and documentation re. “maxClauseCount is set to …” error messages
 
-## 2017-02-22 0.128.0
+## [0.128.0] - 2017-02-22
 
 - Update IFI CLAIMS documentation
 - Add vendor branding for Europatent
 
-## 2017-02-20 0.127.0
+## [0.127.0] - 2017-02-20
 
 - Fix typo in IFI CLAIMS documentation
 - Disable data source “FulltextPRO”
 
-## 2017-02-20 0.126.2
+## [0.126.2] - 2017-02-20
 
 - Fix date parsing for full 4-digit years with IFI CLAIMS
 
-## 2017-02-20 0.126.1
+## [0.126.1] - 2017-02-20
 
 - Fix parsing regular ISO dates with IFI CLAIMS
 
-## 2017-02-20 0.126.0
+## [0.126.0] - 2017-02-20
 
 - Update branding for vendor Europatent
 - IFI CLAIMS: Add handbook and fix field name chooser
 - Make comfort search at IFI CLAIMS accept date expressions in german format
 
-## 2016-11-15 0.125.3
+## [0.125.3] - 2016-11-15
 
 - Tune branding for patselect.ip-tools.io
 
-## 2016-11-15 0.125.2
+## [0.125.2] - 2016-11-15
 
 - Tune branding for patentview.ip-tools.io
 
-## 2016-11-15 0.125.1
+## [0.125.1] - 2016-11-15
 
 - Tune multi-vendor branding
 
-## 2016-11-15 0.125.0
+## [0.125.0] - 2016-11-15
 
 - First version of multi-vendor branding
 
-## 2016-11-13 0.124.0
+## [0.124.0] - 2016-11-13
 
 - Improve interactive DEPATISconnect behavior through fastpath document retrieval and acquisition
 - Fix Espacenet fulltext retrieval fallback
 - Improve "FulltextPRO" error handling
 
-## 2016-10-26 0.123.1
+## [0.123.1] - 2016-10-26
 
 - Fix logging error on "FulltextPRO" exception
 
-## 2016-10-18 0.123.0
+## [0.123.0] - 2016-10-18
 
 - Fix placeholder display re. WO2001000469A1 vs. WO0100469A1
 - Fix setup woes re. setuptools>=11.3 dependency
@@ -959,27 +975,27 @@
 - Catch new type of "FulltextPRO" error
 - Improve layout of search modifiers "Family member by priority" and "Remove family members"
 
-## 2016-10-12 0.122.0
+## [0.122.0] - 2016-10-12
 
 - Improve anonymization of sensitive user information re. issue reporter
 - Improve patent number normalization support for EAPO numbers (Eurasian Patent Organization), e.g. EA21949B1
 - [TAG] Staging milestone
 
-## 2016-10-12 0.121.0
+## [0.121.0] - 2016-10-12
 
 - Improve swapping of family members by priority: DE, EP..B, WO, EP..A2, EP..A3, EP, US
 
-## 2016-10-11 0.120.2
+## [0.120.2] - 2016-10-11
 
 - Fix biblio inquiry for family member swapping
 - Fix drawing display of CA industrial design documents
 
-## 2016-10-11 0.120.1
+## [0.120.1] - 2016-10-11
 
 - Fix priority swapping for data source DPMA and FulltextPRO
 - Fix query recording re. timing problems
 
-## 2016-10-10 0.120.0
+## [0.120.0] - 2016-10-10
 
 - Fix DEPATISnet client re. form field "DocId"
 - Fix unoconv export re. HOME environment variable
@@ -995,37 +1011,37 @@
 - Improve application boostrapping: configuration vs. theme. Work towards a white-label version.
 - Attempt to fix to errors reported by issue reporter
 
-## 2016-08-07 0.119.6
+## [0.119.6] - 2016-08-07
 
 - Another attempt to fix liveview mode: Strip "op" parameter before computing drilldown opaque URLs.
 
-## 2016-08-07 0.119.5
+## [0.119.5] - 2016-08-07
 
 - Attempt to fix liveview mode: Original "op" parameter was propagated without honoring clicked elements.
 
-## 2016-08-06 0.119.4
+## [0.119.4] - 2016-08-06
 
 - Fix ZeroClipboard by adding missing `*.swf` files to python package
 
-## 2016-08-06 0.119.3
+## [0.119.3] - 2016-08-06
 
 - Improve embedded rendering
 
-## 2016-08-06 0.119.2
+## [0.119.2] - 2016-08-06
 
 - More fixes for proper url generation to patentview
 
-## 2016-08-06 0.119.1
+## [0.119.1] - 2016-08-06
 
 - Improve OPS logging
 - Fix liveview link propagation
 
-## 2016-08-06 0.119.0
+## [0.119.0] - 2016-08-06
 
 - Depend on more recent versions of Python modules (pyOpenSSL, pyasn1, ndg-httpsclient) to ensure SNI compatibility for egress HTTP requests
 - Improve embedding of single documents for Workbook exports
 
-## 2016-08-05 0.118.0
+## [0.118.0] - 2016-08-05
 
 - Improve efficiency when accessing PDF archive: Use persistent requests session, use requests transport
   with xmlrpclib, switch API entrypoint at upstream data provider to improved Linux infrastructure
@@ -1036,7 +1052,7 @@
 - Improve robustness and logging on multi-stage fetching of PDF documents
 - Improve data export robustness and logging
 
-## 2016-08-04 0.117.0
+## [0.117.0] - 2016-08-04
 
 - Improve robustness of OPS OAuth client
 - Add Javascript components “jQuery Redirect” and “bootstrap-slider”
@@ -1044,25 +1060,25 @@
 - Add Python modules pandas, XlsxWriter and html2text
 - Add XML Workbook to PDF conversion based on LibreOffice, unoconv and envoy
 
-## 2016-05-11 0.116.4
+## [0.116.4] - 2016-05-11
 
 - Fix logic for displaying per-user-enabled data source buttons
 - [TAG] Staging milestone
 
-## 2016-05-02 0.116.3
+## [0.116.3] - 2016-05-02
 
 - Fix another Javascript runtime error reported by issue reporter on staging
   re. old query history items vs. new search modifiers
 
-## 2016-05-02 0.116.2
+## [0.116.2] - 2016-05-02
 
 - Fix some Javascript runtime errors reported by issue reporter on staging
 
-## 2016-05-02 0.116.1
+## [0.116.1] - 2016-05-02
 
 - Issue reporter: Fix query expression to user interface propagation, for “no results” panel as well as the issue reporter dialog
 
-## 2016-05-01 0.116.0
+## [0.116.0] - 2016-05-01
 
 ### Features
 
@@ -1146,12 +1162,12 @@
 - Don’t use review mode when sharing a basket via link as numberlist
 - Don’t display menu entrypoint in “liveview” mode
 
-## 2016-04-18 0.115.0
+## [0.115.0] - 2016-04-18
 
 - Don’t use DE..A8 family members as alternative for displaying drawings
 - Use alternatives from patent family also when displaying drawings of DE..A8 documents
 
-## 2016-04-18 0.114.0
+## [0.114.0] - 2016-04-18
 
 - Improve exception handling for "FulltextPRO" upstream
 - Update "FulltextPRO" database search endpoint after server changeover
@@ -1161,30 +1177,30 @@
 - Improve drawings carousel by using drawings from family members for references (Aktenzeichen) like DE112013003369A5
 - Reactivate SDP data adapter as IFI CLAIMS
 
-## 2016-03-19 0.113.0
+## [0.113.0] - 2016-03-19
 
 - ui: compensate for anomaly with references-cited at EP2479266A1
 
-## 2016-02-19 0.112.0
+## [0.112.0] - 2016-02-19
 
 - middleware: improve logging for FulltextPRO
 - ui: strip kindcodes from numbers in numberlist
 
-## 2016-01-06 0.111.2
+## [0.111.2] - 2016-01-06
 
 - "FulltextPRO" adapter: don’t decode xml from utf-8 when pretty printing
 - middleware: adapt tests to changes in US number normalization
 - middleware: reactivate SE..A to SE..L rewriting with number normalization
 
-## 2016-01-05 0.111.1
+## [0.111.1] - 2016-01-05
 
 - reflect year change in copyright footers - happy new year!
 
-## 2015-12-31 0.111.0
+## [0.111.0] - 2015-12-31
 
 - middleware: improve parsing behavior for cql micro expressions regarding discrete years in half-bounded intervals
 
-## 2015-12-30 0.110.0
+## [0.110.0] - 2015-12-30
 
 - ui: stop storing "title" attributes into BasketEntryModel objects, also remove when touching objects
 - middleware: add tool "browser_database_tool" for manipulating browser database dumps (json)
@@ -1194,26 +1210,26 @@
 - middleware: add cache region “medium” with ttl of one day, set ttl of region “static” to one month (before: one year)
 - middleware: improve DRAWINGS decoding from OPS image inquiry response, has great impacts on US drawings display
 
-## 2015-12-22 0.109.2
+## [0.109.2] - 2015-12-22
 
 - ui: make IE11 behave
 - ui: change color of reading progress indicator to more decent turquoise
 
-## 2015-12-22 0.109.1
+## [0.109.1] - 2015-12-22
 
 - middleware: improve depatisnet client by vaporizing after any http error
 - ui: improve reading progress indicator
 
-## 2015-12-22 0.109.0
+## [0.109.0] - 2015-12-22
 
 - ui: add “ToProgress” top bar library
 - ui: add reading progress indicator
 
-## 2015-12-21 0.108.1
+## [0.108.1] - 2015-12-21
 
 - ui: refactor components due to import order woes
 
-## 2015-12-21 0.108.0
+## [0.108.0] - 2015-12-21
 
 - ui: Feature "Fetch publication numbers of all results, strip kindcodes and build list of unique entries."
 - ui: add jquery.waypoints library
@@ -1227,52 +1243,52 @@
 - ui: proper sorting (recent first, past first) for kindcode variants with EP..A3 downvoting
 - middleware: disable long-term caching for ops family queries
 
-## 2015-12-18 0.107.0
+## [0.107.0] - 2015-12-18
 
 - DEPATISnet adapter: fix scraper response handling re. parsing of upstream errors and result count
 - DEPATISnet adapter: feature “family-replace”
 - ui: fix result comparator sorting for numberlists without patent kindcodes
 
-## 2015-12-16 0.106.0
+## [0.106.0] - 2015-12-16
 
 - middleware: allow cache invalidation for upstream resources by url parameter “invalidate=true”
 
-## 2015-12-15 0.105.0
+## [0.105.0] - 2015-12-15
 
 - ui: display results in the same order as coming from upstream; this applies to DEPATISnet, "FulltextPRO" and Numberlist queries
 
-## 2015-12-15 0.104.2
+## [0.104.2] - 2015-12-15
 
 - ui: improve visibility of active search option modifier buttons (full cycle, remove family members, full family)
 
-## 2015-12-15 0.104.1
+## [0.104.1] - 2015-12-15
 
 - DEPATISnet adapter: Properly propagate search options (Modifiers, Sorting) to crawler subsystem
 
-## 2015-12-15 0.104.0
+## [0.104.0] - 2015-12-15
 
 - DEPATISnet adapter: Feature "Sorting of results"
 
-## 2015-12-14 0.103.0
+## [0.103.0] - 2015-12-14
 
 - FulltextPRO adapter: Feature "Full family"
 
-## 2015-12-14 0.102.1
+## [0.102.1] - 2015-12-14
 
 - “Remove family members” at DEPATISnet: fix edge case where hit count
   would display wrong numbers when requesting in family-only mode and
   having more than 1000 results
 
-## 2015-12-14 0.102.0
+## [0.102.0] - 2015-12-14
 
 - DEPATISnet adapter: Feature "Remove family members"
 - ui: improve querybuilder layout and mechanics
 
-## 2015-09-25 0.101.1
+## [0.101.1] - 2015-09-25
 
 - "FulltextPRO" adapter: fix xml query building re. xml declaration
 
-## 2015-09-25 0.101.0
+## [0.101.0] - 2015-09-25
 
 - middleware: improve ops image inquiry robustness
 - ui: improve numberlist robustness, filter empty entries
@@ -1284,133 +1300,133 @@
 - DEPATISnet adapter: fix XLS decoding error, upstream added new status line to first row
   e.g. "Search query: pn=(EP666666) Status: 25.09.2015"
 
-## 2015-09-02 0.100.0
+## [0.100.0] - 2015-09-02
 
 - middleware: add flexibility to work against a local archive service instance for accessing DEPATISconnect
 - middleware: improve number normalization for JP and SE documents
 - middleware: improve fulltext access robustness at DEPATISconnect vs. Espacenet
 
-## 2015-07-16 0.99.0
+## [0.99.0] - 2015-07-16
 
 - middleware: add datasource "SDP": Serviva Data Proxy / IFI CLAIMS
 
-## 2015-06-02 0.98.0
+## [0.98.0] - 2015-06-02
 
 - middleware: smart normalization for applicant names on direct url entry
 
-## 2015-05-18 0.97.10
+## [0.97.10] - 2015-05-18
 
 - middleware/ui: add "applicant-distinct" analytics module
 - middleware: fix edge case re. proximity operators in "FulltextPRO" expressions
 - middleware: DPMA register: fix form selection (don't select by name, but by number)
 
-## 2015-04-10 0.97.9
+## [0.97.9] - 2015-04-10
 
 - middleware: fix dependency on "xlrd" for reading excel files
 
-## 2015-04-10 0.97.8
+## [0.97.8] - 2015-04-10
 
 - middleware: switch depatisnet to data acquisition via xls (excel) file instead of csv
 
-## 2015-04-09 0.97.7
+## [0.97.7] - 2015-04-09
 
 - middleware: fix more edge cases when parsing non-standard html entities from depatisnet csv inventor or applicant fields
 
-## 2015-04-08 0.97.6
+## [0.97.6] - 2015-04-08
 
 - middleware: fix edge cases when parsing non-standard html entities from depatisnet csv inventor or applicant fields
 
-## 2015-04-05 0.97.5
+## [0.97.5] - 2015-04-05
 
 - middleware: minor post-refactoring fixes
 
-## 2015-03-30 0.97.4
+## [0.97.4] - 2015-03-30
 
 - middleware: replace html entities in csv response from depatisnet
 
-## 2015-03-30 0.97.3
+## [0.97.3] - 2015-03-30
 
 - ui: fix "fetch result numbers" for queries including umlauts
 
-## 2015-03-22 0.97.2
+## [0.97.2] - 2015-03-22
 
 - ui/middleware: minor fixes to embedding subsystem
 
-## 2015-03-22 0.97.1
+## [0.97.1] - 2015-03-22
 
 - ui/middleware: make embedding subsystem more generic
 
-## 2015-03-21 0.97.0
+## [0.97.0] - 2015-03-21
 
 - ui/middleware: standalone carousel widget
 
-## 2015-03-21 0.96.1
+## [0.96.1] - 2015-03-21
 
 - ui: move application components
 
-## 2015-03-21 0.96.0
+## [0.96.0] - 2015-03-21
 
 - middleware: analytics api for "newest" and "oldest" searches
 - ui: preliminary access to analytics api
 
-## 2015-02-26 0.95.5
+## [0.95.5] - 2015-02-26
 
 - middleware: fall back to Espacenet for DE- and US-fulltexts
 
-## 2015-02-26 0.95.4
+## [0.95.4] - 2015-02-26
 
 - middleware: implement asciifolding for FulltextPRO
 
-## 2015-02-26 0.95.3
+## [0.95.3] - 2015-02-26
 
 - middleware: fix cache key charset encoding problem by upgrading to Beaker 1.7.0dev
 
-## 2015-02-25 0.95.2
+## [0.95.2] - 2015-02-25
 
 - middleware: fix HTTPS self-signed certificate validation problem for Python >= 2.7.9, see PEP 476
 - auth: turn off open access to “kindcodes” api
 - ui: fix query history display after creating new project
 - ui: fix event listening when creating ProjectChooserView instances
 
-## 2015-02-10 0.95.1
+## [0.95.1] - 2015-02-10
 
 - middleware: improve pdf bulk delivery: include report.txt into zip archive, be graceful for invalid patent numbers
 
-## 2015-02-10 0.95.0
+## [0.95.0] - 2015-02-10
 
 - ui: fix “wipe database”
 - ui: improve performance when adding many result numbers to document collection
 - middleware: use MongoDB GridFS for storing large binary static resources from upstream to prevent DocumentTooLarge errors
 
-## 2015-02-10 0.94.3
+## [0.94.3] - 2015-02-10
 
 - ui: enhance show-/hide-mechanics of paging components et al.
 
-## 2015-02-10 0.94.2
+## [0.94.2] - 2015-02-10
 
 - middleware: fix case sensitivity problem in fulltext expression parser for FulltextPRO
 
-## 2015-02-10 0.94.1
+## [0.94.1] - 2015-02-10
 
 - ui: fix ui lockup issues with new query history chooser
 
-## 2015-01-25 0.94.0
+## [0.94.0] - 2015-01-25
 
 - ui: major improvements to query history subsystem
 
-## 2015-01-23 0.93.3
+## [0.93.3] - 2015-01-23
 
 - middleware: minor but important enhancements to FulltextPRO query expression parser
 
-## 2015-01-23 0.93.2
+## [0.93.2] - 2015-01-23
 
 - ui: fix typo in main template introduced when doing the document error template in a hurry
 
-## 2015-01-23 0.93.1
+## [0.93.1] - 2015-01-23
 
 - ui: fix/enhance rendering of application reference and priority claims
 
-## 2015-01-23 0.93.0
+## [0.93.0] - 2015-01-23
 
 - ui: fix display problem for documents without “patent-classification” attribute, this occurred with documents from e.g. B60N3/02, B60N3/10
 - ui: display placeholder on exception in central document item template
@@ -1420,11 +1436,11 @@
 - ui: fix display problem for documents without “classification-ipcr” attribute
 - ui: enhance rendering of application reference and priority claims
 
-## 2015-01-21 0.92.0
+## [0.92.0] - 2015-01-21
 
 - ui: offer adding all numbers to basket after fetching result numberlist
 
-## 2015-01-21 0.91.0
+## [0.91.0] - 2015-01-21
 
 - middleware: enhance ops usage api (differentiate between "ago" and "current" - per period)
 - middleware: uppercase patentnumber when searching at FulltextPRO
@@ -1437,62 +1453,62 @@
 - middleware: username (email) should always be lowercase
 - middleware: admin api: filter email addresses by tag: /api/admin/users/emails?tag=vdpm
 
-## 2015-01-20 0.90.3
+## [0.90.3] - 2015-01-20
 
 - middleware: increase timeout for XmlRpcTimeoutServer (DEPATISconnect) from 8 to 15 seconds
 
-## 2015-01-20 0.90.2
+## [0.90.2] - 2015-01-20
 
 - ui: distinguish between erroneous or empty responses to on-demand requests for abstracts at DEPATISconnect
 - middleware: attempt to detect when searching at FulltextPRO fails due to invalid session and relogin again
 - middleware: make FulltextPRO expression parser handle more expressions from the wild
 
-## 2015-01-19 0.90.1
+## [0.90.1] - 2015-01-19
 
 - middleware: make fieldnames case insensitive at FulltextPRO expression translator
 - middleware: unicode support for FulltextPRO expression translator
 
-## 2015-01-19 0.90.0
+## [0.90.0] - 2015-01-19
 
 - ui: copy comfort form contents to clipboard, clear comfort form values
 
-## 2015-01-19 0.89.1
+## [0.89.1] - 2015-01-19
 
 - middleware: fix keyword trimming at FulltextPRO expression converter
 
-## 2015-01-19 0.89.0
+## [0.89.0] - 2015-01-19
 
 - middleware: major enhancements to FulltextPRO expression translator re. unqualified search expressions, tests
 - middleware: enable new FulltextPRO expression translator on all inputs for fields "Class" and "Full text"
 
-## 2015-01-18 0.88.1
+## [0.88.1] - 2015-01-18
 
 - middleware: fixes to FultextPRO expression enhancements
 
-## 2015-01-18 0.88.0
+## [0.88.0] - 2015-01-18
 
 - middleware: enhance FulltextPRO comfort form capabilities for "Class" expressions
 - middleware: enhance FulltextPRO comfort form capabilities for “Full text” expressions
 - tests: tests for enhanced FulltextPRO cql expressions and parser refinements
 
-## 2015-01-17 0.87.4
+## [0.87.4] - 2015-01-17
 
 - middleware: enhance timeout behavior at DEPATISconnect upstream
 
-## 2015-01-15 0.87.3
+## [0.87.3] - 2015-01-15
 
 - middleware: fix "DEPATISconnect alternatives" routine
 
-## 2015-01-14 0.87.2
+## [0.87.2] - 2015-01-14
 
 - ui: don’t display FulltextPRO query in expert mode, unless using “debug=true”
 - ui: warning message re. capping the first 10 elements also should appear when exploring the citation environment in main bibliographic view
 
-## 2015-01-14 0.87.1
+## [0.87.1] - 2015-01-14
 
 - ui: reactivate feature "Documents citing same citations"
 
-## 2015-01-14 0.87.0
+## [0.87.0] - 2015-01-14
 
 - middleware: reverse kindcode fixing for DE documents at DEPATISconnect
 - middleware: enhance patent number normalization for old US publications, e.g. US000000024087E => USRE24087E
@@ -1502,21 +1518,21 @@
 - middleware: enhance/fix FulltextPRO fulltext search field
 - ui: display limits of datasource in “fetch result numbers” dialog
 
-## 2015-01-13 0.86.2
+## [0.86.2] - 2015-01-13
 
 - middleware: enhanced patentnumber- and kindcode-normalization for offices AR, GE, IT and ES
 - middleware: enhanced patentnumber- and kindcode-normalization for office DE, esp. reg. older german publications
 
-## 2015-01-12 0.86.1
+## [0.86.1] - 2015-01-12
 
 - authentication: restrict access to admin api
 - admin api: add endpoint for inquiring email addresses of all users
 
-## 2015-01-12 0.86.0
+## [0.86.0] - 2015-01-12
 
 - middleware: FulltextPRO user impersonation / multi-tenancy
 
-## 2015-01-12 0.85.0
+## [0.85.0] - 2015-01-12
 
 - middleware: number normalization: AT362828E should be returned as AT362828T for querying at OPS
 - middleware/ui: ops upstream datasource crawler for fetching complete list of publication numbers, user interface
@@ -1524,7 +1540,7 @@
 - middleware/ui: numberlist crawler for DEPATISnet
 - middleware/ui: numberlist crawler for FulltextPRO
 
-## 2015-01-09 0.84.0
+## [0.84.0] - 2015-01-09
 
 - tests: add tests for patent number normalization routines
 - tests: adapt tests for patent number normalization routines to enhancements of normalization algorithms for AT- and JP-offices
@@ -1532,19 +1548,19 @@
 - middleware: number normalization for e.g. BR000PI0507004A
 - ui: permit definition of short user-defined keywords (0 chars minimum)
 
-## 2015-01-09 0.83.2
+## [0.83.2] - 2015-01-09
 
 - middleware: reject bad search syntax in FulltextPRO fulltext field
 
-## 2015-01-09 0.83.2
+## [0.83.2] - 2015-01-09
 
 - ui: enhance document viewport detection reg. hotkey behaviour; should properly work on last item in list now
 
-## 2015-01-09 0.83.1
+## [0.83.1] - 2015-01-09
 
 - middleware: finally remove last hack against FulltextPRO deficiencies reg. ipc- vs. cpc-classes
 
-## 2015-01-08 0.83.0
+## [0.83.0] - 2015-01-08
 
 - middleware: increase DEPATISconnect service run_acquisition request timeout from 3 to 8 seconds;
   hopefully this improves the 502/504 http errors occurring on production
@@ -1556,84 +1572,84 @@
 - ui: cache "get_numbers" on basket model, this would be called on each "link_document"
 - ui: enhance behavior for hitting page bottom when scrolling to next item, simplify code
 
-## 2015-01-06 0.82.2
+## [0.82.2] - 2015-01-06
 
 - dummy release
 
-## 2015-01-06 0.82.1
+## [0.82.1] - 2015-01-06
 
 - ui: properly catch condition when there's no family information available
 
-## 2015-01-06 0.82.0
+## [0.82.0] - 2015-01-06
 
 - ui: add ECMAScript 6 compatibility shim
 - ui: explore citation environment of all cited references aggregated across all family members
 - ui: highlighting for family citations
 
-## 2015-01-06 0.81.3
+## [0.81.3] - 2015-01-06
 
 - middleware: cleanup host-based constraints in parameter firewall
 - middleware: fix keyword extraction from FulltextPRO fulltext field containing boolean expressions
 
-## 2015-01-06 0.81.2
+## [0.81.2] - 2015-01-06
 
 - middleware: enhance FulltextPRO IPC/CPC class woes
 
-## 2015-01-05 0.81.1
+## [0.81.1] - 2015-01-05
 
 - ui: fix keyword decoding for complex queries
 
-## 2015-01-05 0.81.0
+## [0.81.0] - 2015-01-05
 
 - middleware: bug: “just one IPC class works with FulltextPRO”; another fix for “modern mode => legacy mode”
 - middleware/ui: number normalization for numberlists
 
-## 2015-01-05 0.80.0
+## [0.80.0] - 2015-01-05
 
 - ui: slightly enhance layout of “references cited (56)” data
 - ui: scroll to top of window after paging
 - ui: pagedown/pageup (space/shift+space) navigation now also utilizes paging when overdrawing
 - ui: enhance scrolling- and paging-behaviors
 
-## 2015-01-05 0.79.0
+## [0.79.0] - 2015-01-05
 
 - ui: fix direct numberlist mode for internet explorer
 - middleware: fix FulltextPRO query generation (deactivated "modern mode" due to problems with "FulltextPRO" query parser)
 - ui: shortcut button for jumping from bibliographic data directly to the “Family » Citations” tab
 
-## 2015-01-04 0.78.0
+## [0.78.0] - 2015-01-04
 
 - auth: fix authentication.lua re. “came_from”
 - ui: "family citations" prototype
 
-## 2015-01-04 0.77.1
+## [0.77.1] - 2015-01-04
 
 - ui: minor tweaks to custom highlighting style
 
-## 2015-01-04 0.77.0
+## [0.77.0] - 2015-01-04
 
 - auth: fix "came_from" functionality
 
-## 2015-01-04 0.76.0
+## [0.76.0] - 2015-01-04
 
 - ui: enhance custom highlighting style
 
-## 2015-01-04 0.75.0
+## [0.75.0] - 2015-01-04
 
 - ui: display badges for patentsearch-staging and -develop
 - ui: extend copyright line to current year (2015)
 - ui: enable all modules in development mode
 
-## 2015-01-04 0.74.0
+## [0.74.0] - 2015-01-04
 
 - ui: fix - highlighting stopped working when displaying document details (claims, description)
 - ui: enhance custom highlighting
 
-## 2014-12-16 0.73.0
+## [0.73.0] - 2014-12-16
 
 - ui: individual keyword highlighting - prototype
 
-## 2014-12-15 0.72.0
+## [0.72.0] - 2014-12-15
 
 - middleware: propagate userid upstream to middleware and resolve user detail information from MongoDB
 - middleware: use OPS credentials from user details, otherwise fall back to Elmyra OPS credentials
@@ -1641,23 +1657,23 @@
 - middleware: per-user, per-day metrics for upstream transfer volume
 - middleware: use "modules" info from user details for computing allowed access to FulltextPRO
 
-## 2014-12-14 0.71.4
+## [0.71.4] - 2014-12-14
 
 - middleware: fix FulltextPRO error messages
 
-## 2014-12-10 0.71.3
+## [0.71.3] - 2014-12-10
 
 - middleware: fix OPS applicant family analytics
 
-## 2014-12-10 0.71.2
+## [0.71.2] - 2014-12-10
 
 - middleware: deactivate enhanced flexible class querying at FulltextPRO due to upstream regressions
 
-## 2014-12-10 0.71.1
+## [0.71.1] - 2014-12-10
 
 - middleware: fix OPS applicant family analytics
 
-## 2014-12-10 0.71.0
+## [0.71.0] - 2014-12-10
 
 - middleware: OPS applicant family analytics enhancements: word- and image-counts
 - middleware: enhance query expression utility service for “applicant” field, e.g. “MAMMUT SPORTS GROUP AG”
@@ -1668,26 +1684,26 @@
 - middleware: make umlauts work at FulltextPRO, e.g. applicant=Kärcher
 - middleware: OPS applicant family analytics enhancements: designated states
 
-## 2014-12-08 0.70.1
+## [0.70.1] - 2014-12-08
 
 - middleware: fix "FulltextPRO" CPC classes import
 
-## 2014-12-08 0.70.0
+## [0.70.0] - 2014-12-08
 
 - middleware: integrate "FulltextPRO" CPC classes
 
-## 2014-12-05 0.69.0
+## [0.69.0] - 2014-12-05
 
 - middleware: OPS applicant family analytics prototype
 
-## 2014-12-04 0.68.0
+## [0.68.0] - 2014-12-04
 
 - middleware: honor "bi=" fieldname in comfort form fulltext search expression
 - middleware: minor fix for problems with umlauts in “inventor” field in comfort form
 - ui: don’t close document view when switching regions to fix lost event listeners
 - ui: link non-patent-literature citations to search.crossref.org
 
-## 2014-12-02 0.67.0
+## [0.67.0] - 2014-12-02
 
 - middleware: propagate error message from "FulltextPRO" search to user interface
 - ui: reset document model on error while avoiding double rendering on initial page load
@@ -1701,19 +1717,19 @@
 - middleware/ui: fix/enhance query expression building experience
 - middleware: propagate error message about unknown IPC class from FulltextPRO comfort form
 
-## 2014-12-01 0.66.0
+## [0.66.0] - 2014-12-01
 
 - middleware: allow simple boolean expressions (e.g. ti=bildschirm and ab=fahrzeug) in comfort form for FulltextPRO search
 
-## 2014-11-24 0.65.1
+## [0.65.1] - 2014-11-24
 
 - fix depatisconnect adapter
 
-## 2014-11-24 0.65.0
+## [0.65.0] - 2014-11-24
 
 - remove beta badge
 
-## 2014-11-18 0.64.0
+## [0.64.0] - 2014-11-18
 
 - ui: display other classifications (UC, FI, FTERM)
 - middleware: enhance timeout behavior when downloading PDF documents (1 second)
@@ -1721,97 +1737,97 @@
   (title, abstract, claim, description) to search at "FulltextPRO" backend
 - ui: fullscreen mode feature
 
-## 2014-11-17 0.63.0
+## [0.63.0] - 2014-11-17
 
 - ui: display application number
 
-## 2014-11-16 0.62.3
+## [0.62.3] - 2014-11-16
 
 - ui: remove application date from document header area
 
-## 2014-11-16 0.62.2
+## [0.62.2] - 2014-11-16
 
 - ui: don't use tables with full borders
 
-## 2014-11-16 0.62.1
+## [0.62.1] - 2014-11-16
 
 - ui: improve display of inpadoc patent family (compact)
 
-## 2014-11-16 0.62.0
+## [0.62.0] - 2014-11-16
 
 - ui/middleware: display inpadoc patent family
 
-## 2014-11-15 0.61.2
+## [0.61.2] - 2014-11-15
 
 - ui: fix database import on Windows
 
-## 2014-11-14 0.61.1
+## [0.61.1] - 2014-11-14
 
 - ui: fix collectionView / listRegion display woes
 
-## 2014-11-14 0.61.0
+## [0.61.0] - 2014-11-14
 
 - ui/middleware: new result view showing all search results from FulltextPRO
 
-## 2014-11-12 0.60.0
+## [0.60.0] - 2014-11-12
 
 - ui/middleware: display nice error message if "FulltextPRO" is in maintenance mode
 
-## 2014-11-12 0.59.1
+## [0.59.1] - 2014-11-12
 
 - ui: try to make hotkeys work from inside input fields by delaying setup
 
-## 2014-11-12 0.59.0
+## [0.59.0] - 2014-11-12
 
 - ui: disable google datasource activation shortcut on production
 
-## 2014-11-12 0.58.0
+## [0.58.0] - 2014-11-12
 
 - middleware: apply number normalization to results from FulltextPRO, enhance number normalization for JP documents
 
-## 2014-11-11 0.57.0
+## [0.57.0] - 2014-11-11
 
 - ui: renamed “also published as” to “full cycle”
 - ftpro backend: use textsearch with fullfamily="false" to satisfy customer requirement
 - ftpro backend: apply intermediary hack to allow for simple concatenation with “and” or
   “or” operators of class search expression in comfort form
 
-## 2014-11-09 0.56.0
+## [0.56.0] - 2014-11-09
 
 - ui: enhance hotkey handling
 - ui: update jquery.hotkeys.js
 - ui: add feature to query by numberlist
 
-## 2014-11-08 0.55.1
+## [0.55.1] - 2014-11-08
 
 - ui: enhancements to zoomed form field hotkey handling
 
-## 2014-11-08 0.55.0
+## [0.55.0] - 2014-11-08
 
 - ui: comfort form input field zooming and hotkey improvements
 
-## 2014-11-07 0.54.0
+## [0.54.0] - 2014-11-07
 
 - ui: make google datasource invisible by default
 
-## 2014-11-07 0.53.0
+## [0.53.0] - 2014-11-07
 
 - ui/middleware: lazy acquisition of german abstracts for DE documents from DEPATISconnect
 
-## 2014-11-06 0.52.0
+## [0.52.0] - 2014-11-06
 
 - ui: enhance and stabilize query behavior, user experience and keyword propagation
 
-## 2014-11-06 0.51.0
+## [0.51.0] - 2014-11-06
 
 - ui: full-cycle mode chooser
 - middleware: allow searching for discrete ipc classes at FulltextPRO
 
-## 2014-11-06 0.50.1
+## [0.50.1] - 2014-11-06
 
 - ui: fix minor typo
 
-## 2014-11-06 0.50.0
+## [0.50.0] - 2014-11-06
 
 - ui: fix ftpro keyword propagation
 - ui: change text on login form: beta => 14 day trial
@@ -1819,12 +1835,12 @@
 - ui/middleware: integrated Google Patents
 - ui/middleware: lots of refactoring
 
-## 2014-11-05 0.49.0
+## [0.49.0] - 2014-11-05
 
 - ui/middleware: fix for weird Chrome bug: "X-PatZilla-Query-Keywords" headers are recieved duplicated
 - ui: paging layout overflow fix for Internet Explorer
 
-## 2014-11-05 0.47.0
+## [0.47.0] - 2014-11-05
 
 - ui: fix: only set query and keywords if non-empty after computing query expression
 - deployment: whitelist FulltextPRO for domain patentsearch.vdpm.elmyra.de
@@ -1833,55 +1849,55 @@
 - ui: cosmetic fixes
 - ui: deactivate Export (Report) functionality
 
-## 2014-10-08 0.46.0
+## [0.46.0] - 2014-10-08
 
 - middleware/ui: compute keywords from comfort form field values if datasource=ftpro
 - middleware/ui: enhance error handling on invalid field values in "FulltextPRO" comfort form
 - middleware: enable "FulltextPRO" IPC class querying with right truncation, e.g. H04L29\*
 
-## 2014-10-08 0.45.0
+## [0.45.0] - 2014-10-08
 
 - middleware/ui: connect comfort search form with ftpro datasource
 - middleware: "FulltextPRO" concordance subsystem for resolving countries and ipc classes
 
-## 2014-10-07 0.44.2
+## [0.44.2] - 2014-10-07
 
 - middleware: activate ftpro query caching
 - ui: just parse ftpro results if result count >0
 
-## 2014-10-07 0.44.1
+## [0.44.1] - 2014-10-07
 
 - rename file for an attempt on dependency mungling
 
-## 2014-10-07 0.44.0
+## [0.44.0] - 2014-10-07
 
 - middleware: lowlevel adapter to search provider "SIP/FulltextPRO"
 - ui/middleware: integrate "FulltextPRO" search provider into user interface
 
-## 2014-10-04 0.43.2
+## [0.43.2] - 2014-10-04
 
 - middleware: when performing patentnumber normalization, strip leading zeros from JP document numbers
   (DEPATISnet yields numbers like JP002011251389A)
 
-## 2014-09-12 0.43.1
+## [0.43.1] - 2014-09-12
 
 - fix pdf url at new “also published as” bibliographic data
 
-## 2014-09-12 0.43.0
+## [0.43.0] - 2014-09-12
 
 - data: stay in full-cycle mode, but only use first result document as representative one
 - data: enrich representative document with "also published as" bibliographic data
 - ui: display “also published as” information
 
-## 2014-09-05 0.42.0
+## [0.42.0] - 2014-09-05
 
 - api: endpoint for inquiring all publication kindcodes by publication reference
 
-## 2014-08-07 0.41.0
+## [0.41.0] - 2014-08-07
 
 - fix highlighting for descriptions from DEPATISconnect
 
-## 2014-08-04 0.40.0
+## [0.40.0] - 2014-08-04
 
 - middleware: api endpoint for downloading a zip archive of multiple pdf documents
 - ui: wire multiple pdf zip archive download
@@ -1889,13 +1905,13 @@
 - ui/middleware: lots of minor tweaks, more icons for notifications, wording
 - ui: import and share numberlist from/via clipboard
 
-## 2014-08-03 0.39.0
+## [0.39.0] - 2014-08-03
 
 - ui: improve field autofocus behavior
 - ui: switch to expert mode when receiving url parameter ?query=
 - middleware: fix UserHistory.userid uniqueness
 
-## 2014-08-03 0.38.0
+## [0.38.0] - 2014-08-03
 
 - ui: fix statusline margin
 - middleware: fix path to pdftk
@@ -1915,7 +1931,7 @@
 - middleware: record user logins with timestamp in preparation to "daily usage plan"
 - ui: improve field autofocus behavior
 
-## 2014-08-01 0.37.0
+## [0.37.0] - 2014-08-01
 
 - ui fix: query history stopped being submittable
 - ui: make highlighting yellow hurt less
@@ -1929,7 +1945,7 @@
 - ui: print mode fixes
 - ui: enhance notifications
 
-## 2014-08-01 0.36.0
+## [0.36.0] - 2014-08-01
 
 - ui/data: properly deserialize ops response reg. nested results
 - ui: compute cql query from comfort form fields already when switching tabs
@@ -1941,18 +1957,18 @@
 - ui: more action button enhancements
 - ui: put comment button right next to "Biblio, Claims, Desc"
 
-## 2014-08-01 0.35.0
+## [0.35.0] - 2014-08-01
 
 - middleware: run ops search with "full-cycle" to retrieve A3 and B1 documents and more
 
-## 2014-07-31 0.34.0
+## [0.34.0] - 2014-07-31
 
 - ui: refactor query builder to separate component
 - ui: introduce field-based query builder (comfort flavor)
 - ui: update cql field chooser for DEPATISnet
 - ui: change font for basket display
 
-## 2014-07-16 0.33.0
+## [0.33.0] - 2014-07-16
 
 - ui: fix patoffice integration; submit basket content without rating stars
 - ui: fix broken inline links; don't propagate "datasource=depatisnet”, but explicitly switch to “datasource=ops” instead
@@ -1961,35 +1977,35 @@
 - auth: use "Secure" for making cookies https-only
 - middleware/auth: timestamps for User (created, modified)
 
-## 2014-07-14 0.32.0
+## [0.32.0] - 2014-07-14
 
 - auth/identity/ui: propagate user tags to middleware, implement user create form; only permit for elmyra staff
 
-## 2014-07-14 0.31.4
+## [0.31.4] - 2014-07-14
 
 - minor fixes and updates
 
-## 2014-07-14 0.31.3
+## [0.31.3] - 2014-07-14
 
 - middleware: "RNG must be re-initialized after fork()" fixing again
 
-## 2014-07-14 0.31.2
+## [0.31.2] - 2014-07-14
 
 - middleware: fix nasty "AssertionError: PID check failed. RNG must be re-initialized after fork(). Hint: Try Random.atfork()"
   error with opaque parameter subsystem
 
-## 2014-07-14 0.31.1
+## [0.31.1] - 2014-07-14
 
 - auth/ui: tweak login form, fix cookie renewal
 
-## 2014-07-14 0.31.0
+## [0.31.0] - 2014-07-14
 
 - auth/ui: make login screen more appealing
 - auth/ui: sign out with button
 - ui: permalink to current query
 - auth: always permit access to “patentview” domains
 
-## 2014-07-14 0.30.0
+## [0.30.0] - 2014-07-14
 
 - infrastructure: enable multi-site deployment
 - middleware: improve serving of vanity urls vs. favicon.ico
@@ -2003,7 +2019,7 @@
 - auth: authenticate against identity service, propagate userid/username to upstream service via http headers
 - auth/ui: sign out with button
 
-## 2014-07-10 0.29.0
+## [0.29.0] - 2014-07-10
 
 - middleware: make cheshire3 cql parser unicode aware
 
@@ -2046,23 +2062,23 @@
 
 - ui: multicolor keyword highlighting
 
-## 2014-07-04 0.28.0
+## [0.28.0] - 2014-07-04
 
 - middleware: fix charset encoding when propagating cql query to DEPATISnet
   and extracting keywords; enhance keyword processing
 
-## 2014-07-03 0.27.0
+## [0.27.0] - 2014-07-03
 
 - middleware: updated cheshire cql parser from upstream re. “style: PEP8 fixes for core modules”
 - middleware: make cheshire cql parser smarter by allowing value shortcut notations
   like 'index=(term)' or 'index=(term1 and term2 or term3)'
 - middleware: tests for value shortcut notation extension of cheshire cql parser
 
-## 2014-06-24 0.26.1
+## [0.26.1] - 2014-06-24
 
 - ui: fix query-links in liveview mode
 
-## 2014-06-24 0.26.0
+## [0.26.0] - 2014-06-24
 
 - ui: add "keyboarder" library
 - ui: add “list-group” css from bootstrap3
@@ -2070,11 +2086,11 @@
 - ui: add hotkey overview to help page
 - ui: fix/improve inline query-link parameter building
 
-## 2014-06-24 0.25.1
+## [0.25.1] - 2014-06-24
 
 - fix/improve build and deployment infrastructure
 
-## 2014-06-24 0.25.0
+## [0.25.0] - 2014-06-24
 
 - ui, middleware: user-facing error messages for opaque parameter subsystem
 - ui: only push url parameters to history api if they differ from their defaults
@@ -2092,42 +2108,42 @@
 - ui: basket sharing via email: improve content details
 - ui: improve history api interaction
 
-## 2014-06-22 0.24.3
+## [0.24.3] - 2014-06-22
 
 - ui: attempt to fix link expiry display
 
-## 2014-06-22 0.24.2
+## [0.24.2] - 2014-06-22
 
 - release release
 
-## 2014-06-22 0.24.1
+## [0.24.1] - 2014-06-22
 
 - ui, middleware: propagate metadata of signed opaque parameter token downstream to show link expiry time (ttl) in user interface
 
-## 2014-06-22 0.24.0
+## [0.24.0] - 2014-06-22
 
 - ui, parameters: add button to popover for opening permalinks, tune urlcleaner regex
 - ui: added “ZeroClipboard 2.1.2”
 - ui: add button to copy permalink to clipboard
 
-## 2014-06-22 0.23.4
+## [0.23.4] - 2014-06-22
 
 - ui, parameters: fix bootstrapping via "numberlist" query parameter
 
-## 2014-06-22 0.23.3
+## [0.23.3] - 2014-06-22
 
 - ui: minor fix when displaying the current project name without having one
 - ui: increased default opaque parameter ttl to 24 hours
 
-## 2014-06-22 0.23.2
+## [0.23.2] - 2014-06-22
 
 - ui: attempt to fix opaque parameter mechanics for inline “query-link”s
 
-## 2014-06-22 0.23.1
+## [0.23.1] - 2014-06-22
 
 - ui: attempt to fix permalinks re. baseurl linking
 
-## 2014-06-22 0.23.0
+## [0.23.0] - 2014-06-22
 
 - middleware: add “translogger” to development.ini to have an access.log
 - ui: clean huge url parameters like “database” or “op” from url at an early stage using the HTML5 history API to avoid referrer spam
@@ -2139,41 +2155,41 @@
 - ui: improve permalink mechanics
 - middleware: deactivate translogger (for access.log)
 
-## 2014-06-15 0.22.2
+## [0.22.2] - 2014-06-15
 
 - ui: add “lz-string” library
 - ui: compress "data" url with "lz-string"
 
-## 2014-06-15 0.22.1
+## [0.22.1] - 2014-06-15
 
 - ui, middleware: fix viewer lockdown mode for patentview.elmyra.de
 
-## 2014-06-15 0.22.0
+## [0.22.0] - 2014-06-15
 
 - middleware: attempt to fix url routing re. undesired infinite redirect loops
 - middleware: bind host=patentview.elmyra.de to mode=liveview and title=Patent view
 - ui: interactively generate opaque permalinks
 - ui: use "opaquelinks" subsystem for review-in-liveview-with-ttl permalinks
 
-## 2014-06-15 0.21.1
+## [0.21.1] - 2014-06-15
 
 - ui, middleware: deployment aftermath fixes (setup.py dependencies, config.js woes)
 
-## 2014-06-15 0.21.0
+## [0.21.0] - 2014-06-15
 
 - middleware, ui: "opaquelinks" subsystem on top of JSON Web Tokens
 - ui: use "opaquelinks" subsystem for generating inline links in liveview mode
 - ui, middleware: major parameter fiddling overhaul
 - ui: enable fanstatic minified mode
 
-## 2014-06-13 0.20.1
+## [0.20.1] - 2014-06-13
 
 - ui \[fix\]: don't rebuild comments everytime list gets focus
 - ui, ux: improve post database wipe experience
 - ui: fix document color indicator when document is just added to basket, without any score or dismiss flag set
 - ui, ux: display activity indicator and permalink buttons in liveview
 
-## 2014-06-13 0.20.0
+## [0.20.0] - 2014-06-13
 
 - ui: disable autofocus of query textarea on page load
 - ui, storage: refactor database import, export, reset
@@ -2187,14 +2203,14 @@
 - ui: permalink button for liveview mode
 - ui: propagate state of (mode, context, project, datasource=ops) into query parameters of inline links
 
-## 2014-06-12 0.19.0
+## [0.19.0] - 2014-06-12
 
 - ui: improved application vs. project bootstrapping
 - ui: improved quick notification helper
 - ui, storage: database import
 - ui, storage: improve backup format
 
-## 2014-06-12 0.18.0
+## [0.18.0] - 2014-06-12
 
 - ux: make the pdf open on shift+p
 - ui, storage: update backbone-relational to b8ab71a449ff (2014-06-10)
@@ -2204,7 +2220,7 @@
 - js: add Blob.js and FileSaver.js for saving files locally without user interaction
 - ui, storage: database export, database wipe
 
-## 2014-06-09 0.17.0
+## [0.17.0] - 2014-06-09
 
 - ui: color indicator for score/dismiss state
 - ui: improve document header layout
@@ -2216,7 +2232,7 @@
     - alt+shift+e, alt+shift+d: open epo register re. dpma register
     - shift+c: open ccd viewer
 
-## 2014-06-09 0.16.1
+## [0.16.1] - 2014-06-09
 
 - ui: fix "review" regression
 - ui: rename OPS => EPO, DEPATISnet => DPMA, adapt hotkeys
@@ -2227,7 +2243,7 @@
 - ui: improve document header layout
 - ui: improve rating widget layout
 
-## 2014-06-09 0.16.0
+## [0.16.0] - 2014-06-09
 
 - ux: new quick- and vanity urls
   : - /publicationdate/2013-03-03/2013-04-03
@@ -2241,7 +2257,7 @@
 - ui: rating widget for BasketEntryModel
 - ui, storage: add title of selected document to BasketEntryModel
 
-## 2014-06-08 0.15.0
+## [0.15.0] - 2014-06-08
 
 - ui: add “notify.js”
 - ui: improve basket, add BasketEntryModel
@@ -2253,19 +2269,19 @@
 - ux: hotkeys + and - for adding/removing the document in viewport to/from basket
 - ux: snapped scrolling with spacebar
 
-## 2014-06-07 0.14.0
+## [0.14.0] - 2014-06-07
 
 - attempt to fix result list pdf export
 - ui: move project chooser above basket
 - ui: cql history chooser
 
-## 2014-06-05 0.13.1
+## [0.13.1] - 2014-06-05
 
 - ui: improve layout of publication date and application date
 - ui: fix missing popover after switching inline detail view
 - ui: disable button which shows basket entry count
 
-## 2014-06-04 0.13.0
+## [0.13.0] - 2014-06-04
 
 - ui: don't display application number
 - ui: improve header title style
@@ -2279,7 +2295,7 @@
 - ui: proper highlighting for description and claims
 - ui: "Add all" action for adding the whole page of shown documents to the basket
 
-## 2014-06-03 0.12.0
+## [0.12.0] - 2014-06-03
 
 - limit citatory query to 10 items due to ops restriction
 - ui: modify/extend citation link buttons
@@ -2289,17 +2305,17 @@
 - ui: display priority claims
 - ui: display application number
 
-## 2014-06-02 0.11.0
+## [0.11.0] - 2014-06-02
 
 - ui: propagate project context across inline query links
 - ui: share basket via email
 - ui: link to citatory documents
 
-## 2014-05-26 0.10.4
+## [0.10.4] - 2014-05-26
 
 - ui, storage: fix nasty bug with basket.remove operation
 
-## 2014-05-26 0.10.3
+## [0.10.3] - 2014-05-26
 
 - meta: add OpenSearch description
 - ui, storage: improved robustness, honor asynchronous callback flow
@@ -2307,16 +2323,16 @@
 - ui: reposition and redesign project chooser
 - ui: trigger project reload when window gets focus
 
-## 2014-05-24 0.10.2
+## [0.10.2] - 2014-05-24
 
 - ui, storage: [fix] automatically update the "project.modified" attribute when manipulating the basket
 
-## 2014-05-24 0.10.1
+## [0.10.1] - 2014-05-24
 
 - ui: make "modified" attribute humanly readable in project chooser widget
 - ui, storage: automatically update the "project.modified" attribute when manipulating the basket
 
-## 2014-05-24 0.10.0
+## [0.10.0] - 2014-05-24
 
 - storage: update to recent localForage library
 - storage: add backbone-relational library
@@ -2332,7 +2348,7 @@
   \- properly string project-/basket-relationships and -behaviors together
   \- patch localforge.backbone.js to make things actually work (weird thing)
 
-## 2014-05-24 0.9.0
+## [0.9.0] - 2014-05-24
 
 - ui, middleware: propagate ops-specific fulltext fields to keyword highlighter
 - ui: link to DEPATISnet PDF
@@ -2350,11 +2366,11 @@
 - ui: add “bootbox” library
 - ui: add basket share button (dummy)
 
-## 2014-05-21 0.8.1
+## [0.8.1] - 2014-05-21
 
 - link javascript resources
 
-## 2014-05-20 0.8.0
+## [0.8.0] - 2014-05-20
 
 - ui: bind search to meta+return and ctrl+return keys
 - ui: use explicit clipboard/query transformation (remove on.paste handler, add button)
@@ -2378,48 +2394,48 @@
     - ctrl+shift+d: switch to datasource=depatisnet
     - ctrl+shift+r: switch to review mode
 
-## 2014-05-15 0.7.4
+## [0.7.4] - 2014-05-15
 
 - update jquery.hotkeys.js
 - ui: remove "beta" badge
 - ui: bind search to hyper+return and ctrl+return keys
 
-## 2014-05-08 0.7.3
+## [0.7.3] - 2014-05-08
 
 - DEPATISnet integration: more fixes
 
-## 2014-05-08 0.7.2
+## [0.7.2] - 2014-05-08
 
 - DEPATISnet integration: minor fixes
 
-## 2014-05-08 0.7.1
+## [0.7.1] - 2014-05-08
 
 - ui, middleware: proper DEPATISnet integration
 - cache search queries for one hour
 
-## 2014-05-07 0.7.0
+## [0.7.0] - 2014-05-07
 
 - search at DPMA DEPATISnet: prototype
 - ui: highlight "bi" search terms in abstract
 
-## 2014-04-02 0.6.7
+## [0.6.7] - 2014-04-02
 
 - fix query parameter backwards compatibility: ship_url vs. ship-url
 
-## 2014-03-22 0.6.6
+## [0.6.6] - 2014-03-22
 
 - fix switch to patentsearch.elmyra.de for /office urls
 
-## 2014-03-22 0.6.5
+## [0.6.5] - 2014-03-22
 
 - ui: drawings-carousel: request image information asynchronously to make result list display snappy again
 - fix direct access url semantics in local development (hack)
 
-## 2014-03-22 0.6.4
+## [0.6.4] - 2014-03-22
 
 - fix direct access url semantics
 
-## 2014-03-22 0.6.3
+## [0.6.3] - 2014-03-22
 
 - ui: add "beta" badge to title
 - ui: drawings-carousel: always request image information to display fully qualified "Drawing #1/2"
@@ -2427,7 +2443,7 @@
 - switch to patentsearch.elmyra.de
 - better url semantics for direct access, e.g. /num/EP666666
 
-## 2014-03-21 0.6.2
+## [0.6.2] - 2014-03-21
 
 - refactor application layout on code level
 - ui: refactor basket into solid marionette component
@@ -2437,11 +2453,11 @@
 - ui: fix link to CCD Viewer (upgrade from /CCD-2.0.0 to /CCD-2.0.4)
 - ui: print/pdf: honor current query and pagesize
 
-## 2014-03-21 0.6.1
+## [0.6.1] - 2014-03-21
 
 - middleware: fix result pdf rendering by using http url instead of https
 
-## 2014-03-16 0.6.0
+## [0.6.0] - 2014-03-16
 
 - api: refactor dpma register jump mechanics and url
 - ui: add link to CCD Viewer
@@ -2455,11 +2471,11 @@
 - ui: print mode layout
 - middleware: export results as pdf using phantomjs
 
-## 2014-03-16 0.5.1
+## [0.5.1] - 2014-03-16
 
 - dev/prod: try to exclude development javascript sources from source package
 
-## 2014-02-23 0.5.0
+## [0.5.0] - 2014-02-23
 
 - ui: fix height-flickering of list entry when new drawing is lazy-loaded into carousel
 - middleware: activate caching of generated pdf documents
@@ -2473,11 +2489,11 @@
 - ui: clipboard modifier intercepts when pasting text into empty query form field
 - dev/prod: uglify main javascript resources
 
-## 2014-02-21 0.4.2
+## [0.4.2] - 2014-02-21
 
 - dev: fix .bumpversion.cfg
 
-## 2014-02-21 0.4.1
+## [0.4.1] - 2014-02-21
 
 - ui: click on document-number in header to navigate to this document
 - ui: enhance pager, display active pagination entry, display current range
@@ -2488,7 +2504,7 @@
 - ui: drawing carousel: show total number of drawings in status line
 - dev: prepare automatic version bumping
 
-## 2014-02-21 0.4.0
+## [0.4.0] - 2014-02-21
 
 - api: add a little cql smartness: wrap cql query string with
   : quotes if query contains spaces and is still unquoted
@@ -2499,20 +2515,20 @@
 - ui: link to family information (INPADOC, OPS)
 - ui: display cited references below abstract
 
-## 2014-02-20 0.3.0
+## [0.3.0] - 2014-02-20
 
 - middleware: create full pdf documents from single pages via ops only
 - ui: offer full pdf document from multiple sources
 - ui/middleware: apply links to applicants, inventors, ipc classes and publication date
 
-## 2014-02-19 0.2.2
+## [0.2.2] - 2014-02-19
 
 - middleware: add DPMAregister smart access subsystem
 - api: publish DPMAregister smart access subsystem, e.g.
   /jump/dpma/register?pn=DE19630877
 - ui: display link to uspto pair
 
-## 2014-02-19 0.2.1
+## [0.2.1] - 2014-02-19
 
 - ui/api: evaluate and display upstream error responses
 - middleware: adjust image level while converting from tiff to png
@@ -2524,7 +2540,7 @@
 - ui: link to legal status information from various patent offices
   (European Patent Register, INPADOC legal status, DPMAregister)
 
-## 2014-02-19 0.2.0
+## [0.2.0] - 2014-02-19
 
 - ui: show alternative text when no drawing image is available instead of broken image symbol
 - ui: download full pdf document from espacenet instead of having single-page images only
@@ -2536,11 +2552,11 @@
   : - search: 5 minutes
     - static: 1 year
 
-## 2014-02-16 0.1.1
+## [0.1.1] - 2014-02-16
 
 - pdf.svg problems: fix MANIFEST, fix setup.py
 
-## 2014-02-16 0.1.0
+## [0.1.0] - 2014-02-16
 
 - api: introduce new image kind "FullDocumentDrawing" which will return
   an url to a high resolution image ("FullDocument") of the first drawing page
@@ -2555,31 +2571,31 @@
 - ui: add tooltips and popovers
 - ui: use english
 
-## 2014-02-01 0.0.12
+## [0.0.12] - 2014-02-01
 
 - api endpoint for retrieving fullimage documents as pdf
 - ui: modal pdf viewer with paging
 
-## 2014-01-14 0.0.11
+## [0.0.11] - 2014-01-14
 
 - api endpoint for retrieving family publications in xml
 
-## 2013-11-26 0.0.10
+## [0.0.10] - 2013-11-26
 
 - add ops oauth client
 - inline display first drawing
 
-## 2013-11-25 0.0.9
+## [0.0.9] - 2013-11-25
 
 - show result count in pagination area
 - application structure refactoring and streamlining
 - prepare inline display of first drawing
 
-## 2013-11-12 0.0.8
+## [0.0.8] - 2013-11-12
 
 - ship-mode=single-bibdata: rename "submit" form button name to "ship_action"
 
-## 2013-10-24 0.0.7
+## [0.0.7] - 2013-10-24
 
 - backpropagate current basket entries into checkbox state
 - display "inventor" attribute
@@ -2590,19 +2606,19 @@
 - route refactoring
 - ui refactoring: more responsive through "twitter bootstrap responsive css"
 
-## 2013-10-14 0.0.6
+## [0.0.6] - 2013-10-14
 
 - fix "abstract" parsing
 
-## 2013-10-14 0.0.5
+## [0.0.5] - 2013-10-14
 
 - fix packaging and deployment issues
 
-## 2013-10-14 0.0.4
+## [0.0.4] - 2013-10-14
 
 - upgrade to 'js.marionette==1.1.0a2'
 
-## 2013-10-14 0.0.3
+## [0.0.3] - 2013-10-14
 
 - moved js.marionette to github
 - enhanced deployment code "make install" reg. versioning
@@ -2612,7 +2628,7 @@
 - simple static paging from 1-200, 25 each
 - spinner icon for showing activity
 
-## 2013-10-09 0.0.2
+## [0.0.2] - 2013-10-09
 
 - changed production.ini port to 9999
 - renamed js.underscore.string to js.underscore_string
@@ -2620,7 +2636,7 @@
 - renamed some ingress query parameters to "ship\_\*"
 - cleaned up url parameter propagation
 
-## 2013-10-09 0.0.1
+## [0.0.1] - 2013-10-09
 
 - initial release
 
@@ -2646,3 +2662,355 @@
 - send "pragma: nocache" for static resources for now
 
 [python-epo-ops-client]: https://pypi.org/project/python-epo-ops-client/
+
+[Unreleased]: https://github.com/ip-tools/patzilla/compare/0.170.0...HEAD
+[0.170.0]: https://github.com/ip-tools/patzilla/compare/0.169.3...0.170.0
+[0.169.3]: https://github.com/ip-tools/patzilla/compare/0.169.2...0.169.3
+[0.169.2]: https://github.com/ip-tools/patzilla/compare/0.169.1...0.169.2
+[0.169.1]: https://github.com/ip-tools/patzilla/compare/0.168.1...0.169.1
+[0.168.1]: https://github.com/ip-tools/patzilla/compare/0.168.0...0.168.1
+[0.168.0]: https://github.com/ip-tools/patzilla/compare/0.167.2...0.168.0
+[0.167.2]: https://github.com/ip-tools/patzilla/compare/0.167.1...0.167.2
+[0.167.1]: https://github.com/ip-tools/patzilla/compare/0.167.0...0.167.1
+[0.167.0]: https://github.com/ip-tools/patzilla/compare/0.166.2...0.167.0
+[0.166.2]: https://github.com/ip-tools/patzilla/compare/0.166.1...0.166.2
+[0.166.1]: https://github.com/ip-tools/patzilla/compare/0.166.0...0.166.1
+[0.166.0]: https://github.com/ip-tools/patzilla/compare/0.165.0...0.166.0
+[0.165.0]: https://github.com/ip-tools/patzilla/compare/0.164.1...0.165.0
+[0.164.1]: https://github.com/ip-tools/patzilla/compare/0.164.0...0.164.1
+[0.164.0]: https://github.com/ip-tools/patzilla/compare/0.163.0...0.164.0
+[0.163.0]: https://github.com/ip-tools/patzilla/compare/0.162.2...0.163.0
+[0.162.2]: https://github.com/ip-tools/patzilla/compare/0.162.1...0.162.2
+[0.162.1]: https://github.com/ip-tools/patzilla/compare/0.162.0...0.162.1
+[0.162.0]: https://github.com/ip-tools/patzilla/compare/0.161.1...0.162.0
+[0.161.1]: https://github.com/ip-tools/patzilla/compare/0.161.0...0.161.1
+[0.161.0]: https://github.com/ip-tools/patzilla/compare/0.160.0...0.161.0
+[0.160.0]: https://github.com/ip-tools/patzilla/compare/0.159.0...0.160.0
+[0.159.0]: https://github.com/ip-tools/patzilla/compare/0.158.0...0.159.0
+[0.158.0]: https://github.com/ip-tools/patzilla/compare/0.157.0...0.158.0
+[0.157.0]: https://github.com/ip-tools/patzilla/compare/0.156.1...0.157.0
+[0.156.1]: https://github.com/ip-tools/patzilla/compare/0.156.0...0.156.1
+[0.156.0]: https://github.com/ip-tools/patzilla/compare/0.155.1...0.156.0
+[0.155.1]: https://github.com/ip-tools/patzilla/compare/0.155.0...0.155.1
+[0.155.0]: https://github.com/ip-tools/patzilla/compare/0.154.0...0.155.0
+[0.154.0]: https://github.com/ip-tools/patzilla/compare/0.153.0...0.154.0
+[0.153.0]: https://github.com/ip-tools/patzilla/compare/0.152.0...0.153.0
+[0.152.0]: https://github.com/ip-tools/patzilla/compare/0.151.0...0.152.0
+[0.151.0]: https://github.com/ip-tools/patzilla/compare/0.150.0...0.151.0
+[0.150.0]: https://github.com/ip-tools/patzilla/compare/0.149.0...0.150.0
+[0.149.0]: https://github.com/ip-tools/patzilla/compare/0.148.1...0.149.0
+[0.148.1]: https://github.com/ip-tools/patzilla/compare/0.148.0...0.148.1
+[0.148.0]: https://github.com/ip-tools/patzilla/compare/0.147.1...0.148.0
+[0.147.1]: https://github.com/ip-tools/patzilla/compare/0.147.0...0.147.1
+[0.147.0]: https://github.com/ip-tools/patzilla/compare/0.146.0...0.147.0
+[0.146.0]: https://github.com/ip-tools/patzilla/compare/0.145.0...0.146.0
+[0.145.0]: https://github.com/ip-tools/patzilla/compare/0.144.0...0.145.0
+[0.144.0]: https://github.com/ip-tools/patzilla/compare/0.143.2...0.144.0
+[0.143.2]: https://github.com/ip-tools/patzilla/compare/0.143.1...0.143.2
+[0.143.1]: https://github.com/ip-tools/patzilla/compare/0.143.0...0.143.1
+[0.143.0]: https://github.com/ip-tools/patzilla/compare/0.142.5...0.143.0
+[0.142.5]: https://github.com/ip-tools/patzilla/compare/0.142.4...0.142.5
+[0.142.4]: https://github.com/ip-tools/patzilla/compare/0.142.3...0.142.4
+[0.142.3]: https://github.com/ip-tools/patzilla/compare/0.142.2...0.142.3
+[0.142.2]: https://github.com/ip-tools/patzilla/compare/0.142.1...0.142.2
+[0.142.1]: https://github.com/ip-tools/patzilla/compare/0.142.0...0.142.1
+[0.142.0]: https://github.com/ip-tools/patzilla/compare/0.141.0...0.142.0
+[0.141.0]: https://github.com/ip-tools/patzilla/compare/0.140.2...0.141.0
+[0.140.2]: https://github.com/ip-tools/patzilla/compare/0.140.1...0.140.2
+[0.140.1]: https://github.com/ip-tools/patzilla/compare/0.140.0...0.140.1
+[0.140.0]: https://github.com/ip-tools/patzilla/compare/0.139.7...0.140.0
+[0.139.7]: https://github.com/ip-tools/patzilla/compare/0.139.6...0.139.7
+[0.139.6]: https://github.com/ip-tools/patzilla/compare/0.139.5...0.139.6
+[0.139.5]: https://github.com/ip-tools/patzilla/compare/0.139.4...0.139.5
+[0.139.4]: https://github.com/ip-tools/patzilla/compare/0.139.3...0.139.4
+[0.139.3]: https://github.com/ip-tools/patzilla/compare/0.139.2...0.139.3
+[0.139.2]: https://github.com/ip-tools/patzilla/compare/0.139.1...0.139.2
+[0.139.1]: https://github.com/ip-tools/patzilla/compare/0.139.0...0.139.1
+[0.139.0]: https://github.com/ip-tools/patzilla/compare/0.138.0...0.139.0
+[0.138.0]: https://github.com/ip-tools/patzilla/compare/0.137.0...0.138.0
+[0.137.0]: https://github.com/ip-tools/patzilla/compare/0.136.0...0.137.0
+[0.136.0]: https://github.com/ip-tools/patzilla/compare/0.135.0...0.136.0
+[0.135.0]: https://github.com/ip-tools/patzilla/compare/0.134.1...0.135.0
+[0.134.1]: https://github.com/ip-tools/patzilla/compare/0.134.0...0.134.1
+[0.134.0]: https://github.com/ip-tools/patzilla/compare/0.133.0...0.134.0
+[0.133.0]: https://github.com/ip-tools/patzilla/compare/0.132.3...0.133.0
+[0.132.3]: https://github.com/ip-tools/patzilla/compare/0.132.2...0.132.3
+[0.132.2]: https://github.com/ip-tools/patzilla/compare/0.132.1...0.132.2
+[0.132.1]: https://github.com/ip-tools/patzilla/compare/0.132.0...0.132.1
+[0.132.0]: https://github.com/ip-tools/patzilla/compare/0.131.0...0.132.0
+[0.131.0]: https://github.com/ip-tools/patzilla/compare/0.130.3...0.131.0
+[0.130.3]: https://github.com/ip-tools/patzilla/compare/0.130.2...0.130.3
+[0.130.2]: https://github.com/ip-tools/patzilla/compare/0.130.1...0.130.2
+[0.130.1]: https://github.com/ip-tools/patzilla/compare/0.130.0...0.130.1
+[0.130.0]: https://github.com/ip-tools/patzilla/compare/0.129.1...0.130.0
+[0.129.1]: https://github.com/ip-tools/patzilla/compare/0.129.0...0.129.1
+[0.129.0]: https://github.com/ip-tools/patzilla/compare/0.128.2...0.129.0
+[0.128.2]: https://github.com/ip-tools/patzilla/compare/0.128.1...0.128.2
+[0.128.1]: https://github.com/ip-tools/patzilla/compare/0.128.0...0.128.1
+[0.128.0]: https://github.com/ip-tools/patzilla/compare/0.127.0...0.128.0
+[0.127.0]: https://github.com/ip-tools/patzilla/compare/0.126.2...0.127.0
+[0.126.2]: https://github.com/ip-tools/patzilla/compare/0.126.1...0.126.2
+[0.126.1]: https://github.com/ip-tools/patzilla/compare/0.126.0...0.126.1
+[0.126.0]: https://github.com/ip-tools/patzilla/compare/0.125.3...0.126.0
+[0.125.3]: https://github.com/ip-tools/patzilla/compare/0.125.2...0.125.3
+[0.125.2]: https://github.com/ip-tools/patzilla/compare/0.125.1...0.125.2
+[0.125.1]: https://github.com/ip-tools/patzilla/compare/0.125.0...0.125.1
+[0.125.0]: https://github.com/ip-tools/patzilla/compare/0.124.0...0.125.0
+[0.124.0]: https://github.com/ip-tools/patzilla/compare/0.123.1...0.124.0
+[0.123.1]: https://github.com/ip-tools/patzilla/compare/0.123.0...0.123.1
+[0.123.0]: https://github.com/ip-tools/patzilla/compare/0.122.0...0.123.0
+[0.122.0]: https://github.com/ip-tools/patzilla/compare/0.121.0...0.122.0
+[0.121.0]: https://github.com/ip-tools/patzilla/compare/0.120.2...0.121.0
+[0.120.2]: https://github.com/ip-tools/patzilla/compare/0.120.1...0.120.2
+[0.120.1]: https://github.com/ip-tools/patzilla/compare/0.120.0...0.120.1
+[0.120.0]: https://github.com/ip-tools/patzilla/compare/0.119.6...0.120.0
+[0.119.6]: https://github.com/ip-tools/patzilla/compare/0.119.5...0.119.6
+[0.119.5]: https://github.com/ip-tools/patzilla/compare/0.119.4...0.119.5
+[0.119.4]: https://github.com/ip-tools/patzilla/compare/0.119.3...0.119.4
+[0.119.3]: https://github.com/ip-tools/patzilla/compare/0.119.2...0.119.3
+[0.119.2]: https://github.com/ip-tools/patzilla/compare/0.119.1...0.119.2
+[0.119.1]: https://github.com/ip-tools/patzilla/compare/0.119.0...0.119.1
+[0.119.0]: https://github.com/ip-tools/patzilla/compare/0.118.0...0.119.0
+[0.118.0]: https://github.com/ip-tools/patzilla/compare/0.117.0...0.118.0
+[0.117.0]: https://github.com/ip-tools/patzilla/compare/0.116.4...0.117.0
+[0.116.4]: https://github.com/ip-tools/patzilla/compare/0.116.3...0.116.4
+[0.116.3]: https://github.com/ip-tools/patzilla/compare/0.116.2...0.116.3
+[0.116.2]: https://github.com/ip-tools/patzilla/compare/0.116.1...0.116.2
+[0.116.1]: https://github.com/ip-tools/patzilla/compare/0.116.0...0.116.1
+[0.116.0]: https://github.com/ip-tools/patzilla/compare/0.115.0...0.116.0
+[0.115.0]: https://github.com/ip-tools/patzilla/compare/0.114.0...0.115.0
+[0.114.0]: https://github.com/ip-tools/patzilla/compare/0.113.0...0.114.0
+[0.113.0]: https://github.com/ip-tools/patzilla/compare/0.112.0...0.113.0
+[0.112.0]: https://github.com/ip-tools/patzilla/compare/0.111.2...0.112.0
+[0.111.2]: https://github.com/ip-tools/patzilla/compare/0.111.1...0.111.2
+[0.111.1]: https://github.com/ip-tools/patzilla/compare/0.111.0...0.111.1
+[0.111.0]: https://github.com/ip-tools/patzilla/compare/0.110.0...0.111.0
+[0.110.0]: https://github.com/ip-tools/patzilla/compare/0.109.2...0.110.0
+[0.109.2]: https://github.com/ip-tools/patzilla/compare/0.109.1...0.109.2
+[0.109.1]: https://github.com/ip-tools/patzilla/compare/0.109.0...0.109.1
+[0.109.0]: https://github.com/ip-tools/patzilla/compare/0.108.1...0.109.0
+[0.108.1]: https://github.com/ip-tools/patzilla/compare/0.108.0...0.108.1
+[0.108.0]: https://github.com/ip-tools/patzilla/compare/0.107.0...0.108.0
+[0.107.0]: https://github.com/ip-tools/patzilla/compare/0.106.0...0.107.0
+[0.106.0]: https://github.com/ip-tools/patzilla/compare/0.105.0...0.106.0
+[0.105.0]: https://github.com/ip-tools/patzilla/compare/0.104.2...0.105.0
+[0.104.2]: https://github.com/ip-tools/patzilla/compare/0.104.1...0.104.2
+[0.104.1]: https://github.com/ip-tools/patzilla/compare/0.104.0...0.104.1
+[0.104.0]: https://github.com/ip-tools/patzilla/compare/0.103.0...0.104.0
+[0.103.0]: https://github.com/ip-tools/patzilla/compare/0.102.1...0.103.0
+[0.102.1]: https://github.com/ip-tools/patzilla/compare/0.102.0...0.102.1
+[0.102.0]: https://github.com/ip-tools/patzilla/compare/0.101.1...0.102.0
+[0.101.1]: https://github.com/ip-tools/patzilla/compare/0.101.0...0.101.1
+[0.101.0]: https://github.com/ip-tools/patzilla/compare/0.100.0...0.101.0
+[0.100.0]: https://github.com/ip-tools/patzilla/compare/0.99.0...0.100.0
+[0.99.0]: https://github.com/ip-tools/patzilla/compare/0.98.0...0.99.0
+[0.98.0]: https://github.com/ip-tools/patzilla/compare/0.97.10...0.98.0
+[0.97.10]: https://github.com/ip-tools/patzilla/compare/0.97.9...0.97.10
+[0.97.9]: https://github.com/ip-tools/patzilla/compare/0.97.8...0.97.9
+[0.97.8]: https://github.com/ip-tools/patzilla/compare/0.97.7...0.97.8
+[0.97.7]: https://github.com/ip-tools/patzilla/compare/0.97.6...0.97.7
+[0.97.6]: https://github.com/ip-tools/patzilla/compare/0.97.5...0.97.6
+[0.97.5]: https://github.com/ip-tools/patzilla/compare/0.97.4...0.97.5
+[0.97.4]: https://github.com/ip-tools/patzilla/compare/0.97.3...0.97.4
+[0.97.3]: https://github.com/ip-tools/patzilla/compare/0.97.2...0.97.3
+[0.97.2]: https://github.com/ip-tools/patzilla/compare/0.97.1...0.97.2
+[0.97.1]: https://github.com/ip-tools/patzilla/compare/0.97.0...0.97.1
+[0.97.0]: https://github.com/ip-tools/patzilla/compare/0.96.1...0.97.0
+[0.96.1]: https://github.com/ip-tools/patzilla/compare/0.96.0...0.96.1
+[0.96.0]: https://github.com/ip-tools/patzilla/compare/0.95.5...0.96.0
+[0.95.5]: https://github.com/ip-tools/patzilla/compare/0.95.4...0.95.5
+[0.95.4]: https://github.com/ip-tools/patzilla/compare/0.95.3...0.95.4
+[0.95.3]: https://github.com/ip-tools/patzilla/compare/0.95.2...0.95.3
+[0.95.2]: https://github.com/ip-tools/patzilla/compare/0.95.1...0.95.2
+[0.95.1]: https://github.com/ip-tools/patzilla/compare/0.95.0...0.95.1
+[0.95.0]: https://github.com/ip-tools/patzilla/compare/0.94.3...0.95.0
+[0.94.3]: https://github.com/ip-tools/patzilla/compare/0.94.2...0.94.3
+[0.94.2]: https://github.com/ip-tools/patzilla/compare/0.94.1...0.94.2
+[0.94.1]: https://github.com/ip-tools/patzilla/compare/0.94.0...0.94.1
+[0.94.0]: https://github.com/ip-tools/patzilla/compare/0.93.3...0.94.0
+[0.93.3]: https://github.com/ip-tools/patzilla/compare/0.93.2...0.93.3
+[0.93.2]: https://github.com/ip-tools/patzilla/compare/0.93.1...0.93.2
+[0.93.1]: https://github.com/ip-tools/patzilla/compare/0.93.0...0.93.1
+[0.93.0]: https://github.com/ip-tools/patzilla/compare/0.92.0...0.93.0
+[0.92.0]: https://github.com/ip-tools/patzilla/compare/0.91.0...0.92.0
+[0.91.0]: https://github.com/ip-tools/patzilla/compare/0.90.3...0.91.0
+[0.90.3]: https://github.com/ip-tools/patzilla/compare/0.90.2...0.90.3
+[0.90.2]: https://github.com/ip-tools/patzilla/compare/0.90.1...0.90.2
+[0.90.1]: https://github.com/ip-tools/patzilla/compare/0.90.0...0.90.1
+[0.90.0]: https://github.com/ip-tools/patzilla/compare/0.89.1...0.90.0
+[0.89.1]: https://github.com/ip-tools/patzilla/compare/0.89.0...0.89.1
+[0.89.0]: https://github.com/ip-tools/patzilla/compare/0.88.1...0.89.0
+[0.88.1]: https://github.com/ip-tools/patzilla/compare/0.88.0...0.88.1
+[0.88.0]: https://github.com/ip-tools/patzilla/compare/0.87.4...0.88.0
+[0.87.4]: https://github.com/ip-tools/patzilla/compare/0.87.3...0.87.4
+[0.87.3]: https://github.com/ip-tools/patzilla/compare/0.87.2...0.87.3
+[0.87.2]: https://github.com/ip-tools/patzilla/compare/0.87.1...0.87.2
+[0.87.1]: https://github.com/ip-tools/patzilla/compare/0.87.0...0.87.1
+[0.87.0]: https://github.com/ip-tools/patzilla/compare/0.86.2...0.87.0
+[0.86.2]: https://github.com/ip-tools/patzilla/compare/0.86.1...0.86.2
+[0.86.1]: https://github.com/ip-tools/patzilla/compare/0.86.0...0.86.1
+[0.86.0]: https://github.com/ip-tools/patzilla/compare/0.85.0...0.86.0
+[0.85.0]: https://github.com/ip-tools/patzilla/compare/0.84.0...0.85.0
+[0.84.0]: https://github.com/ip-tools/patzilla/compare/0.83.2...0.84.0
+[0.83.2]: https://github.com/ip-tools/patzilla/compare/0.83.2...0.83.2
+[0.83.2]: https://github.com/ip-tools/patzilla/compare/0.83.1...0.83.2
+[0.83.1]: https://github.com/ip-tools/patzilla/compare/0.83.0...0.83.1
+[0.83.0]: https://github.com/ip-tools/patzilla/compare/0.82.2...0.83.0
+[0.82.2]: https://github.com/ip-tools/patzilla/compare/0.82.1...0.82.2
+[0.82.1]: https://github.com/ip-tools/patzilla/compare/0.82.0...0.82.1
+[0.82.0]: https://github.com/ip-tools/patzilla/compare/0.81.3...0.82.0
+[0.81.3]: https://github.com/ip-tools/patzilla/compare/0.81.2...0.81.3
+[0.81.2]: https://github.com/ip-tools/patzilla/compare/0.81.1...0.81.2
+[0.81.1]: https://github.com/ip-tools/patzilla/compare/0.81.0...0.81.1
+[0.81.0]: https://github.com/ip-tools/patzilla/compare/0.80.0...0.81.0
+[0.80.0]: https://github.com/ip-tools/patzilla/compare/0.79.0...0.80.0
+[0.79.0]: https://github.com/ip-tools/patzilla/compare/0.78.0...0.79.0
+[0.78.0]: https://github.com/ip-tools/patzilla/compare/0.77.1...0.78.0
+[0.77.1]: https://github.com/ip-tools/patzilla/compare/0.77.0...0.77.1
+[0.77.0]: https://github.com/ip-tools/patzilla/compare/0.76.0...0.77.0
+[0.76.0]: https://github.com/ip-tools/patzilla/compare/0.75.0...0.76.0
+[0.75.0]: https://github.com/ip-tools/patzilla/compare/0.74.0...0.75.0
+[0.74.0]: https://github.com/ip-tools/patzilla/compare/0.73.0...0.74.0
+[0.73.0]: https://github.com/ip-tools/patzilla/compare/0.72.0...0.73.0
+[0.72.0]: https://github.com/ip-tools/patzilla/compare/0.71.4...0.72.0
+[0.71.4]: https://github.com/ip-tools/patzilla/compare/0.71.3...0.71.4
+[0.71.3]: https://github.com/ip-tools/patzilla/compare/0.71.2...0.71.3
+[0.71.2]: https://github.com/ip-tools/patzilla/compare/0.71.1...0.71.2
+[0.71.1]: https://github.com/ip-tools/patzilla/compare/0.71.0...0.71.1
+[0.71.0]: https://github.com/ip-tools/patzilla/compare/0.70.1...0.71.0
+[0.70.1]: https://github.com/ip-tools/patzilla/compare/0.70.0...0.70.1
+[0.70.0]: https://github.com/ip-tools/patzilla/compare/0.69.0...0.70.0
+[0.69.0]: https://github.com/ip-tools/patzilla/compare/0.68.0...0.69.0
+[0.68.0]: https://github.com/ip-tools/patzilla/compare/0.67.0...0.68.0
+[0.67.0]: https://github.com/ip-tools/patzilla/compare/0.66.0...0.67.0
+[0.66.0]: https://github.com/ip-tools/patzilla/compare/0.65.1...0.66.0
+[0.65.1]: https://github.com/ip-tools/patzilla/compare/0.65.0...0.65.1
+[0.65.0]: https://github.com/ip-tools/patzilla/compare/0.64.0...0.65.0
+[0.64.0]: https://github.com/ip-tools/patzilla/compare/0.63.0...0.64.0
+[0.63.0]: https://github.com/ip-tools/patzilla/compare/0.62.3...0.63.0
+[0.62.3]: https://github.com/ip-tools/patzilla/compare/0.62.2...0.62.3
+[0.62.2]: https://github.com/ip-tools/patzilla/compare/0.62.1...0.62.2
+[0.62.1]: https://github.com/ip-tools/patzilla/compare/0.62.0...0.62.1
+[0.62.0]: https://github.com/ip-tools/patzilla/compare/0.61.2...0.62.0
+[0.61.2]: https://github.com/ip-tools/patzilla/compare/0.61.1...0.61.2
+[0.61.1]: https://github.com/ip-tools/patzilla/compare/0.61.0...0.61.1
+[0.61.0]: https://github.com/ip-tools/patzilla/compare/0.60.0...0.61.0
+[0.60.0]: https://github.com/ip-tools/patzilla/compare/0.59.1...0.60.0
+[0.59.1]: https://github.com/ip-tools/patzilla/compare/0.59.0...0.59.1
+[0.59.0]: https://github.com/ip-tools/patzilla/compare/0.58.0...0.59.0
+[0.58.0]: https://github.com/ip-tools/patzilla/compare/0.57.0...0.58.0
+[0.57.0]: https://github.com/ip-tools/patzilla/compare/0.56.0...0.57.0
+[0.56.0]: https://github.com/ip-tools/patzilla/compare/0.55.1...0.56.0
+[0.55.1]: https://github.com/ip-tools/patzilla/compare/0.55.0...0.55.1
+[0.55.0]: https://github.com/ip-tools/patzilla/compare/0.54.0...0.55.0
+[0.54.0]: https://github.com/ip-tools/patzilla/compare/0.53.0...0.54.0
+[0.53.0]: https://github.com/ip-tools/patzilla/compare/0.52.0...0.53.0
+[0.52.0]: https://github.com/ip-tools/patzilla/compare/0.51.0...0.52.0
+[0.51.0]: https://github.com/ip-tools/patzilla/compare/0.50.1...0.51.0
+[0.50.1]: https://github.com/ip-tools/patzilla/compare/0.50.0...0.50.1
+[0.50.0]: https://github.com/ip-tools/patzilla/compare/0.49.0...0.50.0
+[0.49.0]: https://github.com/ip-tools/patzilla/compare/0.47.0...0.49.0
+[0.47.0]: https://github.com/ip-tools/patzilla/compare/0.46.0...0.47.0
+[0.46.0]: https://github.com/ip-tools/patzilla/compare/0.45.0...0.46.0
+[0.45.0]: https://github.com/ip-tools/patzilla/compare/0.44.2...0.45.0
+[0.44.2]: https://github.com/ip-tools/patzilla/compare/0.44.1...0.44.2
+[0.44.1]: https://github.com/ip-tools/patzilla/compare/0.44.0...0.44.1
+[0.44.0]: https://github.com/ip-tools/patzilla/compare/0.43.2...0.44.0
+[0.43.2]: https://github.com/ip-tools/patzilla/compare/0.43.1...0.43.2
+[0.43.1]: https://github.com/ip-tools/patzilla/compare/0.43.0...0.43.1
+[0.43.0]: https://github.com/ip-tools/patzilla/compare/0.42.0...0.43.0
+[0.42.0]: https://github.com/ip-tools/patzilla/compare/0.41.0...0.42.0
+[0.41.0]: https://github.com/ip-tools/patzilla/compare/0.40.0...0.41.0
+[0.40.0]: https://github.com/ip-tools/patzilla/compare/0.39.0...0.40.0
+[0.39.0]: https://github.com/ip-tools/patzilla/compare/0.38.0...0.39.0
+[0.38.0]: https://github.com/ip-tools/patzilla/compare/0.37.0...0.38.0
+[0.37.0]: https://github.com/ip-tools/patzilla/compare/0.36.0...0.37.0
+[0.36.0]: https://github.com/ip-tools/patzilla/compare/0.35.0...0.36.0
+[0.35.0]: https://github.com/ip-tools/patzilla/compare/0.34.0...0.35.0
+[0.34.0]: https://github.com/ip-tools/patzilla/compare/0.33.0...0.34.0
+[0.33.0]: https://github.com/ip-tools/patzilla/compare/0.32.0...0.33.0
+[0.32.0]: https://github.com/ip-tools/patzilla/compare/0.31.4...0.32.0
+[0.31.4]: https://github.com/ip-tools/patzilla/compare/0.31.3...0.31.4
+[0.31.3]: https://github.com/ip-tools/patzilla/compare/0.31.2...0.31.3
+[0.31.2]: https://github.com/ip-tools/patzilla/compare/0.31.1...0.31.2
+[0.31.1]: https://github.com/ip-tools/patzilla/compare/0.31.0...0.31.1
+[0.31.0]: https://github.com/ip-tools/patzilla/compare/0.30.0...0.31.0
+[0.30.0]: https://github.com/ip-tools/patzilla/compare/0.29.0...0.30.0
+[0.29.0]: https://github.com/ip-tools/patzilla/compare/0.28.0...0.29.0
+[0.28.0]: https://github.com/ip-tools/patzilla/compare/0.27.0...0.28.0
+[0.27.0]: https://github.com/ip-tools/patzilla/compare/0.26.1...0.27.0
+[0.26.1]: https://github.com/ip-tools/patzilla/compare/0.26.0...0.26.1
+[0.26.0]: https://github.com/ip-tools/patzilla/compare/0.25.1...0.26.0
+[0.25.1]: https://github.com/ip-tools/patzilla/compare/0.25.0...0.25.1
+[0.25.0]: https://github.com/ip-tools/patzilla/compare/0.24.3...0.25.0
+[0.24.3]: https://github.com/ip-tools/patzilla/compare/0.24.2...0.24.3
+[0.24.2]: https://github.com/ip-tools/patzilla/compare/0.24.1...0.24.2
+[0.24.1]: https://github.com/ip-tools/patzilla/compare/0.24.0...0.24.1
+[0.24.0]: https://github.com/ip-tools/patzilla/compare/0.23.4...0.24.0
+[0.23.4]: https://github.com/ip-tools/patzilla/compare/0.23.3...0.23.4
+[0.23.3]: https://github.com/ip-tools/patzilla/compare/0.23.2...0.23.3
+[0.23.2]: https://github.com/ip-tools/patzilla/compare/0.23.1...0.23.2
+[0.23.1]: https://github.com/ip-tools/patzilla/compare/0.23.0...0.23.1
+[0.23.0]: https://github.com/ip-tools/patzilla/compare/0.22.2...0.23.0
+[0.22.2]: https://github.com/ip-tools/patzilla/compare/0.22.1...0.22.2
+[0.22.1]: https://github.com/ip-tools/patzilla/compare/0.22.0...0.22.1
+[0.22.0]: https://github.com/ip-tools/patzilla/compare/0.21.1...0.22.0
+[0.21.1]: https://github.com/ip-tools/patzilla/compare/0.21.0...0.21.1
+[0.21.0]: https://github.com/ip-tools/patzilla/compare/0.20.1...0.21.0
+[0.20.1]: https://github.com/ip-tools/patzilla/compare/0.20.0...0.20.1
+[0.20.0]: https://github.com/ip-tools/patzilla/compare/0.19.0...0.20.0
+[0.19.0]: https://github.com/ip-tools/patzilla/compare/0.18.0...0.19.0
+[0.18.0]: https://github.com/ip-tools/patzilla/compare/0.17.0...0.18.0
+[0.17.0]: https://github.com/ip-tools/patzilla/compare/0.16.1...0.17.0
+[0.16.1]: https://github.com/ip-tools/patzilla/compare/0.16.0...0.16.1
+[0.16.0]: https://github.com/ip-tools/patzilla/compare/0.15.0...0.16.0
+[0.15.0]: https://github.com/ip-tools/patzilla/compare/0.14.0...0.15.0
+[0.14.0]: https://github.com/ip-tools/patzilla/compare/0.13.1...0.14.0
+[0.13.1]: https://github.com/ip-tools/patzilla/compare/0.13.0...0.13.1
+[0.13.0]: https://github.com/ip-tools/patzilla/compare/0.12.0...0.13.0
+[0.12.0]: https://github.com/ip-tools/patzilla/compare/0.11.0...0.12.0
+[0.11.0]: https://github.com/ip-tools/patzilla/compare/0.10.4...0.11.0
+[0.10.4]: https://github.com/ip-tools/patzilla/compare/0.10.3...0.10.4
+[0.10.3]: https://github.com/ip-tools/patzilla/compare/0.10.2...0.10.3
+[0.10.2]: https://github.com/ip-tools/patzilla/compare/0.10.1...0.10.2
+[0.10.1]: https://github.com/ip-tools/patzilla/compare/0.10.0...0.10.1
+[0.10.0]: https://github.com/ip-tools/patzilla/compare/0.9.0...0.10.0
+[0.9.0]: https://github.com/ip-tools/patzilla/compare/0.8.1...0.9.0
+[0.8.1]: https://github.com/ip-tools/patzilla/compare/0.8.0...0.8.1
+[0.8.0]: https://github.com/ip-tools/patzilla/compare/0.7.4...0.8.0
+[0.7.4]: https://github.com/ip-tools/patzilla/compare/0.7.3...0.7.4
+[0.7.3]: https://github.com/ip-tools/patzilla/compare/0.7.2...0.7.3
+[0.7.2]: https://github.com/ip-tools/patzilla/compare/0.7.1...0.7.2
+[0.7.1]: https://github.com/ip-tools/patzilla/compare/0.7.0...0.7.1
+[0.7.0]: https://github.com/ip-tools/patzilla/compare/0.6.7...0.7.0
+[0.6.7]: https://github.com/ip-tools/patzilla/compare/0.6.6...0.6.7
+[0.6.6]: https://github.com/ip-tools/patzilla/compare/0.6.5...0.6.6
+[0.6.5]: https://github.com/ip-tools/patzilla/compare/0.6.4...0.6.5
+[0.6.4]: https://github.com/ip-tools/patzilla/compare/0.6.3...0.6.4
+[0.6.3]: https://github.com/ip-tools/patzilla/compare/0.6.2...0.6.3
+[0.6.2]: https://github.com/ip-tools/patzilla/compare/0.6.1...0.6.2
+[0.6.1]: https://github.com/ip-tools/patzilla/compare/0.6.0...0.6.1
+[0.6.0]: https://github.com/ip-tools/patzilla/compare/0.5.1...0.6.0
+[0.5.1]: https://github.com/ip-tools/patzilla/compare/0.5.0...0.5.1
+[0.5.0]: https://github.com/ip-tools/patzilla/compare/0.4.2...0.5.0
+[0.4.2]: https://github.com/ip-tools/patzilla/compare/0.4.1...0.4.2
+[0.4.1]: https://github.com/ip-tools/patzilla/releases/tag/0.4.1
+[0.4.0]: https://github.com/ip-tools/patzilla/compare/0.3.0...0.4.0
+[0.3.0]: https://github.com/ip-tools/patzilla/compare/0.2.2...0.3.0
+[0.2.2]: https://github.com/ip-tools/patzilla/compare/0.2.1...0.2.2
+[0.2.1]: https://github.com/ip-tools/patzilla/compare/0.2.0...0.2.1
+[0.2.0]: https://github.com/ip-tools/patzilla/compare/0.1.1...0.2.0
+[0.1.1]: https://github.com/ip-tools/patzilla/compare/0.1.0...0.1.1
+[0.1.0]: https://github.com/ip-tools/patzilla/compare/0.0.12...0.1.0
+[0.0.12]: https://github.com/ip-tools/patzilla/compare/0.0.11...0.0.12
+[0.0.11]: https://github.com/ip-tools/patzilla/compare/0.0.10...0.0.11
+[0.0.10]: https://github.com/ip-tools/patzilla/compare/0.0.9...0.0.10
+[0.0.9]: https://github.com/ip-tools/patzilla/compare/0.0.8...0.0.9
+[0.0.8]: https://github.com/ip-tools/patzilla/compare/0.0.7...0.0.8
+[0.0.7]: https://github.com/ip-tools/patzilla/compare/0.0.6...0.0.7
+[0.0.6]: https://github.com/ip-tools/patzilla/compare/0.0.5...0.0.6
+[0.0.5]: https://github.com/ip-tools/patzilla/compare/0.0.4...0.0.5
+[0.0.4]: https://github.com/ip-tools/patzilla/compare/0.0.3...0.0.4
+[0.0.3]: https://github.com/ip-tools/patzilla/compare/0.0.2...0.0.3
+[0.0.2]: https://github.com/ip-tools/patzilla/compare/0.0.1...0.0.2
+[0.0.1]: https://github.com/ip-tools/patzilla/releases/tag/0.0.1
