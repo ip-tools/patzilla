@@ -26,9 +26,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   disabled when no identity database is configured.
 - OCI images published to the GitHub Container Registry on Git tags, manual
   runs, and nightly builds.
-- AGPL-3.0 Section 7 additional terms in a new `NOTICE` file, which replaces
-  `THIRD-PARTY-NOTICES.rst` and also enumerates the backend and frontend
-  third-party components.
 - Display of invalid patent numbers removed by normalization.
 
 ### Changed
