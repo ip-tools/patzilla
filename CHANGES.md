@@ -144,6 +144,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   @papoteur-mga.
 - **Access:** Fixed USPTO ODP lookups for bare publication numbers, rejected
   foreign identifiers, and reported invalid document numbers as CLI errors.
+- **Auth:** Added HttpOnly, Secure, and SameSite attributes to the session
+  cookie clearing header.
 - **Navigator:** Restored the user-friendly message for expired permalinks.
   Backend errors had been flattened to plain strings, so the navigator
   displayed the raw technical error instead. The contact sentence is omitted
