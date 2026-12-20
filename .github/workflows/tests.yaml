@@ -20,6 +20,8 @@ concurrency:
 jobs:
 
   tests-backend:
+    # Run tests only in the upstream repository, not in forks.
+    if: github.repository == 'ip-tools/patzilla'
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -130,6 +132,8 @@ jobs:
         cd docs; make html
 
   tests-ui:
+    # Run tests only in the upstream repository, not in forks.
+    if: github.repository == 'ip-tools/patzilla'
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
