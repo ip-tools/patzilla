@@ -1,64 +1,100 @@
 (cli)=
 
-# PatZilla command line interface (CLI)
+# PatZilla command line interface
 
-## Introduction
-
-PatZilla can be used on the command line as a powerful "Swiss Army knife"-like
-utility for patent data acquisition and processing.
+The `patzilla` command is a utility for patent data acquisition and processing.
+It provides access to the same data source adapters used by the web
+application.
 
 ## Configuration
 
-You can either use it with your well-known PatZilla configuration file, like:
+You can use the command line interface with a PatZilla configuration file:
 
-```
-export PATZILLA_CONFIG=src/patzilla/config/development-local.ini
+```bash
+export PATZILLA_CONFIG=/path/to/patzilla.ini
 patzilla ops usage
 patzilla ops search "txt=(wind or solar) and energy"
 ```
 
-You can also invoke it without any configuration file at all by providing
-essential options configuring access to data sources on the command line:
+You can also invoke it without a configuration file by providing credentials
+through environment variables.
 
-```
-# For accessing "EPO OPS".
-export OPS_API_CONSUMER_KEY=y3A0G86cmcij0OQU69VYGTJ4JGxUN8EVG
-export OPS_API_CONSUMER_SECRET=rrXdr5WA7x9tudmP
+### EPO OPS
+
+```bash
+export OPS_API_CONSUMER_KEY=your-consumer-key
+export OPS_API_CONSUMER_SECRET=your-consumer-secret
+
 patzilla ops usage
 patzilla ops search "txt=(wind or solar) and energy"
+```
 
-# For accessing "IFI CLAIMS Direct".
+### IFI CLAIMS Direct
+
+```bash
 export IFICLAIMS_API_URI=https://cdws21.ificlaims.com
 export IFICLAIMS_API_USERNAME=acme
-export IFICLAIMS_API_PASSWORD=10f8GmWTz
+export IFICLAIMS_API_PASSWORD=secret
+
 patzilla ificlaims search "text:(wind or solar) and energy"
-
-# For accessing "depa.tech".
-export DEPATECH_API_URI=https://api.depa.tech
-export DEPATECH_API_USERNAME=example.org
-export DEPATECH_API_PASSWORD=PkT326X5LAZkfgRp
-patzilla depatech lalala
 ```
 
-When both kinds of configuration variants apply, the first one takes precedence.
-So, if `PATZILLA_CONFIG` is set on your environment, it will be used and other
-settings will not be taken into account. Use, for example, `unset
-PATZILLA_CONFIG` in order to remove the setting from your environment again.
+### USPTO Open Data Portal
 
-## Examples
+```bash
+export USPTO_API_KEY=your-api-key
 
+patzilla uspto search --limit 5 'inventorNameText:Smith'
+patzilla uspto document 2021138233
 ```
-# Inquire usage information about the last seven days.
+
+When `PATZILLA_CONFIG` is set, it takes precedence over environment variables
+for the configured data sources. Unset it with `unset PATZILLA_CONFIG` to use
+environment variables instead.
+
+## Commands
+
+Display the available commands and options:
+
+```bash
+patzilla --help
+patzilla ops --help
+patzilla ificlaims --help
+patzilla uspto --help
+```
+
+### EPO OPS examples
+
+```bash
+# Inquire usage information for the last seven days.
 patzilla ops usage
 
-# Inquire usage information about specific date range.
+# Inquire usage information for a specific date range.
 patzilla ops usage --date-start=2022-04-01 --date-end=2022-04-07
 
-# Submit simple query to OPS published-data search interface.
-# Display either in XML or JSON format.
+# Search EPO OPS published data and display XML or JSON.
 patzilla ops search pn=EP666666 | xmllint --format -
 patzilla ops search pn=EP666666 --json | jq
 
-# Submit query searching EPO/OPS title and abstract texts.
+# Search EPO OPS title and abstract texts.
 patzilla ops search "txt=(wind or solar) and energy"
+
+# Inquire image information and acquire document images.
+patzilla ops image-info --document EP0666666B1
+patzilla ops image --document EP0666666B1 --page 1 > EP0666666B1-page1.pdf
 ```
+
+### IFI CLAIMS examples
+
+```bash
+patzilla ificlaims search "text:(wind or solar) and energy"
+```
+
+### USPTO Open Data Portal examples
+
+```bash
+patzilla uspto search --limit 5 'inventorNameText:Smith'
+patzilla uspto document 2021138233
+```
+
+See {ref}`connect` for credentials and settings for each data source.

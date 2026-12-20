@@ -1,10 +1,3 @@
----
-orphan: true
----
-
-```{include} ../resources.md
-```
-
 (install-development)=
 
 (install-sandbox)=
@@ -13,248 +6,190 @@ orphan: true
 
 # Sandbox installation
 
-## About
-
-If you plan to contribute to PatZilla, this is the way to go!
-
-This section of the documentation will guide you through the process of setting
-up a development sandbox in order to get hands on with the source code.
+This guide sets up a development sandbox from a source checkout. Use it when
+you want to contribute to PatZilla, run the test suite, or work on the
+documentation.
 
 ## Prerequisites
 
-Running PatZilla from source has the same baseline requirements as the basic
-setup, so please follow {ref}`install-minimum-requirements` for satisfying
-these dependencies beforehand.
-
-For building PatZilla from source, more programs are needed.
+The sandbox has the same system requirements as a regular installation. Follow
+{ref}`install-minimum-requirements` first, then install the development
+programs.
 
 ## Acquire sources
 
-Get the source code by using `git`:
-
-```
-git clone https://github.com/ip-tools/patzilla
+```bash
+git clone https://github.com/ip-tools/patzilla.git
 cd patzilla
 ```
 
-## Setup
+## Set up Python
 
-### Python sandbox
+Create a Python virtual environment and install the development and test
+extras:
 
-Create a Python virtual environment holding the sandbox installation:
-
-```
+```bash
 uv venv --python 3.15 --seed .venv
 source .venv/bin/activate
+uv pip install --editable='.[develop,test]'
 ```
+
+Use `.[develop,test,docs]` when working on the documentation.
 
 (build-javascript-bundles)=
 
-### JavaScript sandbox
+## Set up JavaScript
 
-Create a Node.js environment using specific software versions and install the
-application's dependencies:
+PatZilla uses Node.js 24 and Yarn 4. Enable Corepack and install the
+dependencies:
 
-```
-export NODEJS_VERSION=24.22.1
-export NPM_VERSION=8.19.4
-export YARN_VERSION=1.22.22
-source /dev/stdin <<<"$(curl -s https://raw.githubusercontent.com/cicerops/supernode/main/supernode)"
-
-# Update Yarn.
+```bash
 corepack enable
-corepack use yarn@4.18.1
-
-# Install all module dependencies.
-yarn install
+yarn install --immutable
 ```
 
-Launch bundler in development mode, reloading files when changed on disk:
+Start the bundler in development mode to rebuild files on change:
 
-```
+```bash
 poe watch-js
 ```
 
 ## Configure
 
-Create the configuration file from the development blueprint:
+Create a local configuration file from the development blueprint:
 
-```
+```bash
 cp src/patzilla/config/development.ini.tpl src/patzilla/config/development-local.ini
 ```
 
-Then, edit `src/patzilla/config/development-local.ini` according to your needs.
+Edit `src/patzilla/config/development-local.ini` according to your
+environment, including data source credentials.
 
 (development-mode)=
 
 ### Development mode
 
 The development blueprint enables `development_mode`, so PatZilla serves the
-unminified JavaScript assets directly from the source tree, for example
-`templates/urlcleaner.js` and `static/assets/*.bundle.js`. This supports live
-reloading and debugging while working on the source code, and expects the
-assets built in {ref}`build-javascript-bundles`.
+unminified JavaScript assets directly from the source tree. This supports live
+reloading and debugging while working on the source code.
 
 :::{important}
 Development mode is only suitable for this sandbox setup. The Python package
-only includes the minified variants of these assets, so enabling
-`development_mode` on an installation from PyPI or Docker makes the application
-fail to serve requests with an `Internal Server Error`. The server log then
-contains an error like:
+and container images include only the minified assets. Enabling
+`development_mode` on a package or container installation makes the
+application fail to serve requests with an `Internal Server Error`. The server
+log then contains an error like:
 
 ```
 TemplateLookupException: Can not locate template for uri 'patzilla.navigator:templates/urlcleaner.js'
 ```
 
-To resolve the error, either recreate the configuration file using the
-*production* blueprint, see {ref}`configure`, or set
-`development_mode = false` in your existing configuration file.
+To resolve the error, recreate the configuration file using the *production*
+blueprint, see {ref}`configure`, or set `development_mode = false` in the
+configuration file.
 :::
 
-## Run instance
+## Run the application
 
-### Application
+Start MongoDB in a separate terminal:
 
-Start database:
-
-```
+```bash
 make mongodb
 ```
 
-Launch application in development mode, reloading files when changed on disk:
+Start the web application with automatic reload:
 
-```
+```bash
 poe watch-py
 ```
 
-Then, navigate to <http://localhost:6543/navigator/> in your browser.
+Open <http://localhost:6543/navigator/> in your browser.
 
-### Nginx
+To run the bundled Nginx reverse proxy, use `make nginx` and open
+<http://localhost:6544>.
 
-```
-make nginx
-```
+## Run software tests
 
-Go to <http://localhost:6544>
+Run Python linters and tests:
 
-## Software tests
-
-Run Python linters and software tests:
-
-```
+```bash
 poe check
 ```
 
-A few tests use external programs and are skipped when those are missing.
-The PDF tests need [PDFtk], see {ref}`install-minimum-requirements`, and the
-Espacenet tests need Microsoft Edge:
+Some tests use external programs and are skipped when those programs are
+missing. The PDF tests need PDFtk, see {ref}`install-minimum-requirements`, and
+the Espacenet tests need Microsoft Edge:
 
-```
+```bash
 playwright install --with-deps msedge
 ```
 
-Run JavaScript software tests:
+Run JavaScript browser tests:
 
-```
+```bash
 poe test-js
 ```
 
-### JavaScript coverage
+Run JavaScript tests with coverage reporting:
 
-Run JavaScript software tests with coverage reporting:
-
-```
+```bash
 poe test-js-coverage
 ```
 
 This builds the UI bundles with full source maps, records Chromium coverage
 while the Playwright tests run, and writes an HTML report and `lcov.info` to
-`.coverage-reports/js/`. CI uploads `lcov.info` to Codecov under the
-`javascript` flag, alongside the Python coverage.
+`.coverage-reports/js/`.
 
-Run Nginx/Lua software tests (this requires an installation of Lua and Luarocks):
+Run Nginx/Lua tests:
 
-```
+```bash
 make test-nginx
 ```
 
-## Run tests in parallel
+Useful test variations:
 
-This will cut down execution time by factor 2:
-
-```
+```bash
+# Run tests in parallel.
 poe test-parallel
-```
 
-## Run tests, advanced
-
-Run test suite with coverage reporting:
-
-```
+# Run tests with coverage reporting.
 poe test-coverage
-```
 
-In order to improve performance, the test harness employs the same resource
-caching subsystem as the main application. By default, it will be enabled.
-To disable that, use the `--app-cache-backend=memory` option, e.g. like:
+# Skip slow tests and tests that call upstream services.
+pytest -m "not slow"
 
-```
-poe test-coverage --app-cache-backend=memory
-```
-
-Run selected tests:
-
-```
+# Run selected tests.
 pytest tests/access/ificlaims
-pytest tests/access/depatech
-pytest -k test_normalize
+pytest -k normalize
 ```
 
-Or run `pytest` directly, like:
-
-```
-pytest -vvv --cov -k normalize
-```
-
-In order to skip tests making upstream network requests, or which are otherwise
-slow, use:
-
-```
-pytest -vvv -m "not slow"
-```
-
-:::{note}
-Please note that by default, test cases needing access to upstream data
-sources will be skipped. In order to run them, you will have to properly
-configure respective access credentials by setting corresponding
-environment variables before invoking the test suite. The documentation
-about the {ref}`cli` shows how to do that.
-:::
+Tests that access upstream data sources are skipped unless the corresponding
+credentials are configured in the environment. See {ref}`cli` for the
+environment variables.
 
 (build-docker-image)=
 
-## Build Docker image
+## Build the container image
 
-The OCI image configuration resides in the `release/oci` folder. Build the
-image from the project root:
+The OCI image configuration lives in `release/oci`. Build the image from the
+project root:
 
-```
+```bash
 docker build --file release/oci/Dockerfile --tag local/patzilla .
 ```
 
-Run the self-test of the built image:
+Run the image self-test:
 
-```
+```bash
 docker compose --file release/oci/test.yml build
 docker compose --file release/oci/test.yml run --rm sut
 docker compose --file release/oci/test.yml down --volumes --remove-orphans
 ```
 
 For a sandbox instance with data source credentials, copy the environment
-blueprint, uncomment the URI for each provider you enable, fill in its
-credentials, and run the nightly image from GHCR:
+blueprint, enable the providers you need, and fill in their credentials:
 
-```
+```bash
 cp release/oci/.env.example release/oci/.env
 $EDITOR release/oci/.env
 cd release/oci

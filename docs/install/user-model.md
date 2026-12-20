@@ -1,11 +1,7 @@
----
-orphan: true
----
+(user-model)=
 
 ```{include} ../resources.md
 ```
-
-(user-model)=
 
 # User model
 

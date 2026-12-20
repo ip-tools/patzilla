@@ -1,11 +1,7 @@
----
-orphan: true
----
+(mongodb-backup)=
 
 ```{include} ../resources.md
 ```
-
-(mongodb-backup)=
 
 # MongoDB backup
 

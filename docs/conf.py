@@ -36,9 +36,14 @@ import versioningit
 # ones.
 extensions = [
     'myst_parser',
+    'sphinx_copybutton',
+    'sphinx_design',
+    'sphinx_sitemap',
     'sphinx.ext.intersphinx',
     'sphinx.ext.todo',
     'sphinx.ext.ifconfig',
+    'sphinxcontrib.mermaid',
+    'sphinxext.opengraph',
 ]
 
 # Add any paths that contain templates here, relative to this directory.
@@ -51,7 +56,21 @@ templates_path = ['_templates']
 source_suffix = '.md'
 
 # Enable additional MyST Markdown syntax used by the documentation sources.
-myst_enable_extensions = ['colon_fence', 'deflist']
+myst_heading_anchors = 3
+myst_enable_extensions = [
+    'attrs_block',
+    'attrs_inline',
+    'colon_fence',
+    'deflist',
+    'fieldlist',
+    'html_admonition',
+    'html_image',
+    'linkify',
+    'replacements',
+    'strikethrough',
+    'substitution',
+    'tasklist',
+]
 
 # The master toctree document.
 master_doc = 'index'
@@ -118,6 +137,9 @@ html_theme = "furo"
 
 html_title = "PatZilla"
 
+# Where the documentation is published. Needed for sphinx-sitemap and OpenGraph.
+html_baseurl = "https://patzilla.readthedocs.io/"
+
 # Theme options are theme-specific and customize the look and feel of a theme
 # further.  For a list of options available for each theme, see the
 # documentation.
@@ -144,6 +166,24 @@ html_sidebars = {
 }
 
 html_show_sourcelink = True
+
+
+# -- Extension configuration ----------------------------------------------
+
+# Configure sphinx-copybutton.
+copybutton_remove_prompts = True
+copybutton_line_continuation_character = "\\"
+
+# Configure sphinxext-opengraph.
+ogp_site_url = "https://patzilla.readthedocs.io/"
+ogp_enable_meta_description = True
+
+# Configure sphinx-sitemap.
+sitemap_url_scheme = "{link}"
+sitemap_excludes = [
+    "search.html",
+    "genindex.html",
+]
 
 
 # -- Options for HTMLHelp output ------------------------------------------

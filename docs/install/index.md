@@ -1,39 +1,47 @@
----
-orphan: true
----
-
-```{include} ../resources.md
-```
-
 (install)=
 
 # Installation
 
-This part of the documentation covers the installation of PatZilla.
-The first step to using any software package is getting it properly installed.
-Please read this section carefully.
+PatZilla can run as a Python package, as an OCI container, or from a source
+checkout for development. Choose the path that matches your environment:
 
-After successfully installing the software, you might want to
-{ref}`configure` it and {ref}`connect` it to the data sources.
+::::{grid} 1 2 2 3
+:gutter: 3
 
-Installation of PatZilla can be done natively on your system, or by using
-containers. Depending on your preferences, please follow either
-{ref}`install-linux-macos` or {ref}`install-container`.
-
-:::{important}
-When installing PatZilla from PyPI or Docker, use the *production*
-configuration blueprint. The *development* blueprint is only suitable for the
-{ref}`development sandbox <install-sandbox>`, because development mode expects
-unminified JavaScript assets that are not included in the Python package. See
-{ref}`development-mode` for details.
+:::{grid-item-card} Python package
+:link: install-linux-macos
+:link-type: ref
+Install PatZilla from PyPI on Linux or macOS.
 :::
 
-If you are interested in contributing to PatZilla, you should setup
-a development sandbox, see {ref}`install-sandbox`.
+:::{grid-item-card} Container
+:link: install-container
+:link-type: ref
+Run the official OCI image with Docker or Podman.
+:::
+
+:::{grid-item-card} Development sandbox
+:link: install-sandbox
+:link-type: ref
+Run from a source checkout, build frontend bundles, and run tests.
+:::
+::::
+
+:::{important}
+When installing PatZilla from PyPI or a container image, use the
+*production* configuration blueprint. The *development* blueprint is only
+suitable for the {ref}`development sandbox <install-sandbox>`, because
+development mode expects unminified JavaScript assets that are not included in
+the Python package. See {ref}`development-mode` for details.
+:::
+
+After installation, continue with {ref}`configure` and {ref}`connect`.
 
 ```{toctree}
-:hidden: true
 :maxdepth: 1
+:hidden:
 
+linux-macos
 container/index
+sandbox
 ```

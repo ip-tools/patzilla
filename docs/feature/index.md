@@ -1,0 +1,50 @@
+(features)=
+
+# Features
+
+These pages describe the main features of the PatZilla navigator.
+
+::::{grid} 1 2 2 3
+:gutter: 3
+
+:::{grid-item-card} Search
+:link: feature-search
+:link-type: ref
+Build searches with the query builder, expert expressions, or numberlists.
+:::
+
+:::{grid-item-card} Document view
+:link: feature-document-view
+:link-type: ref
+Read bibliographic data, full texts, families, drawings, and legal information.
+:::
+
+:::{grid-item-card} Document collection
+:link: collection
+:link-type: ref
+Collect, rate, filter, and review documents for a project.
+:::
+
+:::{grid-item-card} Export and sharing
+:link: feature-export
+:link-type: ref
+Create reports, download document bundles, and share numberlists.
+:::
+
+:::{grid-item-card} Keywords
+:link: feature-keywords
+:link-type: ref
+Highlight important terms in full-text views.
+:::
+::::
+
+```{toctree}
+:maxdepth: 1
+:hidden:
+
+search
+document-view
+collection
+export
+keywords
+```
