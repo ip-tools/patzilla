@@ -4,7 +4,7 @@ from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
-from epo_ops.exceptions import InvalidConstituent
+from epo_ops.exceptions import InvalidConstituent, InvalidRange
 from simplejson.scanner import JSONDecodeError
 from starlette.exceptions import HTTPException
 
@@ -555,6 +555,48 @@ def test_get_ops_image_japanese_abstract(monkeypatch):
 
     assert api.get_ops_image(client, "JP1", 2, "Drawing") == b"image"
     assert client.image.call_args.kwargs["range"] == 1
+
+
+@pytest.mark.parametrize("page", [0, -1])
+def test_get_ops_image_rejects_non_positive_page(monkeypatch, page):
+    client = fake_client()
+    inquire = Mock()
+    monkeypatch.setattr(api, "inquire_images", inquire)
+
+    with pytest.raises(ServiceError) as exc_info:
+        api.get_ops_image(client, "DE1", page, "FullDocument")
+
+    assert exc_info.value.status_code == 400
+    assert exc_info.value.errors == [
+        {
+            "location": "ops-image",
+            "name": "page",
+            "description": f"range must be a positive integer; got {page!r}",
+        }
+    ]
+    inquire.assert_not_called()
+
+
+def test_get_ops_image_translates_client_validation_error(monkeypatch):
+    client = fake_client()
+    monkeypatch.setattr(
+        api,
+        "inquire_images",
+        lambda client, document: {"FullDocument": {"@link": "https://ops.example/full"}},
+    )
+    client.image = Mock(side_effect=InvalidRange("range must be a positive integer; got 0"))
+
+    with pytest.raises(ServiceError) as exc_info:
+        api.get_ops_image(client, "DE1", 1, "FullDocument")
+
+    assert exc_info.value.status_code == 400
+    assert exc_info.value.errors == [
+        {
+            "location": "ops-image",
+            "name": "page",
+            "description": "range must be a positive integer; got 0",
+        }
+    ]
 
 
 def test_ops_description_and_claims(monkeypatch):

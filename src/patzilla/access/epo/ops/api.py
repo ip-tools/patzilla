@@ -9,6 +9,7 @@ from contextlib import contextmanager
 
 import epo_ops
 import epo_ops.models
+from epo_ops.exceptions import InvalidInput
 from simplejson.scanner import JSONDecodeError
 from jsonpointer import JsonPointer, resolve_pointer, set_pointer, JsonPointerException
 from starlette.exceptions import HTTPException
@@ -632,6 +633,13 @@ def get_ops_image(client, document, page, kind, format=None):
     # http://ops.epo.org/3.1/rest-services/published-data/images/EP/1000000/PA/firstpage.png?Range=1
     # http://ops.epo.org/3.1/rest-services/published-data/images/US/20130311929/A1/thumbnail.tiff?Range=1
 
+    if page < 1:
+        raise ServiceError(
+            'ops-image', 'page',
+            'range must be a positive integer; got {0!r}'.format(page),
+            status_code=400,
+        )
+
     kind_requested = kind
     if kind_requested == 'FullDocumentDrawing':
         kind = 'FullDocument'
@@ -676,7 +684,10 @@ def get_ops_image(client, document, page, kind, format=None):
 
     # Acquire image from OPS.
     ops = client
-    response = ops.image(link, range=page, document_format=document_format)
+    try:
+        response = ops.image(link, range=page, document_format=document_format)
+    except InvalidInput as ex:
+        raise ServiceError('ops-image', 'page', str(ex), status_code=400) from ex
 
     if response.status_code == 200:
 

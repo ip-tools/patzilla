@@ -114,6 +114,20 @@ def test_simple_handlers(monkeypatch):
     assert response.headers["x-pdf-source"] == "ops"
 
 
+def test_fullimage_handler_invalid_page():
+    with pytest.raises(ServiceError) as exc_info:
+        ops.ops_fullimage_handler("EP1", "client", page=0)
+
+    assert exc_info.value.status_code == 400
+    assert exc_info.value.errors == [
+        {
+            "location": "ops-image",
+            "name": "page",
+            "description": "range must be a positive integer; got 0",
+        }
+    ]
+
+
 def test_family_handlers(monkeypatch):
     monkeypatch.setattr(ops, "ops_family_inpadoc", Mock(return_value={"family": True}))
     monkeypatch.setattr(

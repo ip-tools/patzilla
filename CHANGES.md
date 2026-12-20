@@ -47,7 +47,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   comma-separated values, are normalized into lists before they are passed to
   the client. The register service now defaults to the `biblio` constituent
   instead of the invalid `biblio,legal` combination. Client-side validation
-  failures on the family and register routes are returned as structured
+  failures on the family, register, and image routes are returned as structured
   HTTP 400 errors.
 - **Core:** Migrated to Python 3.
 - **Core:** Updated backend dependency packages.
