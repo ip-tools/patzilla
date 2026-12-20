@@ -43,6 +43,8 @@ jobs:
       IFICLAIMS_API_URI: ${{ secrets.IFICLAIMS_API_URI }}
       IFICLAIMS_API_USERNAME: ${{ secrets.IFICLAIMS_API_USERNAME }}
       IFICLAIMS_API_PASSWORD: ${{ secrets.IFICLAIMS_API_PASSWORD }}
+      # Let CI/GHA run costly upstream tests only on the Python 3.15 lane.
+      PYTHON_VERSION: ${{ matrix.python-version }}
       UV_LINK_MODE: copy
 
     name: Python ${{ matrix.python-version }} on ${{ matrix.os }}

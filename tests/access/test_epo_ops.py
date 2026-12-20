@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 # (c) 2022 Andreas Motl <andreas.motl@ip-tools.org>
+import os
 import socket
 
 import pytest
@@ -21,6 +22,11 @@ from patzilla.util.data.container import jpath
 # credentials haven't been provided as environment variables. See :ref:`cli`_
 # for further information.
 from patzilla.util.numbers.common import split_patent_number, DocumentIdentifierBunch
+
+# Run costly live EPO/OPS tests only on the Python 3.15 lane in CI/GHA to
+# limit upstream load. Local runs are unaffected. See GH-415.
+if "GITHUB_ACTION" in os.environ and os.environ.get("PYTHON_VERSION", "3.15") != "3.15":
+    pytest.skip("EPO/OPS live tests only run on Python 3.15 in CI/GHA", allow_module_level=True)
 
 try:
     OpsCredentialsGetter.from_environment()
