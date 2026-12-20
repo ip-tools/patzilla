@@ -2,15 +2,11 @@
 
 ## Development
 
-- [ui] Keep the PatZilla banner at the top of the minified JavaScript bundles.
-  The minimizer previously extracted it into separate `.LICENSE.txt` files.
 - [qa] Raised JavaScript line coverage above 85% with focused browser tests
   for data source adapters, document details, collection helpers, storage,
   settings, and application flows.
 - [ui] Fixed IFI CLAIMS citation lists and restored the Google Patents search
   adapter wiring.
-- [ui] Show the search activity spinner left of the "Start search" action. In
-  review mode, an inactive placeholder button keeps the indicator visible.
 - [mw] Modernized the Docker build configuration and moved it to
   `release/oci`. The image is now built from source in multiple stages,
   compiles the frontend bundles, and runs as an unprivileged user. It uses
@@ -23,10 +19,8 @@
 - [doc] Describe running the published container image in the installation
   guide, including all data source credentials, and building Docker images in
   the sandbox guide. Provide an `.env` blueprint for Docker Compose.
-- [ci] Publish OCI images to the GitHub Container Registry on Git tags, pull
-  requests, and nightly builds.
-- [mw] Ported `fabfile.py` from Fabric 1 to Invoke, which supports Python 3.
-  Its dependency moved into a new `deploy` extra.
+- [ci] Publish OCI images to the GitHub Container Registry on Git tags, manual
+  runs, and nightly builds.
 - [license] Dropped the EUPL-1.2 grant; PatZilla is now licensed under
   AGPL-3.0 only. The EUPL grants rights unconditionally and offers no
   counterpart to the AGPL Section 7 additional terms, so keeping it would have
@@ -56,98 +50,53 @@
   errors had been flattened to plain strings, so the navigator displayed the
   raw technical error instead. The contact sentence is omitted when no
   purchase address is configured.
-- [ui] Moved navigator header styles from `app.css` into a dedicated
-  `header.css` stylesheet.
-- [ui] Hide the header project chooser, account dropdown, divider, and search
-  action in liveview and print modes, and move the "Request feature" and
-  "Report problem" actions from the main menu into the account dropdown.
-- [ui] Hide the navigator header entirely in liveview mode and remove remaining
-  top margins so documents start flush with the viewport.
-- [ui] Move fullscreen mode into the account dropdown and use a lightbulb and a
-  feedback icon for feature requests and problem reports.
-- [ui] Move "Create new project" from the project actions menu into the main
-  navigation menu.
-- [ui] Use the same lightbulb and feedback icons in the issue reporter dialog
-  titles.
 - [ui] Modernized the header using a GitHub- and Discourse-style navigation.
   The PatZilla pictogram and `organization/project` chooser are on the left,
   while the product logo, environment badge, and disabled Search action sit on
   the right. The account menu with "Sign out" is the rightmost action, and
-  "Sign out" moved from the main menu into the account dropdown.
-- [ui] Moved component-specific styles from `app.css` into the `export`,
-  `querybuilder`, `pagination`, `stack`, `permalink`, `keywords`, `comment`,
-  `basket`, `project`, and `hotkeys` component stylesheets. Shared layout
-  styles now live in `app/layout/style.css`, and stale selectors for the
-  dissolved `basket-form` and removed pager and query builder navigation
-  elements were dropped.
-- [ui] Restored leaving the zoomed fulltext editor by clicking the active
-  "Standard" tab in the query builder.
+  "Sign out", fullscreen mode, feature requests, and problem reports moved
+  from the main menu into the account dropdown. The header is hidden in
+  liveview mode, and print mode omits its navigation controls.
 - [ui] Moved the "Start search" action next to the top pagination and wrapped
   the query modifiers into a flyout opened from the "Search modifiers" item in
   the search utilities menu. This dissolves the former `query-actions` row and
   saves horizontal space in the query builder header.
-- [ui] Replaced the `autonumeric` dependency with `Intl.NumberFormat` for the
-  total result count and regenerated the frontend license notices.
 - [ui] Modernized the project navigation header. The localforage namespace and
   project name are displayed as an `organization/project` hierarchy above the
   query builder, with the basket controls and project actions right-aligned.
   The basket textarea moved into an "Editor" modal, and submissions to
   third-party systems are performed from a transient form instead of the
   dissolved `basket-form`.
-- [ui] Moved the new project toolbar and basket control styles into
-  component-level stylesheets, keeping the existing `app.css` intact.
-- [ui] Consolidated the application configuration, JavaScript bundle, and
-  vendor stylesheet includes of the navigator pages into shared template
-  definitions.
-- [ui] Replaced the `keyboarder` Git dependency with a small local helper that
-  renders `CTRL + RETURN`-style text as `<kbd>` keys on the hotkeys help page.
-  The existing shortcut styling was carried over.
-- [ui] Replaced the `jq-pagination` Git fork with the npm release. A scoped
-  resolution makes the plugin use the application's jQuery instance, and a
-  browser test covers the pager.
 - [ui] Fixed rating a document writing to an `undefined` localforage key
   instead of the basket entry collection, which logged
   "undefined used as a key, but it is not a string." to the browser console.
 - [ui] Fixed links from non-patent literature citations to Crossref Metadata
   Search by using its current `/search/works?q=` endpoint.
-- [mw] Refactored authentication into `patzilla.auth` and moved the MongoEngine
-  identity documents to `patzilla.model.identity`. Routes, `[auth]` settings,
-  the `patzilla_session` cookie, and the MongoDB collections stay unchanged.
-  The related tests moved to `tests/auth`.
-- [ui] Removed the `@mui/icons-material` dependency, which was only used for
-  the fullscreen dialog's close icon. The icon now uses MUI's `SvgIcon`
-  component, cutting roughly 172 MB and 43k files from `node_modules`.
 - [ui] Keep document views within the viewport. The "Full publication cycle"
   list no longer adds a nested container whose margin caused horizontal
   scrolling.
 - [ui] Improved drawing carousel navigation: new drawings are built from the
   currently displayed drawing, decoded and painted before the slide starts,
   and navigation wraps around at both ends.
-- [ui] Updated `loader-utils` to 3.x. Replaced the deprecated `file-loader`
-  with webpack asset modules, and configured `underscore-template-loader` with
-  an options object so it no longer parses legacy query strings.
-- [ui] Updated TypeScript to 7. TypeScript sources are now transpiled by
-  Babel, while type checking runs as a separate `yarn typecheck` step.
 - [mw] Datasource settings exposed to the browser are now built from an
   allowlist in the application, so credentials and upstream API URIs can no
   longer leak through configuration omissions. The `datasources_protected_fields`
   setting has been removed.
 - [mw] Updated `transitions` to 0.9.3 and activated the previously dormant
   date range analytics state machine. "Oldest" and "newest" searches now
-  narrow their date ranges until the result count fits the page size, with
-  tests covering century rollover, empty result sets, and result counts above
-  the limit.
+  narrow their date ranges until the result count fits the page size.
 - [ui] Hide empty citation environment links and summary rows in
   "Family » Citations" when there are no patent citations to explore,
   instead of rendering links with empty `numberlist` and `query` parameters.
-- [ui] Use regular body text size for error panel descriptions.
-- [ui] Fix document details spinner rotating around the pane center instead of
-  its own center.
+- [ui] Migrated the frontend from Bootstrap 4 to Bootstrap 5.
 - [ui] Use native Bootstrap 5 button groups for query modifiers and export
   options, replacing the custom RadioPlus selection handling. Clicking an
   active order or family modifier again clears the selection.
-- [mw] Replaced the deprecated `python-jwt` package with `jwcrypto` for
-  signing and verifying opaque links.
+- [mw] Added passwordless email magic-link authentication with optional
+  self-registration. Sign-in links are single-use, time-limited, rate-limited,
+  and validated using CSRF and redirect checks. Configure it in the `[auth]`
+  section, and set `public_base_url` and the `[smtp]` settings for email
+  delivery.
 - [mw] Migrated to Python 3
 - [mw] Updated backend dependency packages
 - [mw] Updated MongoEngine to 0.29.3 and PyMongo to 4.x for compatibility.
