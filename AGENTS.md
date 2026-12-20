@@ -36,9 +36,9 @@ Guidelines for any project.
   performed.
 - When someone says "submit a patch", they usually mean "please commit,
   push, and create or update a PR".
-- When someone says "process review comments", they usually mean "please
-  check all new comments on a PR, act on them when actionable, and respond
-  about the outcome".
+- When someone says "process review comments", or "process+", they usually
+  mean "please check all new comments on a PR, act on them when actionable
+  by submitting more commits, and briefly respond about the outcome".
 - When someone says "check+ a ticket (GH-xxx)", they usually mean "please
   process GH-xxx, submit a patch when applicable, and respond briefly on
   the original conversation".
@@ -89,6 +89,9 @@ Guidelines for any project.
   ## References
   - GH-xxx
   ```
+- Add an entry to `CHANGES.md` under `## Development` for features and important
+  user-visible changes. Tag entries like `[mw]`, `[ui]`, `[qa]`, `[feat]`, and `[doc]`.
+  Do not add entries for minor changes or refactorings.
 
 ### Programming Anything
 
@@ -265,9 +268,6 @@ Those are examples how new data backends can be added, in different flavours.
   and Read the Docs for publishing.
 - For features, add a page or section under `docs/` in MyST Markdown and verify
   the build with `poe docs-html`. Run `poe docs-linkcheck` when changing links.
-- Add an entry to `CHANGES.md` under `## Development` for features and important
-  user-visible changes. Tag entries like `[mw]`, `[ui]`, `[qa]`, `[feat]`, and `[doc]`.
-- Please do not add entries to `CHANGES.md` for minor changes or refactorings.
 - Do not hand-edit generated files under `docs/_build` or `dist`.
 - Do not hand-edit generated or minified assets. Use `yarn build` for
   development bundles, `yarn release` for production bundles, and `make js`
