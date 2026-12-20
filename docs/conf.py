@@ -124,6 +124,9 @@ html_title = "PatZilla"
 #
 html_theme_options = {
     "sidebar_hide_name": False,
+    "source_repository": "https://github.com/ip-tools/patzilla/",
+    "source_branch": "main",
+    "source_directory": "docs/",
     # https://github.com/pradyunsg/furo/blob/main/src/furo/assets/styles/variables/_colors.scss
 }
 
