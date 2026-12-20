@@ -31,7 +31,7 @@ from offices DE, EP, WO, US, JP and KR.
 
 To get access to their public APIs, the customer must have an account for their
 depatech-proxy (basic authentication). They will provide you such an account by
-sending an email to <mailto:marc.haus@mtc.berlin> or by visiting the
+sending an email to [marc.haus@mtc.berlin](mailto:marc.haus@mtc.berlin) or by visiting the
 [depa.tech contact page](https://depa.tech/contact).
 
 ## Configuration

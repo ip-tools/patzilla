@@ -11,3 +11,12 @@
     margin: inherit;
     vertical-align: middle;
 }
+
+/* Keep card icons at a consistent size inside Sphinx Design card grids. */
+.sd-card .sd-card-img-top.patzilla-card-icon {
+    display: block;
+    width: 56px;
+    height: 56px;
+    max-width: 100%;
+    margin: 1rem auto 0;
+}

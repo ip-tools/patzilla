@@ -2,22 +2,15 @@
 
 # Run
 
-This section covers running the PatZilla web application and using the command
-line interface.
+This section covers running MongoDB and the PatZilla web application, and using
+the command line interface.
 
-## Start MongoDB
+## MongoDB
 
-If MongoDB is already running on your machine, skip this step. Otherwise,
-install it system-wide or run an ad-hoc instance in the current directory:
+See the {ref}`MongoDB guide <run-mongodb>` to run MongoDB locally or in a
+Docker or Podman container.
 
-```bash
-mkdir -p ./var/lib/mongodb
-mongod --dbpath=./var/lib/mongodb
-```
-
-Use `make mongodb` in a development sandbox to start MongoDB with Docker.
-
-## Start the web server
+## Web server
 
 See the {ref}`web server guide <run-server>` to start the application,
 configure its host and port, or run it behind a reverse proxy.
@@ -31,6 +24,7 @@ used without starting the web server. See {ref}`cli` for examples.
 :maxdepth: 1
 :hidden:
 
+mongodb
 server
 cli
 ```

@@ -203,7 +203,7 @@ continuity for the project.
 
 If you are using PatZilla in your company, and you need support or custom
 development, feel free to get in touch with us by sending corresponding
-inquiries to <mailto:info@elmyra.de>.
+inquiries to [info@elmyra.de](mailto:info@elmyra.de).
 
 In this way, you are contributing to the ongoing maintenance and further
 development of PatZilla.

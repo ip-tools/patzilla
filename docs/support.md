@@ -25,7 +25,7 @@ development and as such will ensure continuity for the project.
 
 If you’re using PatZilla in your company and you need support, custom development,
 or want to sponsor one of the upcoming features, feel free to get in touch with us.
-We listen for respective inquiries at <mailto:support@elmyra.de>.
+We listen for respective inquiries at [support@elmyra.de](mailto:support@elmyra.de).
 
 [elmyra ug]: https://elmyra.de/en/
 [github issue tracker]: https://github.com/ip-tools/patzilla/issues

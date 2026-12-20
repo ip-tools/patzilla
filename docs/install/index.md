@@ -11,18 +11,24 @@ checkout for development. Choose the path that matches your environment:
 :::{grid-item-card} Python package
 :link: install-linux-macos
 :link-type: ref
+:img-top: /_static/icons/package.svg
+:class-img-top: patzilla-card-icon
 Install PatZilla from PyPI on Linux or macOS.
 :::
 
 :::{grid-item-card} Container
 :link: install-container
 :link-type: ref
+:img-top: /_static/icons/container.svg
+:class-img-top: patzilla-card-icon
 Run the official OCI image with Docker or Podman.
 :::
 
 :::{grid-item-card} Development sandbox
 :link: install-sandbox
 :link-type: ref
+:img-top: /_static/icons/sandbox.svg
+:class-img-top: patzilla-card-icon
 Run from a source checkout, build frontend bundles, and run tests.
 :::
 ::::

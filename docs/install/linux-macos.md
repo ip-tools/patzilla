@@ -1,6 +1,6 @@
 (install-linux-macos)=
 
-# Linux and macOS
+# Package
 
 This page describes installing PatZilla from the Python package on Debian
 GNU/Linux or derivatives and on macOS.
