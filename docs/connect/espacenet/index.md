@@ -1,6 +1,6 @@
 (connect-espacenet)=
 
-# Espacenet
+# EPO Espacenet
 
 PatZilla uses [Espacenet](https://worldwide.espacenet.com/), provided by the
 European Patent Office (EPO), to acquire claims and description full texts
