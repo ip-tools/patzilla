@@ -29,3 +29,8 @@ Use from inside repository, with virtualenv activated.
 ```
 make release version=0.171.0
 ```
+
+Pushing a version tag also triggers the
+[Release: Python package to PyPI](https://github.com/ip-tools/patzilla/blob/main/.github/workflows/release-pypi.yml)
+GitHub Actions workflow, which builds the frontend bundles and publishes the
+Python sdist and wheel packages to PyPI.
