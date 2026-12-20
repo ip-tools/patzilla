@@ -9,6 +9,7 @@ application fits together.
   document view and export.
 - {ref}`workspace` explains projects, search modes, collections, and the
   workspace tabs.
+- {ref}`privacy` explains how PatZilla keeps research metadata in the browser.
 
 ```{toctree}
 :maxdepth: 1
@@ -16,4 +17,5 @@ application fits together.
 
 how-it-works
 workspace
+privacy
 ```

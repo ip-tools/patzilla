@@ -39,60 +39,8 @@ projects.
 ## Data sources
 
 PatZilla combines primary search backends with auxiliary full-text and register
-services. See {ref}`connect` for credentials, shared settings, and the complete
-list of data sources.
-
-::::{grid} 1 2 2 4
-:gutter: 3
-
-:::{grid-item-card} EPO Open Patent Services
-:link: connect-ops
-:link-type: ref
-Primary search backend for bibliographic data, full texts, images, and PDFs.
-:::
-
-:::{grid-item-card} DPMA DEPATISnet
-:link: connect-depatisnet
-:link-type: ref
-German and international patent search through the DEPATISnet interface.
-:::
-
-:::{grid-item-card} IFI CLAIMS Direct
-:link: connect-ificlaims
-:link-type: ref
-Commercial worldwide search with abstracts, full texts, and legal data.
-:::
-
-:::{grid-item-card} MTC depa.tech
-:link: connect-depatech
-:link-type: ref
-Professional patent data and full-text search for major patent offices.
-:::
-
-:::{grid-item-card} USPTO Open Data Portal
-:link: connect-uspto
-:link-type: ref
-US patent applications, file wrapper metadata, and patent PDF downloads.
-:::
-
-:::{grid-item-card} EPO Espacenet
-:link: connect-espacenet
-:link-type: ref
-Auxiliary claims and description full texts for selected authorities.
-:::
-
-:::{grid-item-card} DPMA DEPATISconnect
-:link: connect-depatisconnect
-:link-type: ref
-Auxiliary full texts and PDFs alongside DEPATISnet.
-:::
-
-:::{grid-item-card} DPMAregister
-:link: connect-dpmaregister
-:link-type: ref
-Legal and procedural register information for patent documents.
-:::
-::::
+services. See {ref}`connect` for the supported data sources, credentials, and
+shared settings.
 
 ## Get started
 
@@ -128,6 +76,7 @@ Enable search backends and configure credentials.
 
 - {ref}`how-it-works` explains how searches, documents, projects, and exports
   fit together.
+- {ref}`privacy` explains how PatZilla keeps research metadata in your browser.
 - {ref}`features` covers search, document review, collections, keywords, and
   export.
 - {ref}`connect` documents every supported data source.
@@ -158,6 +107,7 @@ connect/index
 :hidden:
 
 contribute/index
+internals/auth
 Changelog <development/CHANGES>
 Contributors <development/CONTRIBUTORS>
 license/index

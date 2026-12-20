@@ -85,12 +85,6 @@ Set up a source checkout, build frontend bundles, and run tests.
 :link-type: ref
 Package frontend assets, tag a release, and publish packages.
 :::
-
-:::{grid-item-card} Authentication
-:link: auth
-:link-type: ref
-Understand the authentication modules, routes, and storage model.
-:::
 ::::
 
 ```{toctree}
@@ -99,5 +93,4 @@ Understand the authentication modules, routes, and storage model.
 
 sandbox
 release
-auth
 ```

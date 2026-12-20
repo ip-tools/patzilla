@@ -209,7 +209,7 @@ In this way, you are contributing to the ongoing maintenance and further
 development of PatZilla.
 
 [cipo]: https://ised-isde.canada.ca/site/canadian-intellectual-property-office/en
-[cli documentation]: https://patzilla.readthedocs.io/running/cli.html
+[cli documentation]: https://patzilla.readthedocs.io/run/cli.html
 [connect documentation]: https://patzilla.readthedocs.io/connect/
 [document view demo]: https://patentview.ip-tools.io/view/pn/EP0666666A2
 [dpma/depatisnet]: https://depatisnet.dpma.de/DepatisNet/depatisnet?window=1&space=menu&content=index&action=index&switchToLang=en

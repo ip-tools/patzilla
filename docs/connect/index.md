@@ -9,6 +9,60 @@ shared by all of them.
 Application-level configuration, including MongoDB and user accounts, is
 covered in {ref}`configure`.
 
+## Data sources
+
+::::{grid} 1 2 2 3
+:gutter: 3
+
+:::{grid-item-card} EPO Open Patent Services
+:link: connect-ops
+:link-type: ref
+Primary search backend for bibliographic data, full texts, images, and PDFs.
+:::
+
+:::{grid-item-card} DPMA DEPATISnet
+:link: connect-depatisnet
+:link-type: ref
+German and international patent search through the DEPATISnet interface.
+:::
+
+:::{grid-item-card} IFI CLAIMS Direct
+:link: connect-ificlaims
+:link-type: ref
+Commercial worldwide search with abstracts, full texts, and legal data.
+:::
+
+:::{grid-item-card} MTC depa.tech
+:link: connect-depatech
+:link-type: ref
+Professional patent data and full-text search for major patent offices.
+:::
+
+:::{grid-item-card} USPTO Open Data Portal
+:link: connect-uspto
+:link-type: ref
+US patent applications, file wrapper metadata, and patent PDF downloads.
+:::
+
+:::{grid-item-card} EPO Espacenet
+:link: connect-espacenet
+:link-type: ref
+Auxiliary claims and description full texts for selected authorities.
+:::
+
+:::{grid-item-card} DPMA DEPATISconnect
+:link: connect-depatisconnect
+:link-type: ref
+Auxiliary full texts and PDFs alongside DEPATISnet.
+:::
+
+:::{grid-item-card} DPMAregister
+:link: connect-dpmaregister
+:link-type: ref
+Legal and procedural register information for patent documents.
+:::
+::::
+
 ## Supported data sources
 
 PatZilla uses different API services for accessing patent information. Some

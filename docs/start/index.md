@@ -52,5 +52,5 @@ Acquire and process patent data with the `patzilla` command.
 quickstart
 ../install/index
 ../configure/index
-../running/index
+../run/index
 ```
