@@ -70,6 +70,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   version management to `versioningit`.
 - **Packaging:** Moved development, documentation, deployment, and release
   requirements into optional dependency extras in `pyproject.toml`.
+- **Packaging:** Included the frontend sources and webpack configuration in the
+  source distribution only, keeping them out of wheels.
 - **QA:** Tracked JavaScript coverage from the Playwright browser tests and
   uploaded it to Codecov alongside the Python coverage.
 - **QA:** Raised JavaScript line coverage above 85% with focused browser tests

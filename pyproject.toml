@@ -207,6 +207,7 @@ scripts.patzilla-user = "patzilla.commands:usercmd"
 [tool.setuptools]
 packages.find.where = [ "src" ]
 packages.find.include = [ "patzilla*" ]
+packages.find.exclude = [ "patzilla-ui*" ]
 include-package-data = true
 package-data."patzilla.auth" = [ "*.rst" ]
 package-data."patzilla.navigator" = [
