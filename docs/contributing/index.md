@@ -68,3 +68,29 @@ Use the [GitHub issue tracker](https://github.com/ip-tools/patzilla/issues) to
 report bugs, request features, or suggest documentation improvements. Include
 the PatZilla version, deployment method, and steps to reproduce problems when
 possible.
+
+## Related guides
+
+::::{grid} 1 2 2 3
+:gutter: 3
+
+:::{grid-item-card} Release process
+:link: release
+:link-type: ref
+Package frontend assets, tag a release, and publish packages.
+:::
+
+:::{grid-item-card} Authentication
+:link: auth
+:link-type: ref
+Understand the authentication modules, routes, and storage model.
+:::
+::::
+
+```{toctree}
+:maxdepth: 1
+:hidden:
+
+release
+auth
+```

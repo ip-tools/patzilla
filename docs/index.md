@@ -146,7 +146,8 @@ Enable search backends and configure credentials.
   export.
 - {ref}`connect` documents every supported data source.
 - {ref}`get-started` walks from installation to a running instance.
-- {ref}`development` explains how to contribute and release PatZilla.
+- {ref}`contributing` explains how to set up a development environment, run
+  checks, and submit changes.
 
 ## License and support
 
@@ -170,7 +171,7 @@ connect/index
 :maxdepth: 1
 :hidden:
 
-development/index
+contributing/index
 Changelog <development/CHANGES>
 Contributors <development/CONTRIBUTORS>
 license/index

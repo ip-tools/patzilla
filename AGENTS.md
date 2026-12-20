@@ -228,7 +228,7 @@ yarn playwright test tests/ui/navigator.spec.js --grep "navigator loads the quer
 - `src/patzilla/auth` contains authentication behavior: session handling,
   password and magic-link sign-in, middleware, login views, and API routes.
   `src/patzilla/model/identity.py` contains the MongoEngine identity documents.
-  See `docs/development/auth.md`.
+  See `docs/contributing/auth.md`.
 - `src/patzilla/util` contains shared utilities; `src/patzilla/boot` contains bootstrap,
   configuration, cache, and logging code.
 - `src/patzilla-ui` contains the Backbone/Marionette frontend sources, bundled
