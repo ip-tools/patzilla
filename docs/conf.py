@@ -143,6 +143,8 @@ html_theme = "furo"
 # documentation.
 
 html_title = "PatZilla"
+html_logo = "_static/icons/patzilla.svg"
+html_favicon = "_static/icons/patzilla.svg"
 
 # Where the documentation is published. Needed for sphinx-sitemap and OpenGraph.
 html_baseurl = "https://patzilla.readthedocs.io/"

@@ -14,7 +14,7 @@ redirects = {
     "install/sandbox": "/contribute/sandbox.html",
     "install/container/docker": "/install/container/index.html",
     "install/yarn": "/contribute/sandbox.html",
-    "install/genghis": "/configure/database/mongodb.html",
+    "install/genghis": "/internals/genghis.html",
     # Running pages moved to run
     "running/index": "/run/index.html",
     "running/cli": "/run/cli.html",

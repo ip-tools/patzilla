@@ -121,11 +121,32 @@ grants access, for example `ificlaims` (or `ifi`), `depatech`, or `uspto`.
 Development mode enables all configured backends for every user. See
 {ref}`user-model` for provisioning accounts.
 
+(connect-data-source-settings)=
+
 ## Data source settings
 
 Backend-specific settings live in a `[datasource:<identifier>]` section, for
 example `[datasource:ops]` or `[datasource:uspto]`. The documentation page of
 each backend lists its complete settings.
+
+### Environment variables
+
+PatZilla reads credentials from environment variables when a variable is not
+configured in the configuration file. This is also how the official container
+image receives credentials.
+
+| Variable | Data source | Description |
+| --- | --- | --- |
+| `OPS_API_CONSUMER_KEY` | EPO/OPS | OPS consumer key |
+| `OPS_API_CONSUMER_SECRET` | EPO/OPS | OPS consumer secret |
+| `IFICLAIMS_API_URI` | IFI CLAIMS Direct | API base URL, e.g. `https://cdws21.ificlaims.com` |
+| `IFICLAIMS_API_URI_JSON` | IFI CLAIMS Direct | JSON API base URL, required for claims and description full text |
+| `IFICLAIMS_API_USERNAME` | IFI CLAIMS Direct | API username |
+| `IFICLAIMS_API_PASSWORD` | IFI CLAIMS Direct | API password |
+| `DEPATECH_API_URI` | MTC depa.tech | API base URL, e.g. `https://api.depa.tech` |
+| `DEPATECH_API_USERNAME` | MTC depa.tech | API username |
+| `DEPATECH_API_PASSWORD` | MTC depa.tech | API password |
+| `USPTO_API_KEY` | USPTO Open Data Portal | API key |
 
 ### Full texts and details
 

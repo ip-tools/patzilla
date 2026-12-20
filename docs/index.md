@@ -119,4 +119,5 @@ support
 :hidden:
 
 internals/auth
+internals/genghis
 ```
