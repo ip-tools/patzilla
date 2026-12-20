@@ -23,32 +23,6 @@ except KeyError:
     pytestmark = pytest.mark.skip(reason="No OPS credentials provided")
 
 
-def test_command_ops_search_success():
-    """
-    Proof that `patzilla ops search` works as intended.
-    """
-    runner = CliRunner()
-
-    result = runner.invoke(cli, "--verbose ops search pn=EP0666666B1", catch_exceptions=False)
-    assert result.exit_code == 0
-
-    stdout = result.stdout
-    assert "<ops:world-patent-data" in stdout
-    assert '<ops:biblio-search total-result-count="1"' in stdout
-
-
-def test_command_ops_search_failure():
-    """
-    Proof that bad input to `patzilla ops search` croaks as intended.
-    """
-    runner = CliRunner()
-
-    with pytest.raises(IOError) as ex:
-        runner.invoke(cli, "ops search foo=bar", catch_exceptions=False)
-    ex.match("An error happened while requesting data from EPO/OPS. Status code was: 400")
-    ex.match("CLIENT.InvalidIndex")
-
-
 def test_command_ops_image_info_success():
     """
     Proof that `patzilla ops image-info` works as intended.

@@ -73,6 +73,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **QA:** Raised JavaScript line coverage above 85% with focused browser tests
   for data source adapters, document details, collection helpers, storage,
   settings, and application flows.
+- **QA:** Reduced live EPO/OPS calls in tests. Search, crawl, and CLI
+  assertions now use local fixtures and mocked error responses with
+  equivalent coverage.
 - **UI:** Modernized the navigator workspace with tabbed Search, Edit, Review,
   Export, Keywords, and Settings panels, including dedicated project settings.
 - **UI:** Replaced the collection textarea with an item-based editor. The Edit
