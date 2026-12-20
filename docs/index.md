@@ -14,41 +14,27 @@ projects.
 
 ![PatZilla workspace](patzilla-screenshot.png)
 
-## Why PatZilla
+## Features
 
-::::{grid} 1 2 2 3
-:gutter: 3
-
-:::{grid-item-card} Multiple data sources
-Search EPO OPS, DPMA DEPATISnet, IFI CLAIMS Direct, MTC depa.tech, the USPTO
-Open Data Portal, and Espacenet through one interface.
-:::
-
-:::{grid-item-card} Unified document view
-Read bibliographic data, claims, descriptions, patent families, drawings, PDFs,
-and register information for a document in one place.
-:::
-
-:::{grid-item-card} Collections and review
-Collect document numbers, rate and comment on them, filter your review queue,
-and return to earlier projects.
-:::
-
-:::{grid-item-card} Export and sharing
-Download reports as CSV, XLSX, ODT, or PDF, export a ZIP archive with documents
-and media, or share a read-only link to a numberlist.
-:::
-
-:::{grid-item-card} CLI and HTTP API
-Use the data source adapters from the command line or integrate PatZilla into
-other applications through its HTTP API.
-:::
-
-:::{grid-item-card} Multi-tenant ready
-Operate PatZilla for different organizations with individual branding,
-credentials, and user permissions.
-:::
-::::
+- **Multiple data source APIs.** Connect to different patent search services
+  and APIs for the acquisition of bibliographic, fulltext, image, and PDF data.
+- **Graphical user interface.** Based on contemporary web technologies and
+  responsive design, it works on multiple devices. Use it on PCs, tablets,
+  smartphones, or as a multi-screen solution. The clear layout permits
+  efficient screening of large numbers of patent documents.
+- **Command line interface.** Functionality for acquiring and processing raw
+  patent data is conveniently available on the command line using the
+  `patzilla` command. Use it for ad hoc inquiries to the system and upstream
+  data sources, or to build custom scripted solutions and simple automations.
+- **HTTP API interface.** Through the extensive REST API, all functionality is
+  available to third-party systems. Deep integration has no limits.
+- **Dossier management.** Manage different collections of patent documents and
+  apply ratings and comments.
+- **Sharing.** Well-designed collaboration features allow efficient sharing of
+  information with your colleagues and partners, even across the boundaries of
+  in-house systems.
+- **Multi-tenancy.** The software can operate on behalf of different vendors
+  with individual custom branding.
 
 ## Data sources
 

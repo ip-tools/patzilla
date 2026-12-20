@@ -33,7 +33,9 @@ Prefer a local installation? Install PatZilla and generate a production
 configuration:
 
 ```bash
-pip install patzilla
+uv venv .venv
+source .venv/bin/activate
+uv pip install patzilla
 patzilla make-config production > patzilla.ini
 ```
 

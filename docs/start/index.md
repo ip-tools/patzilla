@@ -17,7 +17,7 @@ Run PatZilla and perform your first patent search.
 :::{grid-item-card} Installation
 :link: install
 :link-type: ref
-Install PatZilla with pip, run the container image, or build a sandbox.
+Install PatZilla with uv, run the container image, or build a sandbox.
 :::
 
 :::{grid-item-card} Configuration

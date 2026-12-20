@@ -2,8 +2,8 @@
 
 # Installation
 
-PatZilla can run as a Python package or as an OCI container. Choose the path
-that matches your environment:
+PatZilla can run as a Python package, as an OCI container, or from a source
+checkout for development. Choose the path that matches your environment:
 
 ::::{grid} 1 2 2 3
 :gutter: 3
@@ -19,10 +19,13 @@ Install PatZilla from PyPI on Linux or macOS.
 :link-type: ref
 Run the official OCI image with Docker or Podman.
 :::
-::::
 
-Working on PatZilla itself? See {ref}`contributing` for the development
-sandbox setup.
+:::{grid-item-card} Development sandbox
+:link: install-sandbox
+:link-type: ref
+Run from a source checkout, build frontend bundles, and run tests.
+:::
+::::
 
 :::{important}
 When installing PatZilla from PyPI or a container image, use the

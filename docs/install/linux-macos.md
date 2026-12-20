@@ -41,16 +41,12 @@ playwright install --with-deps msedge
 
 ## Install PatZilla
 
-Install PatZilla with [pip] or [uv]:
+Install PatZilla with [uv]:
 
 ```bash
-pip install patzilla
-```
-
-or:
-
-```bash
-uv tool install patzilla
+uv venv .venv
+source .venv/bin/activate
+uv pip install patzilla
 ```
 
 Verify the installation:
@@ -86,5 +82,4 @@ fail to serve requests otherwise. See {ref}`development-mode` for details.
 Edit the configuration file for your environment, configure
 {ref}`data sources <connect>`, and follow up with {ref}`running`.
 
-[pip]: https://pip.pypa.io/en/stable/
 [uv]: https://docs.astral.sh/uv/
