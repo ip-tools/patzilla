@@ -45,9 +45,9 @@ Guidelines for any project.
 - Use [Conventional Commits] for commit messages:
   `type(scope): imperative summary`. Types include `feat`, `fix`, `chore`,
   `docs`, `test`, `ci`, `build`, `perf`, and `refactor`; the scope names the
-  touched area, such as `web`, `navigator`, `auth`, `access`, `ui`, or
-  `release`. Example: `fix(navigator): keep document menu button color`.
-  Keep each commit focused.
+  touched area, such as `api`, `cli`, `docs`, or `core`. Example:
+  `fix(api): report validation errors as ValidationError`. Keep each commit
+  focused.
 - End public-facing communications (replies, reviews, and PR descriptions)
   with an italic disclaimer.
   For a review, include the reviewed commit, model, and review scope when known.
@@ -89,9 +89,13 @@ Guidelines for any project.
   ## References
   - GH-xxx
   ```
-- Add an entry to `CHANGES.md` under `## Development` for features and important
-  user-visible changes. Tag entries like `[mw]`, `[ui]`, `[qa]`, `[feat]`, and `[doc]`.
-  Do not add entries for minor changes or refactorings.
+- Add an entry to `CHANGES.md` under `## Development` for features and
+  important user-visible changes, adhering to the [Keep a Changelog] conventions.
+  Prefix the past-tense summary with the affected area,
+  e.g. `Web: ...`, `Navigator: ...`, `Auth: ...`, `Access: ...`, or
+  `UI: ...`; the list is not exhaustive. Do not add entries for minor
+  changes or refactorings, but _do_ add entries for bugfixes.
+  Example format: `**Area:** Past-tense summary`.
 
 ### Programming Anything
 
@@ -288,6 +292,7 @@ Those are examples how new data backends can be added, in different flavours.
 [attrs]: https://github.com/python-attrs/attrs
 [cattrs]: https://github.com/python-attrs/cattrs
 [Conventional Commits]: https://www.conventionalcommits.org/en/v1.0.0/
+[Keep a Changelog]: https://keepachangelog.com/en/1.1.0/
 [mongoengine]: https://pypi.org/project/mongoengine/
 [PyPI]: https://pypi.org/
 [uv]: https://docs.astral.sh/uv/
