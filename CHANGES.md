@@ -9,11 +9,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **Auth:** Added passwordless email magic-link authentication with optional
-  self-registration. Sign-in links are single-use, time-limited, rate-limited,
-  and validated using CSRF and redirect checks. Configure it in the `[auth]`
-  section, and set `public_base_url` and the `[smtp]` settings for email
-  delivery.
 - **Access:** Added a USPTO Open Data Portal data source adapter based on
   `pyUSPTO`. Configure it using `[datasource:uspto]` or the `USPTO_API_KEY`
   environment variable. The adapter is enabled conditionally when an API key is
@@ -23,17 +18,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   fallback.
 - **Access:** Enabled access to Espacenet for claims and description (DE and
   US).
-- **Export:** Added text report export in ODT format. Thanks, @papoteur-mga.
+- **Auth:** Added passwordless email magic-link authentication with optional
+  self-registration. Sign-in links are single-use, time-limited, rate-limited,
+  and validated using CSRF and redirect checks. Configure it in the `[auth]`
+  section, and set `public_base_url` and the `[smtp]` settings for email
+  delivery.
 - **Docker:** Shipped a minimal `/etc/patzilla/patzilla.ini` in the container
   image, which requires no external cache or database and reads credentials for
   all data sources from the environment, so the image runs standalone. Usage
   metrics are disabled when no identity database is configured.
+- **Export:** Added text report export in ODT format. Thanks, @papoteur-mga.
 - **Release:** Published OCI images to the GitHub Container Registry on Git
   tags, manual runs, and nightly builds.
 - **UI:** Displayed invalid patent numbers removed by normalization.
 
 ### Changed
 
+- **Access:** Updated the USPTO ODP adapter to `pyUSPTO` 0.7. Searches accept
+  full CPC symbols, main groups, and subclasses, and patent-number criteria
+  accept US prefixes, separators, kind codes, series-code application numbers,
+  and PCT application numbers. Document lookups use the lightweight metadata
+  endpoints and no longer fetch the document bag.
+- **Access:** Migrated USPTO PDF and drawing acquisition from the retired PPUBS
+  `/dirsearch-public` endpoints to the token-based API at
+  `https://ppubs.uspto.gov/api`.
+- **Core:** Migrated to Python 3.
+- **Core:** Updated backend dependency packages.
+- **Core:** Updated MongoEngine to 0.29.3 and PyMongo to 4.x for compatibility.
+- **Core:** Validated support for Python up to 3.15.
+- **Core:** Validated support for MongoDB up to 9.x.
 - **Docker:** Modernized the Docker build configuration and moved it to
   `release/oci`. The image is now built from source in multiple stages,
   compiles the frontend bundles, and runs as an unprivileged user. It uses
@@ -42,6 +55,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Docs:** Described running the published container image in the installation
   guide, including all data source credentials, and building Docker images in
   the sandbox guide. Provided an `.env` blueprint for Docker Compose.
+- **Docs:** Clarified the difference between production and development setups.
+  Development mode expects unminified JavaScript assets that are only available
+  in the development sandbox, not in installations from PyPI or Docker. Thanks,
+  @papoteur-mga and @think-nice-things.
+- **Export:** Replaced the `unoconv` based PDF report export with a native
+  ReportLab implementation, removing the LibreOffice/OpenOffice dependency.
+- **Navigator:** Updated `transitions` to 0.9.3 and activated the previously
+  dormant date range analytics state machine. "Oldest" and "newest" searches
+  now narrow their date ranges until the result count fits the page size.
+- **Packaging:** Migrated packaging configuration to `pyproject.toml` and
+  version management to `versioningit`.
+- **Packaging:** Moved development, documentation, deployment, and release
+  requirements into optional dependency extras in `pyproject.toml`.
+- **QA:** Tracked JavaScript coverage from the Playwright browser tests and
+  uploaded it to Codecov alongside the Python coverage.
+- **QA:** Raised JavaScript line coverage above 85% with focused browser tests
+  for data source adapters, document details, collection helpers, storage,
+  settings, and application flows.
 - **UI:** Modernized the navigator workspace with tabbed Search, Edit, Review,
   Export, Keywords, and Settings panels, including dedicated project settings.
 - **UI:** Replaced the collection textarea with an item-based editor. The Edit
@@ -75,24 +106,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **UI:** Improved drawing carousel navigation: new drawings are built from the
   currently displayed drawing, decoded and painted before the slide starts,
   and navigation wraps around at both ends.
-- **Navigator:** Updated `transitions` to 0.9.3 and activated the previously
-  dormant date range analytics state machine. "Oldest" and "newest" searches
-  now narrow their date ranges until the result count fits the page size.
 - **UI:** Migrated the frontend from Bootstrap 4 to Bootstrap 5.
 - **UI:** Used native Bootstrap 5 button groups for query modifiers and export
   options, replacing the custom RadioPlus selection handling. Clicking an
   active order or family modifier again clears the selection.
-- **QA:** Tracked JavaScript coverage from the Playwright browser tests and
-  uploaded it to Codecov alongside the Python coverage.
-- **QA:** Raised JavaScript line coverage above 85% with focused browser tests
-  for data source adapters, document details, collection helpers, storage,
-  settings, and application flows.
-- **Core:** Migrated to Python 3.
-- **Core:** Updated backend dependency packages.
-- **Core:** Updated MongoEngine to 0.29.3 and PyMongo to 4.x for compatibility.
 - **UI:** Updated UI dependency packages.
-- **Core:** Validated support for Python up to 3.15.
-- **Core:** Validated support for MongoDB up to 9.x.
+- **UI:** Used generic PatZilla branding when no vendor theme is configured.
 - **Web:** Replaced the Pyramid/Cornice stack with FastAPI and uvicorn. Start
   the web application using `patzilla serve /path/to/patzilla.ini`. The INI
   configuration format is retained, with reverse-proxy headers and path
@@ -101,25 +120,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   respond to `HEAD` requests, XML responses must be requested explicitly using
   the `Accept` header. The OpenAPI documentation is available at `/api/docs`
   when enabled using `api.docs = true`.
-- **UI:** Used generic PatZilla branding when no vendor theme is configured.
-- **Export:** Replaced the `unoconv` based PDF report export with a native
-  ReportLab implementation, removing the LibreOffice/OpenOffice dependency.
-- **Packaging:** Migrated packaging configuration to `pyproject.toml` and
-  version management to `versioningit`.
-- **Packaging:** Moved development, documentation, deployment, and release
-  requirements into optional dependency extras in `pyproject.toml`.
-- **Docs:** Clarified the difference between production and development setups.
-  Development mode expects unminified JavaScript assets that are only available
-  in the development sandbox, not in installations from PyPI or Docker. Thanks,
-  @papoteur-mga and @think-nice-things.
-- **Access:** Updated the USPTO ODP adapter to `pyUSPTO` 0.7. Searches accept
-  full CPC symbols, main groups, and subclasses, and patent-number criteria
-  accept US prefixes, separators, kind codes, series-code application numbers,
-  and PCT application numbers. Document lookups use the lightweight metadata
-  endpoints and no longer fetch the document bag.
-- **Access:** Migrated USPTO PDF and drawing acquisition from the retired PPUBS
-  `/dirsearch-public` endpoints to the token-based API at
-  `https://ppubs.uspto.gov/api`.
 
 ### Removed
 
@@ -135,6 +135,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Access:** Normalized OPS error response header names to lowercase. Upstream
   now sends headers like `Content-Type` instead of `content-type`, which broke
   JSON Pointer lookups in error envelopes and the backend error panel.
+- **Access:** Fixed DEPATISnet connectivity.
+- **Access:** Fixed URLs to CIPO. Thanks, @papoteur-mga.
+- **Access:** Fixed CIPO drawing retrieval when upstream reports rate limiting.
+- **Access:** Improved management of failing access to images from OPS. Thanks,
+  @papoteur-mga.
+- **Access:** Fixed USPTO ODP lookups for bare publication numbers, rejected
+  foreign identifiers, and reported invalid document numbers as CLI errors.
 - **Navigator:** Restored the user-friendly message for expired permalinks.
   Backend errors had been flattened to plain strings, so the navigator
   displayed the raw technical error instead. The contact sentence is omitted
@@ -150,13 +157,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **UI:** Hid empty citation environment links and summary rows in "Family »
   Citations" when there are no patent citations to explore, instead of rendering
   links with empty `numberlist` and `query` parameters.
-- **Access:** Fixed DEPATISnet connectivity.
-- **Access:** Fixed URLs to CIPO. Thanks, @papoteur-mga.
-- **Access:** Fixed CIPO drawing retrieval when upstream reports rate limiting.
-- **Access:** Improved management of failing access to images from OPS. Thanks,
-  @papoteur-mga.
-- **Access:** Fixed USPTO ODP lookups for bare publication numbers, rejected
-  foreign identifiers, and reported invalid document numbers as CLI errors.
 
 ### Security
 
