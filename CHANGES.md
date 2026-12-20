@@ -167,83 +167,103 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.170.0] - 2026-10-20
 
-- [mw] Fix dependencies for Python 2 compatibility
-- [mw] Update dependencies to resolve security warnings
-- [ui] Update dependencies to resolve security warnings
-- [ui] Fix dependencies to resolve build problems
-- [ui] Update dependencies to satisfy `yarn audit`
-- [mw] Improve sandbox setup
-- [ui] Fix dependencies: Downgrade to jQuery 3.4.1
-- [ui] EPO/OPS: Support CPCI classifications
-- [ui] Fix dependencies: Upgrade Moment.js and Async
-- [ci] Add CI/GHA configuration
-- [ui] Update a few JavaScript dependencies
-- [qa] Switch test framework from `nose` to `pytest`
-- [qa] Improve Python test harness
-- [mw] Fix getting PDF documents and drawings from USPTO. Thanks, @aghster!
-- [qa] Add software test infrastructure for data acquisition subsystems
-- [qa] Add tests covering the acquisition of USPTO PDF documents and drawings
-- [mw] Refactor the bootloader subsystem
-- [qa] Add tests for EPO OPS data source
-- [ui] Fix depa.tech data source logo
-- [ui] Improve loading behaviour for vendor data source logos
-- [mw] EPO/OPS: Update list of full text authorities. Thanks, @epo and @aghster!
-- [mw] Fix JSON Web Token adapter for generating shareable links
-- [mw] Improve reading lists of document numbers from text files
-- [mw] Fix acquisition of claims and description for DE and US documents
-- [mw] Improve gracefulness when decoding document numbers
-- [mw] Improve parameter validation in authentication handler
-- [mw] Honour `fulltext_enabled` setting of data source
-- [mw] Disable acquisition of PDF documents from DPMA/DEPATISconnect
-- [mw] EPO/OPS: Unlock inquiry of image information for documents without kind code
-- [mw] EPO/Espacenet: Repair access layer. Thanks, @aghster!
-- [ui] EPO/Espacenet: Repair "external sources" links
-- [mw] EPO/Espacenet: Acquire "abstract" text
-- [mw] EPO/Espacenet: Make access layer production ready
-- [mw] EPO/Espacenet: Acquire "abstract" text from OPS API
-- [ui] Adjust JavaScript dependencies for `bootbox`
-- [infra] Don't use designated port 9999 to avoid confusion
-- [infra] Rework the Docker setup
-- [doc] Various documentation updates across the board
-- [doc] Fix building the documentation
-- [mw] Fix logging. Thanks, @think-nice-things!
-- [cli] Start using the `Click` command line parser
-- [mw] Improve "minimal" application framework bootstrapping
-- [mw] Add CLI interface for basic operations on EPO/OPS
-- [mw] Fix access to DPMAregister due to upstream changes
-- [mw] Add CLI interface for search operation on IFI CLAIMS
-- [mw] Fix access to USPTO documents using USPTO PPUBS, PatFT and AppFT are deprecated
-- [mw] Generalize image format conversion
-- [mw] Update Beaker, openpyxl, Mako, and pyramid-mako
-- [ui] Update loader-utils
-- [mw] Switch from appdirs to platformdirs
-- [mw] Update a few more dependencies across the board
-- [ui] Fix build by upgrading to underscore-template-loader 1.2.0
-- [mw] Fix access to DEPATISnet due to upstream changes
-- [qa] Speed up testing using `pytest-xdist`
-- [mw] Improve caching configuration for `patzilla.access.dpma.dpmaregister`
-- [mw] Fix access to DPMA DEPATISnet
-- [mw] Fix access to DPMA DPMAregister
+### Added
+
+- **Access:** Added CPCI classification support for EPO/OPS.
+- **Access:** Unlocked inquiry of image information for documents without kind
+  code in EPO/OPS.
+- **Access:** Acquired "abstract" text from Espacenet.
+- **Access:** Acquired "abstract" text from the OPS API.
+- **CI:** Added CI/GHA configuration.
+- **CLI:** Added a CLI interface for basic operations on EPO/OPS.
+- **CLI:** Added a CLI interface for search operations on IFI CLAIMS.
+- **QA:** Added software test infrastructure for data acquisition subsystems.
+- **QA:** Added tests covering the acquisition of USPTO PDF documents and
+  drawings.
+- **QA:** Added tests for the EPO OPS data source.
+
+### Changed
+
+- **Access:** Updated the list of full text authorities for EPO/OPS. Thanks,
+  @epo and @aghster!
+- **Access:** Made the EPO/Espacenet access layer production ready.
+- **Access:** Improved caching configuration for
+  `patzilla.access.dpma.dpmaregister`.
+- **Auth:** Improved parameter validation in the authentication handler.
+- **Config:** Stopped using designated port 9999 to avoid confusion.
+- **Core:** Improved "minimal" application framework bootstrapping.
+- **Core:** Generalized image format conversion.
+- **Docker:** Reworked the Docker setup.
+- **Docs:** Improved sandbox setup.
+- **Docs:** Applied various documentation updates across the board.
+- **Navigator:** Improved reading lists of document numbers from text files.
+- **Navigator:** Improved gracefulness when decoding document numbers.
+- **QA:** Switched the test framework from `nose` to `pytest`.
+- **QA:** Improved the Python test harness.
+- **QA:** Sped up testing using `pytest-xdist`.
+- **UI:** Improved loading behaviour for vendor data source logos.
+
+### Removed
+
+- **Access:** Disabled acquisition of PDF documents from DPMA/DEPATISconnect.
+
+### Security
+
+- **Core:** Updated dependencies to resolve security warnings.
+- **UI:** Updated dependencies to resolve security warnings.
+- **UI:** Updated dependencies to satisfy `yarn audit`.
+
+### Fixed
+
+- **Access:** Fixed getting PDF documents and drawings from USPTO. Thanks,
+  @aghster!
+- **Access:** Fixed acquisition of claims and description for DE and US
+  documents.
+- **Access:** Honoured `fulltext_enabled` setting of data source.
+- **Access:** Repaired the EPO/Espacenet access layer. Thanks, @aghster!
+- **Access:** Fixed access to DPMAregister due to upstream changes.
+- **Access:** Fixed access to USPTO documents using USPTO PPUBS after PatFT and
+  AppFT were deprecated.
+- **Access:** Fixed access to DEPATISnet due to upstream changes.
+- **Access:** Fixed access to DPMA DEPATISnet.
+- **Access:** Fixed access to DPMA DPMAregister.
+- **Core:** Fixed dependencies for Python 2 compatibility.
+- **Core:** Fixed logging. Thanks, @think-nice-things!
+- **Docs:** Fixed building the documentation.
+- **Navigator:** Fixed the JSON Web Token adapter for generating shareable
+  links.
+- **UI:** Fixed dependencies to resolve build problems.
+- **UI:** Fixed dependencies by downgrading to jQuery 3.4.1.
+- **UI:** Fixed dependencies by upgrading Moment.js and Async.
+- **UI:** Fixed the depa.tech data source logo.
+- **UI:** Repaired EPO/Espacenet "external sources" links.
+- **UI:** Fixed the build by upgrading to `underscore-template-loader` 1.2.0.
 
 ## [0.169.3] - 2019-11-01
 
-- Fixes and improvements for building and installation procedure
+### Changed
+
+- **Docs:** Improved the building and installation procedure.
 
 ## [0.169.2] - 2019-11-01
 
-- [mw] Upgrade to `python-epo-ops-client==3.1.1`. Thanks, @gsong!
+### Changed
+
+- **Access:** Upgraded to `python-epo-ops-client==3.1.1`. Thanks, @gsong!
   <https://meta.ip-tools.org/t/bibliographic-data-missing-from-ops-family-response/161>
 
 ## [0.169.1] - 2019-09-19
 
-- [mw] Improve API URI handling for upstream data source
-- [mw] Fix `ops_family_inpadoc` service
-- [ui] Fix close_checkbox function (#21). Thanks, Vasily!
-- [ui] Update Backbone and Marionette to a bit newer version (#20). Thanks Andrii!
-  : - Backbone 1.0.0 -> 1.1.2
-    - backbone.marionette 1.1.0 -> 1.8.8
+### Changed
 
-    A little workaround with aliases.
+- **Access:** Improved API URI handling for upstream data sources.
+- **UI:** Updated Backbone from 1.0.0 to 1.1.2 and backbone.marionette from
+  1.1.0 to 1.8.8 (#20), with workarounds for aliases. Thanks, Andrii!
+
+### Fixed
+
+- **Access:** Fixed the `ops_family_inpadoc` service.
+- **UI:** Fixed the `close_checkbox` function (#21). Thanks, Vasily!
 
 ## [0.168.1] - 2019-06-06
 
