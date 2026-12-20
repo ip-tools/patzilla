@@ -44,6 +44,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `https://ppubs.uspto.gov/api`.
 - **Core:** Migrated to Python 3.
 - **Core:** Updated backend dependency packages.
+- **Core:** Updated `mongodb-gridfs-beaker` to v0.6 and resolved it from PyPI
+  instead of a Git repository.
 - **Core:** Updated MongoEngine to 0.29.3 and PyMongo to 4.x for compatibility.
 - **Core:** Validated support for Python up to 3.15.
 - **Core:** Validated support for MongoDB up to 9.x.
