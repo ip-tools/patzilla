@@ -17,6 +17,7 @@ the people who contributed to this software:
 - Felix Berkemeier <https://www.patente.de/de/team/dr-felix-berkemeier/>
 - Frank Heider <https://github.com/frankheider>
 - Gaby Strauß <[VdPM]>
+- Glimmer <https://opencode.ai/>
 - Johannes Steimel <https://www.festool.com/>
 - Johannes Zellner <mailto:johannes@zellner.org>
 - Jonah Kadoko <https://github.com/jkadoko>
