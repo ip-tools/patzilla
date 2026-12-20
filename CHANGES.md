@@ -2666,10 +2666,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 [python-epo-ops-client]: https://pypi.org/project/python-epo-ops-client/
 
 [Unreleased]: https://github.com/ip-tools/patzilla/compare/0.170.0...HEAD
-[0.170.0]: https://github.com/ip-tools/patzilla/compare/0.169.3...0.170.0
-[0.169.3]: https://github.com/ip-tools/patzilla/compare/0.169.2...0.169.3
-[0.169.2]: https://github.com/ip-tools/patzilla/compare/0.169.1...0.169.2
-[0.169.1]: https://github.com/ip-tools/patzilla/compare/0.168.1...0.169.1
+[0.170.0]: https://github.com/ip-tools/patzilla/releases/tag/0.170.0
+[0.169.3]: https://github.com/ip-tools/patzilla/releases/tag/0.169.3
+[0.169.2]: https://github.com/ip-tools/patzilla/releases/tag/0.169.2
+[0.169.1]: https://github.com/ip-tools/patzilla/releases/tag/0.169.1
 [0.168.1]: https://github.com/ip-tools/patzilla/compare/0.168.0...0.168.1
 [0.168.0]: https://github.com/ip-tools/patzilla/compare/0.167.2...0.168.0
 [0.167.2]: https://github.com/ip-tools/patzilla/compare/0.167.1...0.167.2
