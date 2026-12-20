@@ -1,5 +1,5 @@
 # Stage Python source distribution and wheel packages through GitHub Actions (GHA) to Python Package Index (PyPI).
-name: "Release: Python package to PyPI"
+name: "Build & publish package to PyPI"
 
 on:
   push:
@@ -13,8 +13,7 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
 
 jobs:
-  build-and-publish:
-    name: Build & publish package to PyPI
+  release:
     runs-on: ubuntu-latest
 
     environment:
