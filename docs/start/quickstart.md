@@ -23,9 +23,9 @@ docker run --rm \
     ghcr.io/ip-tools/patzilla:latest
 ```
 
-Open <http://localhost:6543/navigator/> in your browser. See
-{ref}`install-docker` for additional data sources and persistent
-configuration.
+Open <http://localhost:6543/navigator/> in your browser. See the
+{ref}`container guide <install-container>` for additional data sources and
+persistent configuration.
 
 ## Run from the Python package
 

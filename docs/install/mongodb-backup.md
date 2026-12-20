@@ -3,7 +3,7 @@
 ```{include} ../resources.md
 ```
 
-# MongoDB backup
+# Backups
 
 [backupninja] is a good choice for making daily backups.
 The addon [backupninja-mongodb] helps with [MongoDB].

@@ -1,6 +1,6 @@
 (cli)=
 
-# PatZilla command line interface
+# Command line
 
 The `patzilla` command is a utility for patent data acquisition and processing.
 It provides access to the same data source adapters used by the web

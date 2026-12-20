@@ -1,6 +1,6 @@
 (install)=
 
-# Installation
+# Install
 
 PatZilla can run as a Python package, as an OCI container, or from a source
 checkout for development. Choose the path that matches your environment:

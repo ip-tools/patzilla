@@ -40,5 +40,5 @@ When running PatZilla in development mode, you might want to skip this step.
 
 ## Operations
 
-- To install and start MongoDB, see {ref}`running`.
+- To install and start MongoDB, see the {ref}`running guide <running>`.
 - To back up the database, see {ref}`mongodb-backup`.

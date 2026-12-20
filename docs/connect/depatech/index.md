@@ -1,6 +1,6 @@
 (connect-depatech)=
 
-# MTC depa.tech
+# depa.tech
 
 ```{include} ../../resources.md
 ```

@@ -1,8 +1,9 @@
 (run-server)=
 
-# Start the web server
+# Web server
 
-Start the web server with the configuration file created in {ref}`configure`:
+Start the web server with the configuration file from the
+{ref}`configuration guide <configure>`:
 
 ```bash
 patzilla serve /path/to/patzilla.ini

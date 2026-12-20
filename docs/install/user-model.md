@@ -3,7 +3,7 @@
 ```{include} ../resources.md
 ```
 
-# User model
+# Users
 
 (user-add)=
 

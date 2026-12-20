@@ -1,6 +1,6 @@
 (connect-ops)=
 
-# EPO Open Patent Services
+# EPO OPS
 
 PatZilla uses
 [Open Patent Services (OPS)](https://www.epo.org/en/searching-for-patents/data/web-services/ops),

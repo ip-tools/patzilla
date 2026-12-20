@@ -15,8 +15,9 @@ git clone https://github.com/ip-tools/patzilla.git
 cd patzilla
 ```
 
-Follow {ref}`install-sandbox` to install the Python and JavaScript
-dependencies, create a local configuration file, and start the application.
+Follow the {ref}`development sandbox guide <install-sandbox>` to install the
+Python and JavaScript dependencies, create a local configuration file, and
+start the application.
 
 ## Run checks before submitting
 
@@ -39,8 +40,8 @@ poe docs-html
 poe docs-linkcheck
 ```
 
-See {ref}`install-sandbox` for details about test selection, coverage, and
-external dependencies.
+See the {ref}`development sandbox guide <install-sandbox>` for details about
+test selection, coverage, and external dependencies.
 
 ## Submit a change
 

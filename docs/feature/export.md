@@ -1,6 +1,6 @@
 (feature-export)=
 
-# Export and sharing
+# Export
 
 The **Export** workspace turns the current project collection into reports,
 document bundles, or share links. Open it from the workspace tabs after adding

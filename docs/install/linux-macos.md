@@ -1,6 +1,6 @@
 (install-linux-macos)=
 
-# Install on Linux or macOS
+# Linux and macOS
 
 This page describes installing PatZilla from the Python package on Debian
 GNU/Linux or derivatives and on macOS.
@@ -80,6 +80,7 @@ fail to serve requests otherwise. See {ref}`development-mode` for details.
 :::
 
 Edit the configuration file for your environment, configure
-{ref}`data sources <connect>`, and follow up with {ref}`running`.
+{ref}`data sources <connect>`, and follow up with the
+{ref}`running guide <running>`.
 
 [uv]: https://docs.astral.sh/uv/

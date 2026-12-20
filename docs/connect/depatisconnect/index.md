@@ -1,6 +1,6 @@
 (connect-depatisconnect)=
 
-# DPMA DEPATISconnect
+# DEPATISconnect
 
 PatZilla can use
 [DEPATISconnect](https://www.dpma.de/recherchieren/datenabgabe), a DPMA service

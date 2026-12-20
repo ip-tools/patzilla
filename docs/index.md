@@ -107,9 +107,16 @@ connect/index
 :hidden:
 
 contribute/index
-internals/auth
 Changelog <development/CHANGES>
 Contributors <development/CONTRIBUTORS>
 license/index
 support
+```
+
+```{toctree}
+:caption: Internals
+:maxdepth: 1
+:hidden:
+
+internals/auth
 ```

@@ -1,6 +1,6 @@
 (connect-uspto)=
 
-# USPTO Open Data Portal
+# USPTO ODP
 
 PatZilla can use the [USPTO Open Data Portal (ODP)] as a data source for US
 patent applications and file wrapper metadata. The adapter uses the

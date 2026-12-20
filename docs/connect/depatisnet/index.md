@@ -1,6 +1,6 @@
 (connect-depatisnet)=
 
-# DPMA DEPATISnet
+# DEPATISnet
 
 PatZilla uses
 [DEPATISnet](https://www.dpma.de/en/ip-search/databases/depatisnet), the patent

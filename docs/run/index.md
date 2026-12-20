@@ -1,6 +1,6 @@
 (running)=
 
-# Running PatZilla
+# Run
 
 This section covers running the PatZilla web application and using the command
 line interface.
@@ -19,8 +19,8 @@ Use `make mongodb` in a development sandbox to start MongoDB with Docker.
 
 ## Start the web server
 
-See {ref}`run-server` to start the web application, configure its host and
-port, or run it behind a reverse proxy.
+See the {ref}`web server guide <run-server>` to start the application,
+configure its host and port, or run it behind a reverse proxy.
 
 ## Command line interface
 

@@ -1,6 +1,6 @@
 (connect-ificlaims)=
 
-# IFI CLAIMS Direct
+# IFI CLAIMS
 
 ```{include} ../../resources.md
 ```

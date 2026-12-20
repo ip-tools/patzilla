@@ -1,6 +1,6 @@
 (workspace)=
 
-# Projects and workspace
+# Workspace
 
 The PatZilla navigator is organised around projects. A project keeps your
 current search, collection, ratings, comments, keywords, and display settings

@@ -1,6 +1,6 @@
 (how-it-works)=
 
-# How PatZilla works
+# How it works
 
 PatZilla is a FastAPI web application with a browser-based research workspace.
 It sits between you and a set of patent data sources, normalising their
