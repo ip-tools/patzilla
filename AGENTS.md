@@ -64,7 +64,7 @@ Guidelines for any project.
   that PR:
   ```markdown
   ## Preview
-  - https://patzilla--<PR>.org.readthedocs.build/install/sandbox.html
+  - https://patzilla--<PR>.org.readthedocs.build/contributing/sandbox.html
   ```
 - If you open a pull request, please use one of the following layouts.
   When solving problems or fixing bugs, use:
@@ -174,7 +174,7 @@ For documentation work, install the `docs` extra as well:
 `uv pip install --editable='.[develop,test,docs]'`.
 
 Install JavaScript dependencies with `yarn install`. The project uses Yarn 4
-through Corepack; see `docs/install/sandbox.md` for the full sandbox setup.
+through Corepack; see `docs/contributing/sandbox.md` for the full sandbox setup.
 
 Non-interactive shells do not keep the activation. Prefix commands with
 `uv run`.

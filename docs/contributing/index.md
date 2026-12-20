@@ -71,8 +71,14 @@ possible.
 
 ## Related guides
 
-::::{grid} 1 2 2 3
+::::{grid} 1 2 2 4
 :gutter: 3
+
+:::{grid-item-card} Development sandbox
+:link: install-sandbox
+:link-type: ref
+Set up a source checkout, build frontend bundles, and run tests.
+:::
 
 :::{grid-item-card} Release process
 :link: release
@@ -91,6 +97,7 @@ Understand the authentication modules, routes, and storage model.
 :maxdepth: 1
 :hidden:
 
+sandbox
 release
 auth
 ```

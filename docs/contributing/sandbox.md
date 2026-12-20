@@ -4,7 +4,7 @@
 
 (run-patzilla-from-source)=
 
-# Sandbox installation
+# Development sandbox
 
 This guide sets up a development sandbox from a source checkout. Use it when
 you want to contribute to PatZilla, run the test suite, or work on the
