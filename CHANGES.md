@@ -121,13 +121,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the `Accept` header. The OpenAPI documentation is available at `/api/docs`
   when enabled using `api.docs = true`.
 
-### Removed
-
-- **License:** Dropped the EUPL-1.2 grant; PatZilla is now licensed under
-  AGPL-3.0 only. The EUPL grants rights unconditionally and offers no
-  counterpart to the AGPL Section 7 additional terms, so keeping it would have
-  allowed the usage those terms prohibit.
-
 ### Fixed
 
 - **Access:** Fixed IFI CLAIMS citation lists and restored the Google Patents
