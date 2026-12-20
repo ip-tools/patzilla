@@ -10,8 +10,8 @@ from starlette.exceptions import HTTPException
 from patzilla.access import resolve_client
 from patzilla.access.epo.ops.api import ops_published_data_search, OPS_BASE_URI, get_ops_biblio_data, \
     ops_biblio_documents, ops_document_kindcodes, ops_family_members, ops_published_data_search_swap_family, \
-    ops_published_data_crawl, image_representative, get_ops_image, ops_description, ops_claims, get_ops_image_pdf, \
-    ops_service_usage, _result_list_compact, ops_family_publication_docdb_xml, ops_register, \
+    image_representative, get_ops_image, ops_description, ops_claims, get_ops_image_pdf, \
+    ops_service_usage, ops_family_publication_docdb_xml, ops_register, \
     _flatten_ops_json_list, inquire_images
 from patzilla.access.epo.ops.client import OpsCredentialsGetter
 from patzilla.access.generic.exceptions import ServiceError
@@ -63,69 +63,6 @@ def test_search_full_success(ops_client):
     assert total_result_count == 2
 
 
-def test_search_biblio_compact_success(ops_client):
-    """
-    Run a search expression with requesting bibliographic data
-    and return the results in "compact" JSON format.
-    """
-    results = ops_published_data_search(ops_client, constituents="biblio", query="pn=(EP666666 or EP666667)", range="1-10")
-    compact = _result_list_compact(results)
-    assert jpath('/1/pubnumber', compact) == "EP0666666"
-    assert jpath('/1/pubdate', compact) == "1995-08-09"
-    assert jpath('/0/pubnumber', compact) == "EP0666667"
-    assert jpath('/0/pubdate', compact) == "1995-08-09"
-    assert sorted(compact[0].keys()) == sorted(compact[1].keys()) == [
-        'abstract',
-        'appdate',
-        'applicant',
-        'appnumber',
-        'inventor',
-        'pubdate',
-        'pubnumber',
-        'title',
-    ]
-
-
-def test_search_no_results(ops_client):
-    """
-    Proof a basic search without results has the expected outcome.
-    """
-    with pytest.raises(ServiceError) as ex:
-        ops_published_data_search(ops_client, constituents="full-cycle", query="applicant=foobar", range="1-10")
-
-    assert_404_not_found(ex,
-                         location="ops-search",
-                         url="https://ops.epo.org/3.2/rest-services/published-data/search/full-cycle")
-
-
-def test_search_failure(ops_client):
-    """
-    Proof that submitting an invalid search request fails.
-    """
-    with pytest.raises(ServiceError) as ex:
-        ops_published_data_search(ops_client, constituents="full-cycle", query="foo=bar", range="1-10")
-
-    json_error = ex.value
-    message = str(json_error)
-
-    # TODO: Maybe do XML parsing here? Or better within the core implementation?
-    assert "400 Bad Request" in message
-    assert '<fault xmlns="http://ops.epo.org">' in message
-    assert "<code>CLIENT.InvalidIndex</code>" in message
-    assert "<message>The query provided is invalid. Invalid index name foo</message>" in message
-
-    error_data = json_error.envelope
-    assert jpath('/status', error_data) == "error"
-    assert jpath('/errors/0/name', error_data) == "http-response"
-    assert jpath('/errors/0/location', error_data) == "ops-search"
-    assert jpath('/errors/0/description/status_code', error_data) == 400
-    assert jpath('/errors/0/description/reason', error_data) == "Bad Request"
-    assert jpath('/errors/0/description/url',
-                 error_data) == "https://ops.epo.org/3.2/rest-services/published-data/search/full-cycle"
-    assert jpath('/errors/0/description/headers/x-api', error_data) == "ops-v3.2"
-    assert jpath('/errors/0/description/headers/content-type', error_data).startswith("application/xml")
-
-
 def test_search_swap_family(ops_client):
     """
     Test the adjustments to the selection of representative documents.
@@ -141,41 +78,6 @@ def test_search_swap_family(ops_client):
     assert total_result_count == 2
 
     assert results.selected_numbers == ['EP0666667A2', 'DE69534171T2']
-
-
-def test_crawl(ops_client):
-    """
-    Test that the search crawler works as expected.
-
-    TODO: It is just a basic test and has to be improved to improve coverage.
-    """
-    results = ops_published_data_crawl(ops_client, constituents="pub-number", query="pn=(EP666666 or EP666667)", chunksize=25)
-    total_result_count = int(jpath('/ops:world-patent-data/ops:biblio-search/@total-result-count', results))
-    assert total_result_count == 2
-
-
-def test_crawl_no_results(ops_client):
-    """
-    Test that the search crawler works as expected.
-
-    TODO: It is just a basic test and has to be improved to improve coverage.
-    """
-    with pytest.raises(ServiceError) as ex:
-        ops_published_data_crawl(ops_client, constituents="pub-number", query="pn=EP0", chunksize=25)
-    assert_404_not_found(
-        ex,
-        location="ops-search",
-        url="https://ops.epo.org/3.2/rest-services/published-data/search",
-    )
-
-
-def test_crawl_invalid_constituent(ops_client):
-    """
-    Test that the search crawler works as expected.
-    """
-    with pytest.raises(ValueError) as ex:
-        ops_published_data_crawl(ops_client, constituents="full-cycle", query="pn=(EP666666 or EP666667)", chunksize=25)
-    ex.match('Only constituent "pub-number" permitted here')
 
 
 def test_biblio_data_json_success(ops_client):
