@@ -5,6 +5,7 @@ on:
   push:
     tags:
       - '*.*.*'
+  pull_request:
 
 # Cancel in-progress jobs when pushing to the same branch.
 concurrency:

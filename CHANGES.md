@@ -31,7 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Release:** Published OCI images to the GitHub Container Registry on Git
   tags, manual runs, and nightly builds.
 - **Release:** Published Python source and wheel packages to PyPI from GitHub
-  Actions when pushing a version tag.
+  Actions when pushing a version tag, and built packages on pull requests.
 - **UI:** Displayed invalid patent numbers removed by normalization.
 
 ### Changed
