@@ -1,5 +1,8 @@
 include *.txt *.rst *.md NOTICE
+include webpack.*
 recursive-include src/patzilla *.pt *.mak *.mako *.html *.xml *.pem *.ini.tpl *.rst
+recursive-include src/patzilla-ui *.css *.html *.js *.ts
+recursive-include tests *.ini *.js *.py
 include src/patzilla/navigator/templates/urlcleaner.min.js
 prune src/patzilla/navigator/static
 include src/patzilla/navigator/static/patzilla.css
