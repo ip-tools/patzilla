@@ -89,7 +89,7 @@ Guidelines for any project.
   ## References
   - GH-xxx
   ```
-- Add an entry to `CHANGES.md` under `## Development` for features and
+- Add an entry to `CHANGES.md` under `## Unreleased` for features and
   important user-visible changes, adhering to the [Keep a Changelog] conventions.
   Prefix the past-tense summary with the affected area,
   e.g. `Web: ...`, `Navigator: ...`, `Auth: ...`, `Access: ...`, or
