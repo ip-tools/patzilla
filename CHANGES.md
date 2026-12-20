@@ -1573,9 +1573,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.83.2] - 2015-01-09
 
 - middleware: reject bad search syntax in FulltextPRO fulltext field
-
-## [0.83.2] - 2015-01-09
-
 - ui: enhance document viewport detection reg. hotkey behaviour; should properly work on last item in list now
 
 ## [0.83.1] - 2015-01-09
@@ -2874,7 +2871,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 [0.86.0]: https://github.com/ip-tools/patzilla/compare/0.85.0...0.86.0
 [0.85.0]: https://github.com/ip-tools/patzilla/compare/0.84.0...0.85.0
 [0.84.0]: https://github.com/ip-tools/patzilla/compare/0.83.2...0.84.0
-[0.83.2]: https://github.com/ip-tools/patzilla/compare/0.83.2...0.83.2
 [0.83.2]: https://github.com/ip-tools/patzilla/compare/0.83.1...0.83.2
 [0.83.1]: https://github.com/ip-tools/patzilla/compare/0.83.0...0.83.1
 [0.83.0]: https://github.com/ip-tools/patzilla/compare/0.82.2...0.83.0
