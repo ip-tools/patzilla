@@ -20,9 +20,15 @@
 # import sys
 # sys.path.insert(0, os.path.abspath('.'))
 
+import sys
 from pathlib import Path
 
 import versioningit
+
+# Redirects for moved pages. The mapping lives in its own module to keep this
+# configuration file focused.
+sys.path.insert(0, str(Path(__file__).parent))
+from redirects import redirects as redirects  # noqa: E402
 
 
 # -- General configuration ------------------------------------------------
@@ -38,6 +44,7 @@ extensions = [
     'myst_parser',
     'sphinx_copybutton',
     'sphinx_design',
+    'sphinx_reredirects',
     'sphinx_sitemap',
     'sphinx.ext.intersphinx',
     'sphinx.ext.todo',

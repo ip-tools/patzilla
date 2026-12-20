@@ -1,6 +1,6 @@
 (configure)=
 
-# Configuration
+# Configure
 
 PatZilla is designed to fit into very different environments, from a
 development sandbox on a laptop to a production deployment behind a reverse
