@@ -10,7 +10,7 @@ from starlette.exceptions import HTTPException
 from patzilla.access import resolve_client
 from patzilla.access.epo.ops.api import ops_published_data_search, OPS_BASE_URI, get_ops_biblio_data, \
     ops_biblio_documents, ops_document_kindcodes, ops_family_members, ops_published_data_search_swap_family, \
-    image_representative, get_ops_image, ops_description, ops_claims, get_ops_image_pdf, \
+    ops_published_data_crawl, image_representative, get_ops_image, ops_description, ops_claims, get_ops_image_pdf, \
     ops_service_usage, ops_family_publication_docdb_xml, ops_register, \
     _flatten_ops_json_list, inquire_images
 from patzilla.access.epo.ops.client import OpsCredentialsGetter
@@ -78,6 +78,15 @@ def test_search_swap_family(ops_client):
     assert total_result_count == 2
 
     assert results.selected_numbers == ['EP0666667A2', 'DE69534171T2']
+
+
+def test_crawl_invalid_constituent(ops_client):
+    """
+    Test that the search crawler works as expected.
+    """
+    with pytest.raises(ValueError) as ex:
+        ops_published_data_crawl(ops_client, constituents="full-cycle", query="pn=(EP666666 or EP666667)", chunksize=25)
+    ex.match('Only constituent "pub-number" permitted here')
 
 
 def test_biblio_data_json_success(ops_client):
