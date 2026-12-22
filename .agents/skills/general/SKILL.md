@@ -104,6 +104,8 @@ Guidelines for any project.
   ## Details
   Any other details. For example, inline a summary of findings from the
   conversation that led to this PR.
+  ## Preview
+  - Raw link to documentation preview, if any.
   ## References
   - GH-xxx
   ---
@@ -118,10 +120,20 @@ Guidelines for any project.
   ## Details
   Any other details. For example, inline a summary of findings from the
   conversation that led to this PR.
+  ## Preview
+  - Raw link to documentation preview, if any.
   ## References
   - GH-xxx
   ---
   _Disclaimer_
+  ```
+- If you control a PR description and the patch touches documentation under
+  `docs/`, include a section like the following at the designated location.
+  The link points to the Read the Docs preview URL closest to the changed
+  files in `docs/` of that PR:
+  ```markdown
+  ## Preview
+  - https://omniload--<PR>.org.readthedocs.build/path/to/file.html
   ```
 - End public-facing communications (replies, reviews, and PR descriptions)
   with an italic disclaimer.
