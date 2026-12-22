@@ -42,9 +42,8 @@ installation instructions.
 
 ## Image conversion
 
-PatZilla converts image resources to PDF documents and PNG images with Pillow,
-without an external ImageMagick installation. The conversion accepts byte
-streams, local file paths, and HTTP(S) URLs.
+PatZilla converts image resources to PDF documents and PNG images with Pillow.
+The conversion accepts byte streams, local file paths, and HTTP(S) URLs.
 
 Convert an image resource to PDF and PNG:
 
