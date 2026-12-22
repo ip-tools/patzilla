@@ -12,6 +12,7 @@ def mock_playwright(monkeypatch):
     playwright = mock.MagicMock()
     browser = playwright.chromium.launch.return_value
     page = browser.new_page.return_value
+    page.evaluate.return_value = None
     page.pdf.return_value = b"%PDF-1.7"
 
     manager = mock.MagicMock()
@@ -21,46 +22,10 @@ def mock_playwright(monkeypatch):
     return playwright, browser, page
 
 
-@pytest.mark.parametrize(
-    "url,expected",
-    [
-        ("http://example.org/navigator?query=pn=EP1&mode=print", True),
-        ("http://example.org/navigator?query=pn=EP1&mode=print&mode=print", True),
-        ("http://example.org/navigator?query=pn=EP1&mode=liveview&mode=print", True),
-        ("http://example.org/navigator?query=pn=EP1&mode=liveview", False),
-        ("http://example.org/navigator?query=pn=EP1&mode=print&mode=liveview", False),
-        ("http://example.org/navigator?query=pn=EP1&mode=print&mode=", False),
-        ("http://patentview.example.org/navigator?query=pn=EP1&mode=print", False),
-        ("data:text/html,<h1>PatZilla</h1>", False),
-    ],
-)
-def test_is_print_url(url, expected):
-    """Only navigator print URLs wait for the frontend readiness marker."""
-    assert pdf._is_print_url(url) is expected
-
-
-def test_is_print_url_uses_opaque_mode_override():
-    """Opaque parameters override query mode values in both directions."""
-    from urllib.parse import urlencode
-    from patzilla.navigator.opaquelinks import create_signer
-
-    signer = create_signer()
-    liveview_token = signer.sign({"mode": "liveview"})
-    print_token = signer.sign({"mode": "print"})
-    other_token = signer.sign({"foo": "bar"})
-
-    def url(host, **params):
-        return f"http://{host}/navigator?{urlencode(params)}"
-
-    assert pdf._is_print_url(url("example.org", mode="print", op=liveview_token)) is False
-    assert pdf._is_print_url(url("example.org", mode="liveview", op=print_token)) is True
-    assert pdf._is_print_url(url("example.org", mode="print", op=other_token)) is True
-    assert pdf._is_print_url(url("patentview.example.org", mode="print", op=print_token)) is False
-
-
 def test_render_pdf_uses_chromium_print_media(monkeypatch):
     """The renderer waits for the page, switches to print media, and returns A4."""
     _, browser, page = mock_playwright(monkeypatch)
+    page.evaluate.side_effect = ["loading", "ready"]
     renderer = pdf.ChromiumPdfRenderer(executable_path="/usr/bin/chromium", timeout=12)
     url = "http://example.org/navigator?query=pn=EP1&mode=print"
 
@@ -71,7 +36,7 @@ def test_render_pdf_uses_chromium_print_media(monkeypatch):
     assert page.goto.call_args == mock.call(url, wait_until="load", timeout=12000)
     page.wait_for_function.assert_called_once()
     assert page.wait_for_function.call_args.kwargs["timeout"] == 12000
-    page.evaluate.assert_called_once()
+    assert page.evaluate.call_count == 2
     assert page.wait_for_load_state.call_args == mock.call("networkidle", timeout=12000)
     assert page.emulate_media.call_args == mock.call(media="print")
 
@@ -96,9 +61,20 @@ def test_render_pdf_uses_discovered_executable(monkeypatch):
     page.wait_for_function.assert_not_called()
 
 
+def test_render_pdf_skips_readiness_without_print_marker(monkeypatch):
+    """Do not wait when the rendered page did not enter print mode."""
+    _, _, page = mock_playwright(monkeypatch)
+    page.evaluate.return_value = None
+    renderer = pdf.ChromiumPdfRenderer(executable_path="/usr/bin/chromium")
+
+    assert renderer.render("http://example.org/navigator?query=pn=EP1&mode=print") == b"%PDF-1.7"
+    page.wait_for_function.assert_not_called()
+
+
 def test_render_pdf_reports_print_readiness_timeout(monkeypatch):
     """A print page that never becomes ready must not produce a partial PDF."""
     _, browser, page = mock_playwright(monkeypatch)
+    page.evaluate.return_value = "loading"
     page.wait_for_function.side_effect = pdf.PlaywrightTimeoutError("still loading")
     renderer = pdf.ChromiumPdfRenderer(executable_path="/usr/bin/chromium")
 
@@ -120,6 +96,7 @@ def test_render_pdf_reports_print_page_error(monkeypatch):
         renderer.render("http://example.org/navigator?query=pn=EP1&mode=print")
 
     assert "reported a rendering error" in str(ex.value)
+    page.wait_for_function.assert_not_called()
     page.pdf.assert_not_called()
     browser.close.assert_called_once_with()
 
@@ -164,12 +141,17 @@ def test_launch_options_disable_sandbox_by_environment(monkeypatch):
     assert "--no-sandbox" in options["args"]
 
 
-def test_render_pdf_reports_missing_browser(monkeypatch):
+@pytest.mark.parametrize(
+    "message",
+    [
+        "Executable doesn't exist at /tmp/chromium",
+        "Failed to launch chromium because executable doesn't exist at /opt/chrome",
+    ],
+)
+def test_render_pdf_reports_missing_browser(monkeypatch, message):
     """A missing browser produces an actionable error instead of a traceback."""
     playwright, _, _ = mock_playwright(monkeypatch)
-    playwright.chromium.launch.side_effect = pdf.PlaywrightError(
-        "Executable doesn't exist at /tmp/chromium"
-    )
+    playwright.chromium.launch.side_effect = pdf.PlaywrightError(message)
     renderer = pdf.ChromiumPdfRenderer()
 
     with pytest.raises(pdf.PdfRendererUnavailable) as ex:

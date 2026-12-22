@@ -13,7 +13,6 @@ import logging
 import os
 import shutil
 from typing import Any, Optional
-from urllib.parse import parse_qs, urlsplit
 
 from playwright.sync_api import Error as PlaywrightError
 from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
@@ -71,44 +70,6 @@ def discover_chromium_executable() -> Optional[str]:
             return executable
 
     return None
-
-
-_MISSING = object()
-
-
-def _opaque_mode(query: dict[str, list[str]]) -> Any:
-    """Return an opaque-link mode override when the token is valid."""
-    tokens = query.get("op", [])
-    if not tokens:
-        return _MISSING
-
-    # Resolve opaque parameters through the same signer as the navigator page.
-    from patzilla.navigator.opaquelinks import create_signer, decode_opaque_parameters
-
-    opaque = decode_opaque_parameters(create_signer(), tokens[-1])
-    return opaque.data.get("mode", _MISSING)
-
-
-def _is_print_url(url: str) -> bool:
-    """Signal whether the page's effective navigator mode is print."""
-    parsed = urlsplit(url)
-    hostname = parsed.hostname or ""
-
-    # Viewer hosts force liveview mode in the navigator settings, even when the
-    # incoming URL asks for print. Do not wait for a marker they cannot set.
-    if any(marker in hostname for marker in ("patentview", "viewer", "patview")):
-        return False
-
-    # Starlette and the frontend use the last repeated query parameter, while
-    # opaque parameters override query parameters in the navigator settings.
-    query = parse_qs(parsed.query, keep_blank_values=True)
-    modes = query.get("mode", [])
-    mode = modes[-1] if modes else _MISSING
-    opaque_mode = _opaque_mode(query)
-    if opaque_mode is not _MISSING:
-        mode = opaque_mode
-
-    return mode == "print"
 
 
 def _running_as_root() -> bool:
@@ -174,20 +135,23 @@ class ChromiumPdfRenderer:
                     # The navigator signals when asynchronous search results are
                     # rendered. Waiting only for network idle can capture an
                     # empty result section before the next request starts.
-                    if _is_print_url(url):
-                        try:
-                            page.wait_for_function(
-                                "() => ['ready', 'error'].includes(document.documentElement.dataset.pdfState)",
-                                timeout=self.timeout * 1000,
-                            )
-                        except PlaywrightTimeoutError as ex:
-                            raise PdfRendererError(
-                                "The print page did not finish rendering within {0} seconds: {1}".format(
-                                    self.timeout, url
+                    state = page.evaluate("() => document.documentElement.dataset.pdfState")
+                    if state is not None:
+                        if state not in ("ready", "error"):
+                            try:
+                                page.wait_for_function(
+                                    "() => ['ready', 'error'].includes(document.documentElement.dataset.pdfState)",
+                                    timeout=self.timeout * 1000,
                                 )
-                            ) from ex
+                            except PlaywrightTimeoutError as ex:
+                                raise PdfRendererError(
+                                    "The print page did not finish rendering within {0} seconds: {1}".format(
+                                        self.timeout, url
+                                    )
+                                ) from ex
+                            state = page.evaluate("() => document.documentElement.dataset.pdfState")
 
-                        if page.evaluate("() => document.documentElement.dataset.pdfState") == "error":
+                        if state == "error":
                             raise PdfRendererError("The print page reported a rendering error: {0}".format(url))
 
                     # Wait for remaining assets, but still print when a
@@ -207,7 +171,8 @@ class ChromiumPdfRenderer:
                 finally:
                     browser.close()
         except PlaywrightError as ex:
-            if "Executable doesn't exist" in str(ex):
+            # Managed and explicitly configured browsers use different wordings.
+            if "executable doesn't exist" in str(ex).lower():
                 raise PdfRendererUnavailable(INSTALL_HINT) from ex
             raise PdfRendererError("Could not render PDF from {0}: {1}".format(url, ex)) from ex
 
