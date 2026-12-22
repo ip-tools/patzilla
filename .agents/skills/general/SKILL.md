@@ -71,9 +71,14 @@ Guidelines for any project.
 - Don't put any references to GitHub issues or pull requests into commit
   messages. They create noise on relevant conversations.
 - Use such a signature at the end of the commit message, adjusted to the
-  model in use, separated by one blank line.
+  coding agent and model in use, separated by one blank line. Example:
   ```
-  Co-Authored-By: DeepSeek V4.1 Flash 1214 <noreply@deepseek.com>
+  feat: some mandatory short title
+
+  Optional body text.
+
+  Coding-Agent: Claude Code
+  Model: claude-opus-4-6
   ```
 - Add an entry to `CHANGELOG.md` under `## Unreleased` for features and
   important user-visible changes, adhering to the [Keep a Changelog] conventions.
