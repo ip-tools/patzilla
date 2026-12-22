@@ -6,6 +6,8 @@
 Free and open source software, today and always.
 :::
 
+## PatZilla
+
 This software is copyright © 2013-2026 The PatZilla authors. All rights reserved.
 
 PatZilla is and will always be **free and open source software**.
@@ -15,8 +17,16 @@ Use of the source code included here is governed by the
 
 Additional terms pursuant to Section 7 of the AGPL, restricting, for example,
 making PatZilla available to third parties as a service, are stated in the
-{download}`NOTICE <NOTICE>` file. It also enumerates the third-party
-components.
+NOTICE file. It also enumerates the third-party components.
+
+:::{dropdown} NOTICE
+:icon: law
+:open:
+
+```{literalinclude} NOTICE
+:language: text
+```
+:::
 
 Earlier revisions additionally offered the European Union Public License
 (EUPL-1.2). It has been dropped because the EUPL grants rights unconditionally
@@ -26,12 +36,27 @@ prohibit, rendering those terms ineffective. EUPL-1.2 remains available for
 releases published before this change, and cannot be revoked for them; it is
 no longer offered for this and later versions.
 
+## 3rd-party components
+
 This program uses third-party libraries or other resources that may
 be distributed under licenses different from this software itself.
-Further information can be found at:
+Further information can be found in these notices:
 
-- {download}`licenses-backend.txt <licenses-backend.txt>`
-- {download}`licenses-frontend.txt <licenses-frontend.txt>`
+:::{dropdown} licenses-backend.txt
+:icon: package
+
+```{literalinclude} licenses-backend.txt
+:language: text
+```
+:::
+
+:::{dropdown} licenses-frontend.txt
+:icon: package
+
+```{literalinclude} licenses-frontend.txt
+:language: text
+```
+:::
 
 These notices are provided for information only.
 

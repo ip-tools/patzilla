@@ -20,6 +20,7 @@
 # import sys
 # sys.path.insert(0, os.path.abspath('.'))
 
+import re
 import sys
 from pathlib import Path
 
@@ -288,6 +289,29 @@ texinfo_documents = [
 # Example configuration for intersphinx: refer to the Python standard library.
 #intersphinx_mapping = {'https://docs.python.org/': None}
 
+_MYST_INCLUDE_PATTERN = re.compile(
+    r"^```\{include\}\s+(?P<path>[^\s]+)\s*\n```[ \t]*$",
+    re.MULTILINE,
+)
+
+
+def _expand_myst_includes(app, docname, source):
+    """Inline MyST includes before parsing so link definitions are shared."""
+    document_dir = Path(app.srcdir, docname).parent
+
+    def replace(match):
+        include_path = (document_dir / match.group("path")).resolve()
+        text = include_path.read_text(encoding="utf-8")
+        # Drop included YAML front matter, such as the orphan marker.
+        if text.startswith("---\n"):
+            frontmatter_end = text.find("\n---\n", 4)
+            if frontmatter_end != -1:
+                text = text[frontmatter_end + 5:]
+        return text.lstrip("\n").rstrip() + "\n"
+
+    source[0] = _MYST_INCLUDE_PATTERN.sub(replace, source[0])
+
+
 # Apply custom CSS stylesheet
 def setup(app):
     # https://github.com/snide/sphinx_rtd_theme/issues/117#issuecomment-41571653
@@ -295,6 +319,7 @@ def setup(app):
     # Application
     #app.add_javascript("custom.js")
     app.add_css_file("css/patzilla-documentation.css")
+    app.connect("source-read", _expand_myst_includes)
 
 
 # -- Options for MyST -------------------------------------------------

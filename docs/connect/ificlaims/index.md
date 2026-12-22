@@ -5,10 +5,9 @@
 ```{include} ../../resources.md
 ```
 
-PatZilla uses
-[CLAIMS® Direct](https://www.ificlaims.com/platform/claims-direct/), the
-professional patent data service by [IFI CLAIMS Patent Services], to provide
-professional access to patent information and worldwide full-text search.
+PatZilla uses [CLAIMS® Direct][claims direct], the professional patent data
+service by [IFI CLAIMS Patent Services][ifi claims], to provide professional
+access to patent information and worldwide full-text search.
 
 ## About
 
@@ -117,8 +116,8 @@ patzilla ificlaims search "text:(wind or solar) and energy"
 
 ## Resources
 
-- [IFI CLAIMS Patent Services]
-- [CLAIMS Direct](https://www.ificlaims.com/platform/claims-direct/)
+- [IFI CLAIMS Patent Services][ifi claims]
+- [CLAIMS Direct][claims direct]
 - [Data coverage](https://www.ificlaims.com/platform/data-coverage/)
 - [Deployment options](https://www.ificlaims.com/platform/deployment/)
 - [IFI CLAIMS FAQ](https://www.ificlaims.com/about-us/faqs/)
@@ -127,4 +126,3 @@ patzilla ificlaims search "text:(wind or solar) and energy"
 [data collection]: https://www.ificlaims.com/platform/data-coverage/
 [deployment options]: https://www.ificlaims.com/platform/deployment/
 [faq]: https://www.ificlaims.com/about-us/faqs/
-[ifi claims patent services]: https://www.ificlaims.com/
