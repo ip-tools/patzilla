@@ -55,17 +55,6 @@ jobs:
     - name: Acquire sources
       uses: actions/checkout@v7
 
-    - name: Install dependencies for Linux
-      if: runner.os == 'Linux'
-      run: |
-        sudo apt update
-        sudo apt install --yes poppler-utils
-
-    - name: Install dependencies for macOS
-      if: runner.os == 'macOS'
-      run: |
-        brew install poppler
-
     - name: Install uv
       uses: astral-sh/setup-uv@v10.4.2
       with:

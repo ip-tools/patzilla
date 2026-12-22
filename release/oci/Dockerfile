@@ -113,14 +113,13 @@ ENV TERM=linux
 ARG TARGETARCH
 ARG TARGETVARIANT
 
-# Install runtime programs for PDF processing and fonts.
+# Install fonts for PDF report rendering.
 RUN --mount=type=cache,id=apt-cache-${TARGETARCH}${TARGETVARIANT},target=/var/cache/apt \
     --mount=type=cache,id=apt-lists-${TARGETARCH}${TARGETVARIANT},target=/var/lib/apt \
     true \
     && apt-get update \
     && apt-get install --no-install-recommends --yes \
         fonts-dejavu-core \
-        poppler-utils \
     && rm -rf /var/lib/apt/lists/*
 
 # Copy the application environment and the self-test script.

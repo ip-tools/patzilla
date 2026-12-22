@@ -149,7 +149,6 @@ dependencies = [
   "transitions<0.10",
   "uvicorn[standard]<1",
   "validate-email<2",
-  "where<2",
   "xlrd3<2",
   "xlsxwriter<4",
   "xmljson<1",
