@@ -191,7 +191,7 @@ copybutton_line_continuation_character = "\\"
 # card.
 ogp_site_url = "https://patzilla.readthedocs.io/"
 ogp_site_name = "PatZilla"
-ogp_image = "_static/social/patzilla.jpg"
+ogp_image = "_static/social/patzilla.webp"
 ogp_image_alt = (
     "PatZilla compass mark on a white tile beside the PatZilla wordmark and the "
     "tagline Patent information research for humans."
@@ -202,7 +202,7 @@ ogp_enable_meta_description = True
 ogp_custom_meta_tags = [
     '<meta property="og:image:width" content="1200" />',
     '<meta property="og:image:height" content="630" />',
-    '<meta property="og:image:type" content="image/jpeg" />',
+    '<meta property="og:image:type" content="image/webp" />',
     '<meta name="twitter:card" content="summary_large_image" />',
 ]
 
