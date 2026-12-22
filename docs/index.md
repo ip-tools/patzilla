@@ -113,8 +113,8 @@ connect/index
 :maxdepth: 1
 :hidden:
 
-contribute/index
 Changelog <development/CHANGES>
+contribute/index
 Contributors <development/CONTRIBUTORS>
 license/index
 support
