@@ -2,6 +2,10 @@
 
 # Contributing
 
+:::{div} sd-text-muted
+Help shape the future of PatZilla.
+:::
+
 PatZilla welcomes code contributions, documentation improvements, bug reports,
 and feature suggestions. The project is developed on
 [GitHub](https://github.com/ip-tools/patzilla).

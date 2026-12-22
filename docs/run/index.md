@@ -2,6 +2,10 @@
 
 # Run
 
+:::{div} sd-text-muted
+Run locally, in containers, or behind a proxy.
+:::
+
 This section covers running MongoDB and the PatZilla web application, and using
 the command line interface.
 

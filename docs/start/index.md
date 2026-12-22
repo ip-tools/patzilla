@@ -2,6 +2,10 @@
 
 # Get started
 
+:::{div} sd-text-muted
+From setup to your first patent search.
+:::
+
 New to PatZilla? Run the quickstart, or choose the installation and
 configuration path that matches your environment.
 

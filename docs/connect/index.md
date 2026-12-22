@@ -2,6 +2,10 @@
 
 # Connect
 
+:::{div} sd-text-muted
+Many patent data sources, one consistent document view.
+:::
+
 PatZilla acquires patent information from third-party data sources. This
 section covers the supported backends, how to enable them, and the settings
 shared by all of them.

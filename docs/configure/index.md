@@ -2,6 +2,10 @@
 
 # Configure
 
+:::{div} sd-text-muted
+From laptop sandbox to production deployment.
+:::
+
 PatZilla is designed to fit into very different environments, from a
 development sandbox on a laptop to a production deployment behind a reverse
 proxy. A careful configuration keeps credentials out of the browser, protects

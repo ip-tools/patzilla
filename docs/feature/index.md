@@ -2,6 +2,10 @@
 
 # Features
 
+:::{div} sd-text-muted
+Search, review, collect, and share patent knowledge.
+:::
+
 These pages describe the main features of the PatZilla navigator.
 
 ::::{grid} 1 2 2 3

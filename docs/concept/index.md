@@ -2,6 +2,10 @@
 
 # Concepts
 
+:::{div} sd-text-muted
+See how the pieces fit together.
+:::
+
 These pages explain how PatZilla models patent research and how the
 application fits together.
 
