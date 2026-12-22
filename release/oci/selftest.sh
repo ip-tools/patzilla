@@ -36,4 +36,13 @@ assert bundle.is_file(), f'Missing frontend bundle: {bundle}'
 print('Frontend bundle found:', bundle)
 "
 
+echo "Verifying PDF renderer"
+python -c "
+from patzilla.util.render.pdf import render_pdf
+
+pdf = render_pdf('data:text/html,<h1>PatZilla</h1>')
+assert pdf.startswith(b'%PDF'), pdf[:8]
+print('PDF renderer produced', len(pdf), 'bytes')
+"
+
 echo "Self-test passed"

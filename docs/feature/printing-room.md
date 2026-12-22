@@ -1,0 +1,57 @@
+(feature-printing-room)=
+
+# Printing room
+
+The **Printing room** renders PatZilla pages as print views and PDF documents
+using Playwright with headless Chromium.
+
+## Print view
+
+Append `mode=print` to a navigator URL to open the print-friendly page in a
+browser. For example, this direct document view opens in print mode:
+
+```text
+http://localhost:6543/navigator/view/pn/EP0666667A2?mode=print
+```
+
+The print view omits interactive workspace controls and exposes a readiness
+marker once asynchronous search results and fonts have finished rendering.
+
+## Server-side PDF
+
+Use the navigator endpoint with `pdf=true` to render the print view in Chromium
+and return the resulting PDF:
+
+```text
+http://localhost:6543/navigator/?query=pn%3DEP666666&pdf=true
+```
+
+For example, save the response to a file:
+
+```bash
+curl --fail --output patzilla.pdf \
+  'http://localhost:6543/navigator/?query=pn%3DEP666666&pdf=true'
+```
+
+The endpoint replaces `pdf=true` with `mode=print` internally, waits for the
+print readiness marker, and returns `application/pdf`. Sample Makefile targets
+are `make pdf-EP666666` and `make pdf-mammut`.
+
+If Chromium is unavailable, the endpoint returns `503 Service Unavailable` with
+installation instructions.
+
+## Browser setup
+
+The server-side renderer needs a Chromium-compatible browser:
+
+```bash
+playwright install --with-deps chromium
+```
+
+Set `PATZILLA_CHROMIUM_EXECUTABLE` to use an existing Chromium installation.
+See {ref}`install-minimum-requirements` for package and container details.
+
+## Related pages
+
+- {ref}`feature-export` for report and document bundle exports.
+- {ref}`feature-document-view` for document view routes.
