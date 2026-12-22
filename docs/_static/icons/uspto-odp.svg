@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
   <circle cx="24" cy="24" r="21" fill="#2f8fb5" fill-opacity="0.10" stroke="#2f8fb5" stroke-opacity="0.35" stroke-width="1.5"/>
-  <svg x="10" y="10" width="28" height="28" viewBox="-8 -16 512 512" preserveAspectRatio="xMidYMid meet">
+  <svg x="12" y="12" width="24" height="24" viewBox="-8 -16 512 512" preserveAspectRatio="xMidYMid meet">
     <g fill="#2f8fb5" fill-opacity="0.9">
     <path d="m96,112v0.008h320v-0.008c8.844,0 16-7.156 16-16 0-8.828-7.156-16-16-16-0.014,0-0.025,0.008-0.039,0.008h-319.922c-0.014,0-0.025-0.008-0.039-0.008-8.828,0-16,7.172-16,16 0,8.844 7.172,16 16,16z"/>
     <path d="m96,176.008h160c8.844,0 16-7.164 16-16 0-8.836-7.156-16-16-16h-160c-8.828,0-16,7.164-16,16 0,8.836 7.172,16 16,16z"/>
