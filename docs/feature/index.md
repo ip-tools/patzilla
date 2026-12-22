@@ -53,7 +53,7 @@ Highlight important terms in full-text views.
 :hidden:
 
 search
-document-view
+view
 collection
 export
 keywords

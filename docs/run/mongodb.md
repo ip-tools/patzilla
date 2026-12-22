@@ -18,10 +18,13 @@ mongod --dbpath=./var/lib/mongodb
 
 Use `make mongodb` in a development sandbox to start MongoDB with Docker.
 
-## Run with Docker
+## Run with Docker or Podman
 
 Start MongoDB in a container and store its data in a local directory:
 
+::::{tab-set}
+
+:::{tab-item} Docker
 ```bash
 mkdir -p ./var/lib/mongodb
 docker run --rm --name patzilla-mongodb \
@@ -33,9 +36,9 @@ docker run --rm --name patzilla-mongodb \
 The process runs in the foreground and stops when you press `Ctrl+C`. Add
 `--detach` to run it in the background, then stop it with
 `docker stop patzilla-mongodb`.
+:::
 
-## Run with Podman
-
+:::{tab-item} Podman
 Podman uses the same OCI image. Add `:Z` to the volume mount on systems with
 SELinux enabled:
 
@@ -49,6 +52,9 @@ podman run --rm --name patzilla-mongodb \
 
 Add `--detach` to run Podman in the background, then stop it with
 `podman stop patzilla-mongodb`.
+:::
+
+::::
 
 ## Configure PatZilla
 

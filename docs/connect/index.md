@@ -30,7 +30,7 @@ Auxiliary full texts and PDFs alongside DEPATISnet.
 German and international patent search through the DEPATISnet interface.
 :::
 
-:::{grid-item-card} DPMAregister
+:::{grid-item-card} DPMA DPMAregister
 :link: connect-dpmaregister
 :link-type: ref
 :img-top: /_static/icons/dpmaregister.svg

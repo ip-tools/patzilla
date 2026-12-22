@@ -18,4 +18,6 @@ redirects = {
     # Running pages moved to run
     "running/index": "/run/index.html",
     "running/cli": "/run/cli.html",
+    # Feature pages moved
+    "feature/document-view": "/feature/view.html",
 }
