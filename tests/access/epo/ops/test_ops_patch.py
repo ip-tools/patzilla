@@ -2,6 +2,8 @@
 from types import SimpleNamespace
 from unittest.mock import Mock
 
+from epo_ops.exceptions import ThrottlingControlQuotaExceeded
+
 from patzilla.access.epo.ops import _make_request
 
 
@@ -72,3 +74,21 @@ def test_make_request_get_returns_quota_check_result():
         params=None,
     )
     fake.request.post.assert_not_called()
+
+
+def test_make_request_returns_throttling_rejection_response():
+    fake = make_self()
+    fake.request.post.return_value = "raw-response"
+    fake._check_for_exceeded_quota = Mock(
+        side_effect=ThrottlingControlQuotaExceeded(
+            "403 Client Error", response="throttled-response"
+        )
+    )
+
+    result = _make_request(
+        fake,
+        "https://ops.example/register",
+        data={"q": "pn=EP666666"},
+    )
+
+    assert result == "throttled-response"

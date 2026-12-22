@@ -1,4 +1,5 @@
 import epo_ops
+from epo_ops.exceptions import ThrottlingControlQuotaExceeded
 
 
 def _make_request(self, url, data, extra_headers=None, params=None, use_get=False):
@@ -16,7 +17,11 @@ def _make_request(self, url, data, extra_headers=None, params=None, use_get=Fals
 
     response = request_method(url, data=data, headers=headers, params=params)
     response = self._check_for_expired_token(response)
-    response = self._check_for_exceeded_quota(response)
+    try:
+        response = self._check_for_exceeded_quota(response)
+    except ThrottlingControlQuotaExceeded as ex:
+        # Preserve the rejection response so callers emit a structured 403 error.
+        response = ex.response or response
 
     # !!! PATCH !!!
     # Let errors propagate. Don't croak on anything status >= 400.

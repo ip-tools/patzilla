@@ -48,7 +48,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the client. The register service now defaults to the `biblio` constituent
   instead of the invalid `biblio,legal` combination. Client-side validation
   failures on the family, register, and image routes are returned as structured
-  HTTP 400 errors.
+  HTTP 400 errors. OPS throttling rejections retain their structured HTTP 403
+  error responses.
 - **Core:** Migrated to Python 3.
 - **Core:** Updated backend dependency packages.
 - **Core:** Updated MongoEngine to 0.29.3 and PyMongo to 4.x for compatibility.
