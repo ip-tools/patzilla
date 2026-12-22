@@ -12,6 +12,11 @@
     vertical-align: middle;
 }
 
+/* Align the sidebar brand text with the centered logo above it. */
+.sidebar-brand-text {
+    text-align: center;
+}
+
 /* Keep card icons at a consistent size inside Sphinx Design card grids. */
 .sd-card .sd-card-img-top.patzilla-card-icon {
     display: block;

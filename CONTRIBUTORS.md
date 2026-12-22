@@ -4,7 +4,7 @@ Here is an alphabetically-ordered list of
 the people who contributed to this software:
 
 - Alexander Wagner ([IP7](https://www.ip7.tech/ueber-uns/))
-- Andreas Büchler ([IPServiceWorld](https://www.ipserviceworld.com/speaker/andreas-buechler.html))
+- Andreas Büchler ([Profile](https://www.ipserviceworld.com/speaker/andreas-buechler.html))
 - Andreas Motl ([andreas.motl@elmyra.de](mailto:andreas.motl@elmyra.de)) ([@amotl](https://github.com/amotl))
 - Andreas Sykora ([SKPAT](https://www.skpat.de/en/team.html#Team-Syko))
 - Andrii Danyleiko ([@DefteZ](https://github.com/DefteZ))
@@ -17,7 +17,7 @@ the people who contributed to this software:
 - Felix Berkemeier ([patente.de](https://www.patente.de/de/team/dr-felix-berkemeier/)) ([@aghster](https://github.com/aghster))
 - Frank Heider ([@frankheider](https://github.com/frankheider))
 - Gaby Strauß ([VdPM](https://web.archive.org/web/20231204155252/https://www.patentberichterstatter-muenchen.de/))
-- Glimmer ([OpenCode](https://opencode.ai/))
+- Glim ([GitHub](https://github.com/metagestalt/glim))
 - Johannes Steimel ([Festool](https://www.festool.com/))
 - Johannes Zellner ([johannes@zellner.org](mailto:johannes@zellner.org))
 - Jonah Kadoko ([@jkadoko](https://github.com/jkadoko))
@@ -30,7 +30,7 @@ the people who contributed to this software:
 - Michael Behl ([m.behl@europatent.net](mailto:m.behl@europatent.net))
 - Raphael Jung ([Serviva](https://serviva.com/))
 - Robert Frenzel ([Serviva](https://serviva.com/))
-- Siegfried Greiner ([greiner-mv.de](http://greiner-mv.de/))
+- Siegfried Greiner ([greiner-mv.de](https://web.archive.org/web/20181228025903/https://greiner-mv.de/))
 - Steffen Köhler ([s.koehler@europatent.net](mailto:s.koehler@europatent.net))
 - Uwe Spadaccini ([Infovida](https://www.infovida.de/ueber-infovida.html))
 - Vasily P. Vlasov ([@vasilypvlasov](https://github.com/vasilypvlasov))
