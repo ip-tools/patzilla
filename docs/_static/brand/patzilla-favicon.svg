@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="128" height="128" role="img" aria-labelledby="title desc">
+  <title id="title">PatZilla favicon</title>
+  <desc id="desc">Compass mark on a pale circular badge for PatZilla.</desc>
+  <circle cx="24" cy="24" r="21" fill="#eaf6fa" stroke="#2f8fb5" stroke-opacity="0.55" stroke-width="1.5"/>
+  <circle cx="24" cy="24" r="15" fill="none" stroke="#2f8fb5" stroke-width="2.5"/>
+  <path d="M31 17l-4 9-9 4 4-9z" fill="none" stroke="#2f8fb5" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="24" cy="24" r="1.5" fill="#2f8fb5"/>
+</svg>

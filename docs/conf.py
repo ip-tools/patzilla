@@ -144,7 +144,7 @@ html_theme = "furo"
 
 html_title = "PatZilla"
 html_logo = "_static/icons/patzilla.svg"
-html_favicon = "_static/icons/patzilla.svg"
+html_favicon = "_static/brand/patzilla-favicon.ico"
 
 # Where the documentation is published. Needed for sphinx-sitemap and OpenGraph.
 html_baseurl = "https://patzilla.readthedocs.io/"
@@ -183,9 +183,28 @@ html_show_sourcelink = True
 copybutton_remove_prompts = True
 copybutton_line_continuation_character = "\\"
 
-# Configure sphinxext-opengraph.
+# Configure sphinxext-opengraph
+#
+# Static social preview card (1200x630), rendered from
+# docs/_static/social/patzilla.svg with the PatZilla logo. Explicit dimensions
+# and MIME type help Signal, Telegram, and Discourse render a large preview
+# card.
 ogp_site_url = "https://patzilla.readthedocs.io/"
+ogp_site_name = "PatZilla"
+ogp_image = "_static/social/patzilla.jpg"
+ogp_image_alt = (
+    "PatZilla compass mark on a white tile beside the PatZilla wordmark and the "
+    "tagline Patent information research for humans."
+)
+ogp_use_first_image = False
+ogp_type = "website"
 ogp_enable_meta_description = True
+ogp_custom_meta_tags = [
+    '<meta property="og:image:width" content="1200" />',
+    '<meta property="og:image:height" content="630" />',
+    '<meta property="og:image:type" content="image/jpeg" />',
+    '<meta name="twitter:card" content="summary_large_image" />',
+]
 
 # Configure sphinx-sitemap.
 sitemap_url_scheme = "{link}"
