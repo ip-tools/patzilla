@@ -135,7 +135,21 @@ class ChromiumPdfRenderer:
                     # The navigator signals when asynchronous search results are
                     # rendered. Waiting only for network idle can capture an
                     # empty result section before the next request starts.
-                    state = page.evaluate("() => document.documentElement.dataset.pdfState")
+                    page_state = page.evaluate("""() => {
+                        const pdfMode = document.documentElement.dataset.pdfMode;
+                        const pdfState = document.documentElement.dataset.pdfState;
+                        const config = window.navigator_configuration || {};
+                        return {
+                            mode: pdfMode !== undefined ? pdfMode : (config.mode || null),
+                            state: pdfState !== undefined ? pdfState : null,
+                        };
+                    }""")
+                    mode = page_state.get("mode")
+                    state = page_state.get("state")
+                    if mode == "print" and state is None:
+                        raise PdfRendererError(
+                            "The print page did not initialize its readiness marker: {0}".format(url)
+                        )
                     if state is not None:
                         if state not in ("ready", "error"):
                             try:

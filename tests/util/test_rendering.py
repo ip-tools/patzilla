@@ -12,7 +12,7 @@ def mock_playwright(monkeypatch):
     playwright = mock.MagicMock()
     browser = playwright.chromium.launch.return_value
     page = browser.new_page.return_value
-    page.evaluate.return_value = None
+    page.evaluate.return_value = {"mode": None, "state": None}
     page.pdf.return_value = b"%PDF-1.7"
 
     manager = mock.MagicMock()
@@ -25,7 +25,10 @@ def mock_playwright(monkeypatch):
 def test_render_pdf_uses_chromium_print_media(monkeypatch):
     """The renderer waits for the page, switches to print media, and returns A4."""
     _, browser, page = mock_playwright(monkeypatch)
-    page.evaluate.side_effect = ["loading", "ready"]
+    page.evaluate.side_effect = [
+        {"mode": "print", "state": "loading"},
+        "ready",
+    ]
     renderer = pdf.ChromiumPdfRenderer(executable_path="/usr/bin/chromium", timeout=12)
     url = "http://example.org/navigator?query=pn=EP1&mode=print"
 
@@ -61,20 +64,35 @@ def test_render_pdf_uses_discovered_executable(monkeypatch):
     page.wait_for_function.assert_not_called()
 
 
-def test_render_pdf_skips_readiness_without_print_marker(monkeypatch):
-    """Do not wait when the rendered page did not enter print mode."""
+def test_render_pdf_skips_readiness_for_liveview_page(monkeypatch):
+    """Do not wait when the rendered page intentionally entered liveview mode."""
     _, _, page = mock_playwright(monkeypatch)
-    page.evaluate.return_value = None
+    page.evaluate.return_value = {"mode": "liveview", "state": None}
     renderer = pdf.ChromiumPdfRenderer(executable_path="/usr/bin/chromium")
 
     assert renderer.render("http://example.org/navigator?query=pn=EP1&mode=print") == b"%PDF-1.7"
     page.wait_for_function.assert_not_called()
 
 
+def test_render_pdf_requires_marker_for_print_page(monkeypatch):
+    """A print page that never initialized readiness must not produce a PDF."""
+    _, browser, page = mock_playwright(monkeypatch)
+    page.evaluate.return_value = {"mode": "print", "state": None}
+    renderer = pdf.ChromiumPdfRenderer(executable_path="/usr/bin/chromium")
+
+    with pytest.raises(pdf.PdfRendererError) as ex:
+        renderer.render("http://example.org/navigator?query=pn=EP1&mode=print")
+
+    assert "did not initialize its readiness marker" in str(ex.value)
+    page.wait_for_function.assert_not_called()
+    page.pdf.assert_not_called()
+    browser.close.assert_called_once_with()
+
+
 def test_render_pdf_reports_print_readiness_timeout(monkeypatch):
     """A print page that never becomes ready must not produce a partial PDF."""
     _, browser, page = mock_playwright(monkeypatch)
-    page.evaluate.return_value = "loading"
+    page.evaluate.return_value = {"mode": "print", "state": "loading"}
     page.wait_for_function.side_effect = pdf.PlaywrightTimeoutError("still loading")
     renderer = pdf.ChromiumPdfRenderer(executable_path="/usr/bin/chromium")
 
@@ -89,7 +107,7 @@ def test_render_pdf_reports_print_readiness_timeout(monkeypatch):
 def test_render_pdf_reports_print_page_error(monkeypatch):
     """An explicit error state from the print page aborts rendering."""
     _, browser, page = mock_playwright(monkeypatch)
-    page.evaluate.return_value = "error"
+    page.evaluate.return_value = {"mode": "print", "state": "error"}
     renderer = pdf.ChromiumPdfRenderer(executable_path="/usr/bin/chromium")
 
     with pytest.raises(pdf.PdfRendererError) as ex:
