@@ -43,6 +43,14 @@ Collect, rate, filter, and review documents for a project.
 Create reports, download document bundles, and share numberlists.
 :::
 
+:::{grid-item-card} Printing room
+:link: feature-printing-room
+:link-type: ref
+:img-top: /_static/icons/export.svg
+:class-img-top: patzilla-card-icon
+Open print views and render server-side PDFs with Playwright.
+:::
+
 :::{grid-item-card} Keywords
 :link: feature-keywords
 :link-type: ref
@@ -60,5 +68,6 @@ search
 view
 collection
 export
+printing-room
 keywords
 ```
