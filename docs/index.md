@@ -113,9 +113,9 @@ connect/index
 :maxdepth: 1
 :hidden:
 
-Changelog <development/CHANGELOG>
+Changelog <CHANGELOG>
 contribute/index
-Contributors <development/CONTRIBUTORS>
+Contributors <CONTRIBUTORS>
 license/index
 support
 ```
