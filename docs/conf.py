@@ -314,8 +314,8 @@ def _resolve_include_path(app, directory, path):
     return (directory / path).resolve()
 
 
-def _expand_includes(text, directory, app):
-    """Expand standalone MyST includes outside fenced code blocks."""
+def _expand_includes(text, directory, app, include_chain=()):
+    """Expand standalone MyST includes, rejecting cyclic include chains."""
     lines = text.splitlines(keepends=True)
     output = []
     fence = None
@@ -345,6 +345,11 @@ def _expand_includes(text, directory, app):
                 include_path = _resolve_include_path(
                     app, directory, include.group("path")
                 )
+                if include_path in include_chain:
+                    cycle = " -> ".join(
+                        str(path) for path in (*include_chain, include_path)
+                    )
+                    raise ValueError(f"Cyclic MyST include: {cycle}")
                 app.env.note_dependency(str(include_path))
                 included = _strip_front_matter(
                     include_path.read_text(encoding="utf-8")
@@ -354,6 +359,7 @@ def _expand_includes(text, directory, app):
                         included.lstrip("\n").rstrip() + "\n",
                         include_path.parent,
                         app,
+                        (*include_chain, include_path),
                     )
                 )
                 index += 2
@@ -370,7 +376,7 @@ def _expand_includes(text, directory, app):
 def _expand_myst_includes(app, docname, source):
     """Inline MyST includes before parsing so link definitions are shared."""
     document_dir = Path(app.srcdir, docname).parent
-    source[0] = _expand_includes(source[0], document_dir, app)
+    source[0] = _expand_includes(source[0], document_dir, app, ())
 
 
 # Apply custom CSS stylesheet
