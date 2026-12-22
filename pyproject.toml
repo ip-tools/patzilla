@@ -169,6 +169,7 @@ optional-dependencies.develop = [
 optional-dependencies.docs = [
   "furo",
   "myst-parser[linkify]>=0.18,<6",
+  "pygments>=2.15",
   "roman-numerals-py<5",
   "sphinx<10",
   "sphinx-copybutton",

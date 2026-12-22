@@ -35,3 +35,14 @@ article h6 {
     max-width: 100%;
     margin: 1rem auto 0;
 }
+
+/* Use the theme's palette for code block surfaces instead of the background
+   colors defined by the Pygments styles. */
+.highlight {
+    background: var(--color-code-background);
+}
+
+body[data-theme="dark"] .highlight,
+body:not([data-theme="light"]) .highlight {
+    background: var(--color-code-background);
+}
