@@ -85,3 +85,16 @@ def test_expand_myst_includes_honors_docutils_file_insertion_setting(tmp_path):
     result = _expand(config, tmp_path, text)
 
     assert result == text
+
+
+def test_expand_myst_includes_honors_myst_parser_file_insertion_setting(tmp_path):
+    """A MyST parser restriction prevents reading include targets."""
+    config = _load_config()
+    (tmp_path / "docutils.conf").write_text(
+        "[myst parser]\nfile_insertion_enabled: false\n", encoding="utf-8"
+    )
+    text = "```{include} missing.md\n```\n"
+
+    result = _expand(config, tmp_path, text)
+
+    assert result == text

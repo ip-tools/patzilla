@@ -26,7 +26,7 @@ import warnings
 from pathlib import Path
 
 import versioningit
-from docutils import frontend
+from docutils import SettingsSpec, frontend
 from docutils.parsers.rst import Parser as RstParser
 
 # Redirects for moved pages. The mapping lives in its own module to keep this
@@ -376,6 +376,14 @@ def _expand_includes(text, directory, app, include_chain=()):
     return "".join(output)
 
 
+class _MystParserSettings(SettingsSpec):
+    """Expose the MyST parser configuration sections to docutils."""
+
+    settings_spec = RstParser.settings_spec
+    config_section = "myst parser"
+    config_section_dependencies = ("parsers",)
+
+
 def _file_insertion_enabled(app):
     """Return the effective parser setting for inserting external files."""
     if not app.env.settings.get("file_insertion_enabled", True):
@@ -385,7 +393,7 @@ def _file_insertion_enabled(app):
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", DeprecationWarning)
         parser = frontend.OptionParser(
-            components=(RstParser(),),
+            components=(_MystParserSettings(),),
             defaults=app.env.settings,
             read_config_files=True,
         )
