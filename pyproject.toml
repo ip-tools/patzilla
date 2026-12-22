@@ -131,6 +131,7 @@ dependencies = [
   "pbkdf2<1.4",
   "pillow>=6,<14",
   "platformdirs<5",
+  "playwright>=1.40,<2",
   "pydantic>=2,<3",
   "pymongo>=4,<5",
   "pyparsing<4",

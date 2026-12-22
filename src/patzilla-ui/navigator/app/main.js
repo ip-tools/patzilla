@@ -35,6 +35,7 @@ _(window).extend(require('patzilla.navigator.util.patentnumbers'));
 const {propagate_opaque_errors} = require("patzilla.navigator.components.opaquelinks");
 const {NavigatorConfiguration, NavigatorTheme} = require("patzilla.navigator.app.config");
 const {NavigatorApp} = require("patzilla.navigator.app.application");
+const {setup_pdf_readiness} = require("patzilla.navigator.app.pdf-readiness");
 const {MainView} = require("patzilla.navigator.app.layout/layout");
 const {ResultCollection} = require("patzilla.navigator.components.results-tabular/models");
 const {ResultCollectionView} = require("patzilla.navigator.components.results-tabular/views");
@@ -77,6 +78,7 @@ console.info('Load application core');
 
 // Main application object
 const navigatorApp = window.navigatorApp = new NavigatorApp({config: navigatorConfiguration, theme: navigatorTheme});
+setup_pdf_readiness(navigatorApp);
 
 // Application
 const {OpsExchangeMetadata, OpsExchangeDocumentCollection, OpsPublishedDataSearch} = require("patzilla.access.epo.ops");

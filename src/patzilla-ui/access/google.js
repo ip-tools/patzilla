@@ -31,7 +31,7 @@ export const GooglePatentSearch = DatasourceSearch.extend({
                 // TODO: return pagesize from backend
                 options.remote_limit = 100;
 
-                navigatorApp.perform_listsearch(options, query, publication_numbers, hits, 'pn', 'OR').done(function() {
+                navigatorApp.perform_listsearch(options, query, publication_numbers, hits, 'pn', 'OR', search_info).done(function() {
 
                     // propagate upstream message again, because "perform_listsearch" clears it; TODO: enhance mechanics!
                     navigatorApp.propagate_datasource_message(response);
