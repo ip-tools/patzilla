@@ -42,10 +42,10 @@ installation instructions.
 
 ## PDF image extraction
 
-PatZilla extracts embedded images from PDF documents with `pypdf` and Pillow,
-without an external Poppler installation. `pdf_extract_image()` returns the
-first embedded image it finds in the requested format (`tiff` by default), or
-`None` when the document contains no embedded images.
+PatZilla extracts embedded images from PDF documents with `pypdf` and Pillow.
+`pdf_extract_image()` returns the first embedded image it finds in the requested
+format (`tiff` by default), or `None` when the document contains no embedded
+images.
 
 Extract embedded images from a PDF document:
 
