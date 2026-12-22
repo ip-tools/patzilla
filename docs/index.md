@@ -1,3 +1,10 @@
+---
+myst:
+  html_meta:
+    description: "PatZilla is a web application for searching, reviewing, and sharing patent information. It connects to several patent data sources, presents bibliographic data, full texts, drawings, PDFs, and legal information in one consistent document view, and keeps search results, ratings, and comments organised in projects."
+og:description: "PatZilla is a web application for searching, reviewing, and sharing patent information. It connects to several patent data sources, presents bibliographic data, full texts, drawings, PDFs, and legal information in one consistent document view, and keeps search results, ratings, and comments organised in projects."
+---
+
 (patzilla)=
 
 # PatZilla
