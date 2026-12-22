@@ -15,7 +15,7 @@ from patzilla.model.identity import User
 from patzilla.auth.views import auth_magic_verify, auth_view, login_view, logout_view
 from patzilla.util.config import asbool
 from patzilla.util.date import today_iso, parse_weekrange, date_iso, week_iso, month_iso, year
-from patzilla.util.render.pdf import PdfRendererError, render_pdf
+from patzilla.util.render.pdf import PdfRendererError, PdfRendererUnavailable, render_pdf
 from patzilla.util.text.format import slugify
 from patzilla.web.dependencies import Params
 from patzilla.web.templating import PageRenderer
@@ -61,12 +61,16 @@ def opspdf(request: Request):
     if request.headers.get('Host') == 'patentsearch.elmyra.de':
         print_url = print_url.replace('ops/browser', '')
 
-    # Report a missing browser as a service limitation, not an internal error.
+    # Report a missing browser as a service limitation, and keep internal
+    # rendering diagnostics in the server log.
     try:
         payload = render_pdf(print_url)
+    except PdfRendererUnavailable as ex:
+        log.error("PDF rendering unavailable: %s", ex)
+        raise HTTPException(status_code=503, detail=str(ex)) from ex
     except PdfRendererError as ex:
         log.error("PDF rendering failed: %s", ex)
-        raise HTTPException(status_code=503, detail=str(ex)) from ex
+        raise HTTPException(status_code=503, detail="PDF rendering failed") from ex
 
     return Response(payload, media_type='application/pdf',
                     headers={'Content-Disposition': 'inline; filename={0}.pdf'.format(filename)})
