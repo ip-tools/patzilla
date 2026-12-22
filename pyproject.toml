@@ -120,7 +120,7 @@ dependencies = [
   "markupsafe<4",
   "mechanicalsoup<2",
   "mechanize<1",
-  "mongodb-gridfs-beaker @ git+https://github.com/loucash/mongodb-gridfs-beaker@main",
+  "mongodb-gridfs-beaker>=0.6,<0.7",
   "mongoengine==0.29.3",
   "munch<5",
   "numpy>=1.16.6,<3",
@@ -193,7 +193,11 @@ optional-dependencies.test = [
   "testfixtures>=6,<13",
   "types-lxml",
 ]
+urls.Changelog = "https://patzilla.readthedocs.io/development/CHANGES.html"
+urls.Documentation = "https://patzilla.readthedocs.io/"
 urls.Homepage = "https://github.com/ip-tools/patzilla"
+urls.Issues = "https://github.com/ip-tools/patzilla/issues"
+urls.Repository = "https://github.com/ip-tools/patzilla"
 scripts.dpmaregister = "patzilla.access.dpma.dpmaregister:run"
 scripts.patzilla = "patzilla.commands:cli"
 scripts.patzilla-cachecarver = "patzilla.util.database.beaker_mongodb_carve:run"
@@ -203,6 +207,7 @@ scripts.patzilla-user = "patzilla.commands:usercmd"
 [tool.setuptools]
 packages.find.where = [ "src" ]
 packages.find.include = [ "patzilla*" ]
+packages.find.exclude = [ "patzilla-ui*" ]
 include-package-data = true
 package-data."patzilla.auth" = [ "*.rst" ]
 package-data."patzilla.navigator" = [

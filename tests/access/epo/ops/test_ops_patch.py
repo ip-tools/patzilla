@@ -2,7 +2,8 @@
 from types import SimpleNamespace
 from unittest.mock import Mock
 
-from epo_ops.exceptions import ThrottlingControlQuotaExceeded
+import pytest
+from requests.exceptions import HTTPError
 
 from patzilla.access.epo.ops import _make_request
 
@@ -76,19 +77,23 @@ def test_make_request_get_returns_quota_check_result():
     fake.request.post.assert_not_called()
 
 
-def test_make_request_returns_throttling_rejection_response():
+def test_make_request_returns_quota_rejection_response():
+    response = SimpleNamespace(status_code=403, text="<fault/>")
+    fake = make_self()
+    fake.request.post.return_value = response
+    fake._check_for_exceeded_quota.side_effect = HTTPError(
+        "403 Client Error", response=response
+    )
+
+    result = _make_request(fake, "https://ops.example/search", data={"q": "pn=EP666666"})
+
+    assert result is response
+
+
+def test_make_request_propagates_quota_error_without_response():
     fake = make_self()
     fake.request.post.return_value = "raw-response"
-    fake._check_for_exceeded_quota = Mock(
-        side_effect=ThrottlingControlQuotaExceeded(
-            "403 Client Error", response="throttled-response"
-        )
-    )
+    fake._check_for_exceeded_quota.side_effect = HTTPError("quota error")
 
-    result = _make_request(
-        fake,
-        "https://ops.example/register",
-        data={"q": "pn=EP666666"},
-    )
-
-    assert result == "throttled-response"
+    with pytest.raises(HTTPError):
+        _make_request(fake, "https://ops.example/search", data={"q": "pn=EP666666"})

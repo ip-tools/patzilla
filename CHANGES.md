@@ -30,6 +30,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Export:** Added text report export in ODT format. Thanks, @papoteur-mga.
 - **Release:** Published OCI images to the GitHub Container Registry on Git
   tags, manual runs, and nightly builds.
+- **Release:** Published Python source and wheel packages to PyPI from GitHub
+  Actions when pushing a version tag, and built packages on pull requests.
 - **UI:** Displayed invalid patent numbers removed by normalization.
 
 ### Changed
@@ -48,10 +50,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the client. The register service now defaults to the `biblio` constituent
   instead of the invalid `biblio,legal` combination. Client-side validation
   failures on the family, register, and image routes are returned as structured
-  HTTP 400 errors. OPS throttling rejections retain their structured HTTP 403
-  error responses.
+  HTTP 400 errors.
 - **Core:** Migrated to Python 3.
 - **Core:** Updated backend dependency packages.
+- **Core:** Updated `mongodb-gridfs-beaker` to v0.6 and resolved it from PyPI
+  instead of a Git repository.
 - **Core:** Updated MongoEngine to 0.29.3 and PyMongo to 4.x for compatibility.
 - **Core:** Validated support for Python up to 3.15.
 - **Core:** Validated support for MongoDB up to 9.x.
@@ -76,6 +79,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   version management to `versioningit`.
 - **Packaging:** Moved development, documentation, deployment, and release
   requirements into optional dependency extras in `pyproject.toml`.
+- **Packaging:** Included the frontend sources and webpack configuration in the
+  source distribution only, keeping them out of wheels.
 - **QA:** Tracked JavaScript coverage from the Playwright browser tests and
   uploaded it to Codecov alongside the Python coverage.
 - **QA:** Raised JavaScript line coverage above 85% with focused browser tests
@@ -134,6 +139,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Access:** Restored full OPS error responses for quota and throttling
+  rejections, so error details include the upstream response body again.
 - **Access:** Fixed IFI CLAIMS citation lists and restored the Google Patents
   search adapter wiring.
 - **Access:** Normalized OPS error response header names to lowercase. Upstream
@@ -146,6 +153,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   @papoteur-mga.
 - **Access:** Fixed USPTO ODP lookups for bare publication numbers, rejected
   foreign identifiers, and reported invalid document numbers as CLI errors.
+- **Auth:** Added HttpOnly, Secure, and SameSite attributes to the session
+  cookie clearing header.
 - **Navigator:** Restored the user-friendly message for expired permalinks.
   Backend errors had been flattened to plain strings, so the navigator
   displayed the raw technical error instead. The contact sentence is omitted
