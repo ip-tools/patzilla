@@ -88,7 +88,7 @@ Set up a source checkout, build frontend bundles, and run tests.
 :::{grid-item-card} Release process
 :link: release
 :link-type: ref
-Package frontend assets, tag a release, and publish packages.
+Tag a release and let GitHub Actions publish packages to PyPI.
 :::
 ::::
 
