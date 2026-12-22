@@ -1,8 +1,28 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" fill="none" stroke="#2f8fb5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
   <circle cx="24" cy="24" r="21" fill="#2f8fb5" fill-opacity="0.10" stroke="#2f8fb5" stroke-opacity="0.35" stroke-width="1.5"/>
-  <rect x="12" y="8" width="24" height="14" rx="1"/>
-  <path d="M12 12h24 M12 15.5h24 M12 19h24"/>
-  <rect x="12" y="8" width="10" height="7.5" fill="#2f8fb5" stroke="#2f8fb5"/>
-  <circle cx="17" cy="11.75" r="1.4" fill="#ffffff" stroke="none"/>
-  <text x="24" y="35" text-anchor="middle" fill="#2f8fb5" stroke="none" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="700" letter-spacing="-0.2">uspto</text>
+  <defs>
+    <clipPath id="uspto-flag-clip">
+      <rect x="11" y="6" width="26" height="15" rx="1"/>
+    </clipPath>
+    <path id="uspto-star" d="M0-1.1.323-.34 1.1-.34.475.135.7.95 0 .5-.7.95-.475.135-1.1-.34-.323-.34Z" fill="#ffffff" stroke="none"/>
+  </defs>
+  <g clip-path="url(#uspto-flag-clip)">
+    <rect x="11" y="6" width="26" height="15" fill="#ffffff" stroke="none"/>
+    <rect x="11" y="6" width="26" height="2.14" fill="#2f8fb5" stroke="none"/>
+    <rect x="11" y="10.29" width="26" height="2.14" fill="#2f8fb5" stroke="none"/>
+    <rect x="11" y="14.57" width="26" height="2.14" fill="#2f8fb5" stroke="none"/>
+    <rect x="11" y="18.86" width="26" height="2.14" fill="#2f8fb5" stroke="none"/>
+    <rect x="11" y="6" width="11" height="8" fill="#2f8fb5" stroke="none"/>
+    <use href="#uspto-star" x="13.3" y="8.1"/>
+    <use href="#uspto-star" x="16.5" y="8.1"/>
+    <use href="#uspto-star" x="19.7" y="8.1"/>
+    <use href="#uspto-star" x="13.3" y="10.1"/>
+    <use href="#uspto-star" x="16.5" y="10.1"/>
+    <use href="#uspto-star" x="19.7" y="10.1"/>
+    <use href="#uspto-star" x="13.3" y="12.1"/>
+    <use href="#uspto-star" x="16.5" y="12.1"/>
+    <use href="#uspto-star" x="19.7" y="12.1"/>
+  </g>
+  <rect x="11" y="6" width="26" height="15" rx="1"/>
+  <text x="24" y="35.5" text-anchor="middle" fill="#2f8fb5" stroke="none" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="700" letter-spacing="-0.2">uspto</text>
 </svg>
