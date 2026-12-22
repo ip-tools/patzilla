@@ -35,7 +35,8 @@
     </g>
   </g>
 
-  <text x="530" y="292" fill="#ffffff" font-family="Helvetica, Arial, sans-serif" font-size="108" font-weight="700" letter-spacing="-1.5">PatZilla</text>
-  <text x="535" y="365" fill="#c5e4ef" font-family="Helvetica, Arial, sans-serif" font-size="30">Patent information research for humans.</text>
-  <text x="535" y="460" fill="#78c2da" font-family="Helvetica, Arial, sans-serif" font-size="27" font-weight="600" letter-spacing="0.6">patzilla.readthedocs.io</text>
+  <text x="530" y="242" fill="#ffffff" font-family="Helvetica, Arial, sans-serif" font-size="108" font-weight="700" letter-spacing="-1.5">PatZilla</text>
+  <text x="535" y="322" fill="#c5e4ef" font-family="Helvetica, Arial, sans-serif" font-size="48">Patent information</text>
+  <text x="535" y="380" fill="#c5e4ef" font-family="Helvetica, Arial, sans-serif" font-size="48">research for humans.</text>
+  <text x="535" y="465" fill="#78c2da" font-family="Helvetica, Arial, sans-serif" font-size="42" font-weight="600" letter-spacing="0.6">patzilla.readthedocs.io</text>
 </svg>
