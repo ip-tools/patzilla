@@ -55,13 +55,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Core:** Updated `mongodb-gridfs-beaker` to v0.6 and resolved it from PyPI
   instead of a Git repository.
 - **Core:** Updated MongoEngine to 0.29.3 and PyMongo to 4.x for compatibility.
+- **Core:** Updated PDF metadata and bookmark handling to use `pypdf`, removing
+  the external `pdftk` dependency.
 - **Core:** Validated support for Python up to 3.15.
 - **Core:** Validated support for MongoDB up to 9.x.
 - **Docker:** Modernized the Docker build configuration and moved it to
   `release/oci`. The image is now built from source in multiple stages,
-  compiles the frontend bundles, and runs as an unprivileged user. It uses
-  `pdftk-java` instead of the discontinued `pdftk` package. The Docker Compose
-  configuration refers to the `nightly` image on GHCR.
+  compiles the frontend bundles, and runs as an unprivileged user. The Docker
+  Compose configuration refers to the `nightly` image on GHCR.
 - **Docs:** Described running the published container image in the installation
   guide, including all data source credentials, and building Docker images in
   the sandbox guide. Provided an `.env` blueprint for Docker Compose.

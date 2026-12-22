@@ -5,9 +5,9 @@ import pytest
 from PIL import Image, ImageDraw
 from pathlib import Path
 from pypdf import PdfReader
+from pypdf.generic import Destination
 
 from patzilla.util.image.convert import (
-    find_pdftk,
     pdf_join,
     pdf_make_metadata,
     pdf_set_metadata,
@@ -15,8 +15,6 @@ from patzilla.util.image.convert import (
     to_pdf,
     to_png,
 )
-
-needs_pdftk = pytest.mark.skipif(not find_pdftk(), reason="Program `pdftk` is not installed")
 
 
 @pytest.fixture
@@ -57,10 +55,25 @@ def test_pdf_join(tiff):
     assert len(PdfReader(BytesIO(pdf)).pages) == 2
 
 
-@needs_pdftk
 def test_pdf_set_metadata(tiff):
-    """Test setting PDF metadata."""
-    pdf = to_pdf(tiff)
-    metadata = pdf_make_metadata("title", 'ip-navigator:digi42', 42, None)
-    pdf = pdf_set_metadata(pdf.read(), metadata)
+    """Test setting PDF metadata and bookmarks."""
+    pdf = pdf_join([to_pdf(tiff).read(), to_pdf(tiff).read()])
+    metadata = pdf_make_metadata(
+        "title",
+        "ip-navigator:digi42",
+        [
+            {"@name": "SEARCH_REPORT", "@start-page": "1"},
+            {"@name": "DRAWINGS", "@start-page": "2"},
+        ],
+    )
+    pdf = pdf_set_metadata(pdf, metadata)
     assert pdf[:20].startswith(b"%PDF-1.4")
+
+    reader = PdfReader(BytesIO(pdf))
+    assert reader.metadata is not None
+    assert reader.metadata.title == "title"
+    assert reader.metadata.producer == "ip-navigator:digi42"
+    assert "/ModDate" not in reader.metadata
+    outline = [item for item in reader.outline if isinstance(item, Destination)]
+    assert [item.title for item in outline] == ["Search-report", "Drawings"]
+    assert [reader.get_destination_page_number(item) for item in outline] == [0, 1]

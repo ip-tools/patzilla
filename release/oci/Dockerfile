@@ -121,7 +121,6 @@ RUN --mount=type=cache,id=apt-cache-${TARGETARCH}${TARGETVARIANT},target=/var/ca
     && apt-get install --no-install-recommends --yes \
         fonts-dejavu-core \
         imagemagick \
-        pdftk-java \
         poppler-utils \
     && rm -rf /var/lib/apt/lists/*
 

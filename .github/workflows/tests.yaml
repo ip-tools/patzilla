@@ -59,7 +59,7 @@ jobs:
       if: runner.os == 'Linux'
       run: |
         sudo apt update
-        sudo apt install --yes pdftk imagemagick poppler-utils
+        sudo apt install --yes imagemagick poppler-utils
 
     - name: Install dependencies for macOS
       if: runner.os == 'macOS'

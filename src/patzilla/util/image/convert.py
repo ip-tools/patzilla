@@ -3,6 +3,7 @@
 import os
 import shutil
 import tempfile
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Union
 
@@ -13,7 +14,6 @@ from pypdf import PdfReader, PdfWriter
 import logging
 import datetime
 import io
-import subprocess
 from six import BytesIO
 from tempfile import NamedTemporaryFile
 from patzilla.util.config import to_list
@@ -260,115 +260,48 @@ def pdf_join(pages, use_filenames=False):
     return output.getvalue()
 
 
-def pdf_set_metadata(pdf_payload, metadata):
+@dataclass
+class PdfMetadata:
+    """Document information and bookmark entries for a PDF document."""
 
-    # scdsc
-    # PDF Producer: BNS/PXI/BPS systems of the EPO
-    # Content creator: -
-    # Mod-date: -
-    # Author: -
-    # Subject: -
-    # Title: EP        0666666A2 I
-    pass
-
-    tmpfile = NamedTemporaryFile(delete=False)
-    tmpfile.write(metadata)
-    tmpfile.flush()
-
-    """
-    command = [find_pdftk(), '-', 'dump_data', 'output', '-']
-    proc = subprocess.Popen(
-        command,
-        shell = (os.name == 'nt'),
-        #shell = True,
-        stdin = subprocess.PIPE,
-        stdout = subprocess.PIPE,
-        stderr = subprocess.PIPE,
-    )
-    stdout, stderr = proc.communicate(pdf_payload)
-    print stdout
-    #sys.exit()
-    """
+    info: dict[str, str]
+    bookmarks: list[tuple[str, int]]
 
 
-    command = [find_pdftk(), '-', 'update_info', tmpfile.name, 'output', '-']
+def pdf_set_metadata(pdf_payload, metadata: PdfMetadata):
+    """Apply document information and bookmarks to a PDF payload."""
+    reader = PdfReader(BytesIO(pdf_payload))
+    writer = PdfWriter()
+    for page in reader.pages:
+        writer.add_page(page)
+    writer.add_metadata(metadata.info)
+    for title, page_index in metadata.bookmarks:
+        writer.add_outline_item(title=title, page_number=page_index)
 
-    #logger.info('command={0}'.format(' '.join(command)))
-
-    cmddebug = ' '.join(command)
-    stdout = stderr = ''
-
-    try:
-
-        proc = subprocess.Popen(
-            command,
-            shell = (os.name == 'nt'),
-            #shell = True,
-            stdin = subprocess.PIPE,
-            stdout = subprocess.PIPE,
-            stderr = subprocess.PIPE,
-        )
-
-        stdout, stderr = proc.communicate(pdf_payload)
-        if proc.returncode is not None and proc.returncode != 0:
-            logger.error('pdftk metadata store failed, command={0}, stderr={1}'.format(cmddebug, stderr))
-            raise Exception()
-
-    except Exception as ex:
-        logger.error('pdftk metadata store failed, command={0}, exception={1}, stderr={2}'.format(cmddebug, ex, stderr))
-        raise
-
-    return stdout
+    output = BytesIO()
+    writer.write(output)
+    return output.getvalue()
 
 
-def pdf_make_metadata(title, producer, pagecount, page_sections=None):
+def pdf_make_metadata(title, producer, page_sections=None):
+    """Build document information and bookmark definitions for a PDF document."""
+    page_sections = to_list(page_sections) if page_sections else []
 
-    page_sections = page_sections and to_list(page_sections) or []
+    info: dict[str, str] = {
+        "/Title": title,
+        "/Producer": producer,
+        "/Creator": "",
+        "/CreationDate": pdf_now(),
+    }
 
-    date = pdf_now()
-
-    tpl = """
-InfoBegin
-InfoKey: Title
-InfoValue: {title}
-InfoBegin
-InfoKey: Producer
-InfoValue: {producer}
-InfoBegin
-InfoKey: Creator
-InfoValue:
-InfoBegin
-InfoKey: ModDate
-InfoValue:
-InfoBegin
-InfoKey: CreationDate
-InfoValue: {date}
-
-NumberOfPages: {pagecount}
-"""
-
-    metadata = tpl.format(**locals())
-
-    # https://stackoverflow.com/questions/2969479/merge-pdfs-with-pdftk-with-bookmarks/20333267#20333267
-    bookmark_tpl = """
-BookmarkBegin
-BookmarkTitle: {title}
-BookmarkLevel: {level}
-BookmarkPageNumber: {start_page}
-"""
-
+    bookmarks: list[tuple[str, int]] = []
     for page_section in page_sections:
         name = page_section['@name']
-        start_page = page_section['@start-page']
-        if name == 'SEARCH_REPORT':
-            title = 'Search-report'
-        else:
-            title = name.title()
-        level = 1
+        start_page = int(page_section['@start-page']) - 1
+        bookmark_title = 'Search-report' if name == 'SEARCH_REPORT' else name.title()
+        bookmarks.append((bookmark_title, start_page))
 
-        metadata += bookmark_tpl.format(**locals())
-
-    return metadata.encode("utf-8")
+    return PdfMetadata(info=info, bookmarks=bookmarks)
 
 
 def pdf_now():
@@ -463,31 +396,6 @@ def find_convert() -> Union[str, None]:
 
     logger.debug('Found "convert" program at {}'.format(convert_path))
     return convert_path
-
-
-@memoize
-def find_pdftk() -> Union[str, None]:
-    """
-    Debian: aptitude install pdftk
-    /usr/bin/pdftk
-
-    Mac OS X
-    /opt/pdflabs/pdftk/bin/pdftk
-
-    Self-compiled
-    /usr/local/bin/pdftk
-    """
-
-    candidates = [
-        '/opt/pdflabs/pdftk/bin/pdftk',
-        '/usr/local/bin/pdftk',
-        '/usr/bin/pdftk',
-    ]
-
-    # More location candidates from the system
-    candidates += where.where('pdftk')
-
-    return find_program_candidate(candidates)
 
 
 @memoize
