@@ -285,13 +285,12 @@ def pdf_set_metadata(pdf_payload, metadata: PdfMetadata):
 
 def pdf_make_metadata(title, producer, page_sections=None):
     """Build document information and bookmark definitions for a PDF document."""
-    page_sections = page_sections and to_list(page_sections) or []
+    page_sections = to_list(page_sections) if page_sections else []
 
     info: dict[str, str] = {
         "/Title": title,
         "/Producer": producer,
         "/Creator": "",
-        "/ModDate": "",
         "/CreationDate": pdf_now(),
     }
 

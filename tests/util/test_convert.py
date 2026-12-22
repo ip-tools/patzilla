@@ -73,6 +73,7 @@ def test_pdf_set_metadata(tiff):
     assert reader.metadata is not None
     assert reader.metadata.title == "title"
     assert reader.metadata.producer == "ip-navigator:digi42"
+    assert "/ModDate" not in reader.metadata
     outline = [item for item in reader.outline if isinstance(item, Destination)]
     assert [item.title for item in outline] == ["Search-report", "Drawings"]
     assert [reader.get_destination_page_number(item) for item in outline] == [0, 1]
