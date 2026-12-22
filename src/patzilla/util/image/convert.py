@@ -170,3 +170,28 @@ def pdf_now():
     # D:20150220033046+01'00'
     now = datetime.datetime.now().strftime("D:%Y%m%d%H%M%S+01'00'")
     return now
+
+
+def pdf_extract_image(pdf_payload, format="tiff"):
+    """Extract the first embedded image from a PDF using pypdf and Pillow."""
+    image_format = {
+        "jpg": "JPEG",
+        "jpeg": "JPEG",
+        "tif": "TIFF",
+        "tiff": "TIFF",
+        "png": "PNG",
+    }.get(format.lower(), format.upper())
+
+    reader = PdfReader(BytesIO(pdf_payload))
+    for page in reader.pages:
+        for image_file in page.images:
+            image_payload = image_file.data
+            if image_payload is None:
+                continue
+
+            with PIL.Image.open(BytesIO(image_payload)) as image:
+                output = BytesIO()
+                image.save(output, format=image_format)
+                return output.getvalue()
+
+    return None

@@ -8,6 +8,7 @@ from pypdf import PdfReader
 from pypdf.generic import Destination
 
 from patzilla.util.image.convert import (
+    pdf_extract_image,
     pdf_join,
     pdf_make_metadata,
     pdf_set_metadata,
@@ -55,6 +56,19 @@ def test_pdf_join(tiff):
     pdf = pdf_join([pdf_single, pdf_single])
     assert pdf[:20].startswith(b"%PDF-1.4")
     assert len(PdfReader(BytesIO(pdf)).pages) == 2
+
+
+def test_pdf_extract_image(tiff):
+    """Test extracting the first embedded PDF image."""
+    pdf = to_pdf(tiff).read()
+
+    image_payload = pdf_extract_image(pdf)
+    assert image_payload.startswith((b"II*\x00", b"MM\x00*"))
+    with Image.open(BytesIO(image_payload)) as image:
+        assert image.size == (25, 25)
+
+    png_payload = pdf_extract_image(pdf, format="png")
+    assert png_payload.startswith(b"\x89PNG")
 
 
 def test_pdf_set_metadata(tiff):

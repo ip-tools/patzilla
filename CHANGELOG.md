@@ -49,7 +49,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `/dirsearch-public` endpoints to the token-based API at
   `https://ppubs.uspto.gov/api`.
 - **Core:** Migrated to Python 3.
-- **Core:** Removed the unused `pdfimages` integration and Poppler dependency.
+- **Core:** Removed the external Poppler dependency by extracting PDF images
+  with `pypdf` and Pillow.
 - **Core:** Replaced ImageMagick image conversion with Pillow, removing the
   external `imagemagick` dependency.
 - **Core:** Replaced `pdftk` shell-out when concatenating PDF documents with
