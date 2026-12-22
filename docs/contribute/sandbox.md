@@ -116,9 +116,9 @@ Run Python linters and tests:
 poe check
 ```
 
-Some tests use external programs and are skipped when those programs are
-missing. The PDF tests need PDFtk, see {ref}`install-minimum-requirements`, and
-the Espacenet tests need Microsoft Edge:
+Some tests use external programs. The PDF conversion tests need ImageMagick,
+see {ref}`install-minimum-requirements`. The Espacenet tests need Microsoft Edge
+and are skipped when it is missing:
 
 ```bash
 playwright install --with-deps msedge
