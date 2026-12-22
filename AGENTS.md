@@ -141,7 +141,7 @@ Those are examples how new data backends can be added, in different flavours.
 
 - Run `poe lint` and the relevant tests.
 - Confirm new behavior has test coverage.
-- Update documentation and `CHANGES.md` when needed.
+- Update documentation and `CHANGELOG.md` when needed.
 
 
 [attrs]: https://github.com/python-attrs/attrs

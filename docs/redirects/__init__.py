@@ -7,6 +7,7 @@ redirect page. Keep one entry per moved page so old URLs keep working.
 
 redirects = {
     # Development pages moved to contributing and internals
+    "development/CHANGES": "/development/CHANGELOG.html",
     "development/contribute": "/contribute/index.html",
     "development/release": "/contribute/release.html",
     "development/auth": "/internals/auth.html",

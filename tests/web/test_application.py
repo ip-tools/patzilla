@@ -229,7 +229,7 @@ def test_footer_release_link(tmp_path, monkeypatch):
     with make_client(tmp_path, MINIMAL_CONFIGURATION) as client:
         response = client.get("/navigator/")
         assert response.status_code == 200
-        assert "https://github.com/ip-tools/patzilla/blob/main/CHANGES.md" in response.text
+        assert "https://github.com/ip-tools/patzilla/blob/main/CHANGELOG.md" in response.text
         assert "https://github.com/ip-tools/patzilla/releases/tag/" not in response.text
 
 

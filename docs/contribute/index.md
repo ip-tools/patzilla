@@ -29,7 +29,7 @@ poe check
    [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/)
    message, for example `fix(api): report validation errors as ValidationError`.
 3. Add or update tests for behavioural changes.
-4. Update the documentation and `CHANGES.md`, following the
+4. Update the documentation and `CHANGELOG.md`, following the
    [Keep a Changelog] convention, when the change affects users.
 5. Open a pull request and describe the problem, solution, and any relevant
    context.
