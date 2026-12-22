@@ -1,4 +1,5 @@
 import epo_ops
+from requests.exceptions import HTTPError
 
 
 def _make_request(self, url, data, extra_headers=None, params=None, use_get=False):
@@ -16,7 +17,14 @@ def _make_request(self, url, data, extra_headers=None, params=None, use_get=Fals
 
     response = request_method(url, data=data, headers=headers, params=params)
     response = self._check_for_expired_token(response)
-    response = self._check_for_exceeded_quota(response)
+    try:
+        response = self._check_for_exceeded_quota(response)
+    except HTTPError as ex:
+        # Keep downstream error formatting intact. Quota and throttling
+        # exceptions carry the OPS response with its full fault details.
+        if ex.response is None:
+            raise
+        response = ex.response
 
     # !!! PATCH !!!
     # Let errors propagate. Don't croak on anything status >= 400.
