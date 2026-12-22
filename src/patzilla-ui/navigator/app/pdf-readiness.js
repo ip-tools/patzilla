@@ -38,23 +38,32 @@ export function setup_pdf_readiness(app) {
     // loading state, so the renderer cannot observe the initial page as ready.
     update_state(app.options.config.get('query') ? 'loading' : 'ready');
 
-    // Ignore stale readiness callbacks when a new search starts before fonts
-    // from the previous result set have finished loading.
+    // Ignore stale events and readiness callbacks from superseded searches.
+    let active_search = null;
     let search_generation = 0;
 
-    app.on('search:before', function() {
+    app.on('search:before', function(search_info) {
         search_generation += 1;
+        active_search = search_info;
         update_state('loading');
     });
 
     app.on('search:failure', function(search_info, xhr) {
+        // Ignore failures from searches superseded by a newer search.
+        if (search_info !== active_search) {
+            return;
+        }
         // A 404 is displayed as valid empty results, not as a failed export.
         if (!xhr || xhr.status !== 404) {
             update_state('error');
         }
     });
 
-    app.on('results:ready', function() {
+    app.on('results:ready', function(search_info) {
+        // Only completion of the active search may mark the page printable.
+        if (search_info !== active_search) {
+            return;
+        }
         // Defer until all synchronous results:ready handlers have populated the
         // DOM, then wait for fonts before declaring the page printable.
         const generation = search_generation;

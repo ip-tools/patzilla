@@ -24,15 +24,18 @@ test('signals ready after asynchronous search results render', async ({ page }) 
     };
 
     setup_pdf_readiness(app);
+    const search = {};
     const states = [document.documentElement.dataset.pdfState];
-    listeners['search:before']();
+    listeners['search:before'](search);
     states.push(document.documentElement.dataset.pdfState);
 
-    window.__pdfReadiness = { listeners };
+    window.__pdfReadiness = { listeners, search };
     return states;
   });
 
-  await page.evaluate(() => window.__pdfReadiness.listeners['results:ready']());
+  await page.evaluate(() =>
+    window.__pdfReadiness.listeners['results:ready'](window.__pdfReadiness.search)
+  );
   await page.waitForFunction(
     () => document.documentElement.dataset.pdfState === 'ready'
   );
@@ -63,16 +66,17 @@ test('reports failed searches as error and recovers on retry', async ({ page }) 
     };
 
     setup_pdf_readiness(app);
-    listeners['search:before']();
-    listeners['search:failure']({}, { status: 503 });
+    const search = {};
+    listeners['search:before'](search);
+    listeners['search:failure'](search, { status: 503 });
     const states = [document.documentElement.dataset.pdfState];
 
-    window.__pdfReadiness = { listeners };
+    window.__pdfReadiness = { listeners, search };
     return states;
   });
 
   await page.evaluate(async () => {
-    window.__pdfReadiness.listeners['results:ready']();
+    window.__pdfReadiness.listeners['results:ready'](window.__pdfReadiness.search);
     await new Promise((resolve) => {
       window.requestAnimationFrame(() => window.requestAnimationFrame(resolve));
     });
@@ -85,14 +89,17 @@ test('reports failed searches as error and recovers on retry', async ({ page }) 
   expect(failed).toEqual('error');
 
   await page.evaluate(() => {
-    window.__pdfReadiness.listeners['search:before']();
+    window.__pdfReadiness.search = {};
+    window.__pdfReadiness.listeners['search:before'](window.__pdfReadiness.search);
   });
   const loading = await page.evaluate(
     () => document.documentElement.dataset.pdfState
   );
   expect(loading).toEqual('loading');
 
-  await page.evaluate(() => window.__pdfReadiness.listeners['results:ready']());
+  await page.evaluate(() =>
+    window.__pdfReadiness.listeners['results:ready'](window.__pdfReadiness.search)
+  );
   await page.waitForFunction(
     () => document.documentElement.dataset.pdfState === 'ready'
   );
@@ -121,9 +128,10 @@ test('treats 404 search responses as valid empty results', async ({ page }) => {
     };
 
     setup_pdf_readiness(app);
-    listeners['search:before']();
-    listeners['search:failure']({}, { status: 404 });
-    listeners['results:ready']();
+    const search = {};
+    listeners['search:before'](search);
+    listeners['search:failure'](search, { status: 404 });
+    listeners['results:ready'](search);
   });
 
   await page.waitForFunction(
@@ -133,4 +141,87 @@ test('treats 404 search responses as valid empty results', async ({ page }) => {
     () => document.documentElement.dataset.pdfState
   );
   expect(ready).toEqual('ready');
+});
+
+test('ignores failures from searches superseded by a newer search', async ({ page }) => {
+  await open_modules(page);
+
+  await page.evaluate(() => {
+    const require = window.__webpackRequire;
+    const { setup_pdf_readiness } = require(
+      '../../../patzilla-ui/navigator/app/pdf-readiness.js'
+    );
+    const config = { mode: 'print', query: 'pn=EP1' };
+    const listeners = {};
+    const app = {
+      options: { config: { get: (key) => config[key] } },
+      on: (event, handler) => {
+        listeners[event] = handler;
+      },
+    };
+
+    setup_pdf_readiness(app);
+    const first = {};
+    const second = {};
+    listeners['search:before'](first);
+    listeners['search:before'](second);
+    listeners['search:failure'](first, { status: 503 });
+
+    window.__pdfReadiness = { listeners, second };
+  });
+
+  const loading = await page.evaluate(
+    () => document.documentElement.dataset.pdfState
+  );
+  expect(loading).toEqual('loading');
+
+  await page.evaluate(() =>
+    window.__pdfReadiness.listeners['results:ready'](window.__pdfReadiness.second)
+  );
+  await page.waitForFunction(
+    () => document.documentElement.dataset.pdfState === 'ready'
+  );
+});
+
+test('ignores completion from a superseded search', async ({ page }) => {
+  await open_modules(page);
+
+  await page.evaluate(async () => {
+    const require = window.__webpackRequire;
+    const { setup_pdf_readiness } = require(
+      '../../../patzilla-ui/navigator/app/pdf-readiness.js'
+    );
+    const config = { mode: 'print', query: 'pn=EP1' };
+    const listeners = {};
+    const app = {
+      options: { config: { get: (key) => config[key] } },
+      on: (event, handler) => {
+        listeners[event] = handler;
+      },
+    };
+
+    setup_pdf_readiness(app);
+    const first = {};
+    const second = {};
+    listeners['search:before'](first);
+    listeners['search:before'](second);
+    listeners['results:ready'](first);
+    await new Promise((resolve) => {
+      window.requestAnimationFrame(() => window.requestAnimationFrame(resolve));
+    });
+
+    window.__pdfReadiness = { listeners, second };
+  });
+
+  const loading = await page.evaluate(
+    () => document.documentElement.dataset.pdfState
+  );
+  expect(loading).toEqual('loading');
+
+  await page.evaluate(() =>
+    window.__pdfReadiness.listeners['results:ready'](window.__pdfReadiness.second)
+  );
+  await page.waitForFunction(
+    () => document.documentElement.dataset.pdfState === 'ready'
+  );
 });

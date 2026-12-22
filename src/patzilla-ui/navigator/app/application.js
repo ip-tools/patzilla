@@ -203,7 +203,7 @@ export const NavigatorApp = Application.extend({
                 _this.metadata.set('keywords', engine.keywords);
 
                 // signal the results are ready
-                _this.trigger('results:ready');
+                _this.trigger('results:ready', search_info);
 
                 // Record the current search query
                 search_info.result_count = hits;
@@ -224,7 +224,7 @@ export const NavigatorApp = Application.extend({
                 }
 
                 // signal the results are ready
-                _this.trigger('results:ready');
+                _this.trigger('results:ready', search_info);
 
             });
 
@@ -297,7 +297,7 @@ export const NavigatorApp = Application.extend({
             var publication_numbers = response['details'];
 
             // Perform list search. Currently in buckets of 10.
-            _this.perform_listsearch(options, query, publication_numbers, hits, 'pn', 'OR').always(function() {
+            _this.perform_listsearch(options, query, publication_numbers, hits, 'pn', 'OR', search_info).always(function() {
                 // Propagate upstream message again, because "perform_listsearch" currently clears it
                 // TODO: Improve these mechanics!
                 _this.propagate_datasource_message(response, options);
@@ -322,7 +322,7 @@ export const NavigatorApp = Application.extend({
 
             // Signal the results are ready to run other ui setup tasks
             // e.g. Report issue machinery
-            _this.trigger('results:ready');
+            _this.trigger('results:ready', search_info);
 
         });
 
@@ -338,7 +338,7 @@ export const NavigatorApp = Application.extend({
 
 
     // Perform ops search and process response
-    perform_listsearch: function(options, query_origin, entries, hits, field, operator) {
+    perform_listsearch: function(options, query_origin, entries, hits, field, operator, search_info) {
 
         options = options || {};
 
@@ -377,7 +377,7 @@ export const NavigatorApp = Application.extend({
             this.ui.no_results_alert({datasource: datasource, query: query_origin});
 
             // Signal the results are (not) ready
-            this.trigger('results:ready');
+            this.trigger('results:ready', search_info);
 
             // Return something async void
             var deferred = $.Deferred();
@@ -459,7 +459,7 @@ export const NavigatorApp = Application.extend({
             this.documents.reset();
 
             // Signal the results are (not) ready
-            this.trigger('results:ready');
+            this.trigger('results:ready', search_info);
 
             // Return something async void
             var deferred = $.Deferred();
@@ -526,7 +526,13 @@ export const NavigatorApp = Application.extend({
         this.documents_apply_comparator(publication_numbers);
 
         //var range = this.compute_range(options);
-        return this.search.perform(this.documents, this.metadata, {'expression': query_ops_cql}, '1-10', {silent: true}).always(function() {
+        var detail_request = this.search.perform(this.documents, this.metadata, {'expression': query_ops_cql}, '1-10', {silent: true});
+        detail_request.fail(function(xhr) {
+            if (!xhr || xhr.status !== 404) {
+                self.trigger('search:failure', search_info, xhr);
+            }
+        });
+        return detail_request.always(function() {
 
             // ------------------------------------------
             //   metadata propagation
@@ -576,7 +582,7 @@ export const NavigatorApp = Application.extend({
             self.results.set_placeholder_document_numbers(self.documents.get_placeholder_document_numbers());
 
             // signal the results are ready
-            self.trigger('results:ready');
+            self.trigger('results:ready', search_info);
 
         });
 

@@ -275,6 +275,94 @@ test('exercises search dispatch and generic search callbacks', async ({ page }) 
   expect(result.metadata_keywords).toEqual(['keyword']);
 });
 
+test('reports list search detail failures before completing results', async ({ page }) => {
+  await open_modules(page);
+  const result = await page.evaluate(async () => {
+    const app = navigatorApp;
+    const events = [];
+    const originals = {
+      ui: {
+        indicate_activity: app.ui.indicate_activity,
+        reset_content: app.ui.reset_content,
+        no_results_alert: app.ui.no_results_alert,
+        user_alert: app.ui.user_alert,
+      },
+      documents: app.documents,
+      results: app.results,
+      search: app.search,
+      comparator: app.documents_apply_comparator,
+      placeholders: app.documents_add_placeholders,
+      current_datasource_info: app.current_datasource_info,
+    };
+
+    app.ui.indicate_activity = () => {};
+    app.ui.reset_content = () => {};
+    app.ui.no_results_alert = () => {};
+    app.ui.user_alert = () => {};
+    app.current_datasource_info = () => ({ adapter: { entry: true } });
+    app.documents = new Backbone.Collection();
+    app.documents.get_document_numbers = () => [];
+    app.documents.get_placeholder_document_numbers = () => [];
+    app.results = {
+      reset: () => {},
+      set_reference_document_numbers: () => {},
+      set_placeholder_document_numbers: () => {},
+    };
+    app.documents_apply_comparator = () => {};
+    app.documents_add_placeholders = () => {};
+
+    const on_failure = (search_info, xhr) => {
+      events.push({ event: 'failure', search_info, status: xhr.status });
+    };
+    const on_ready = (search_info) => {
+      events.push({ event: 'ready', search_info });
+    };
+    app.on('search:failure', on_failure);
+    app.on('results:ready', on_ready);
+
+    let request = $.Deferred();
+    app.search = {
+      perform: () => request,
+    };
+    const failed_search = {};
+    app.perform_listsearch({}, { expression: 'x' }, ['EP1'], 1, 'pn', 'OR', failed_search);
+    request.reject({ status: 503 });
+
+    request = $.Deferred();
+    const empty_search = {};
+    app.perform_listsearch({}, { expression: 'x' }, ['EP1'], 1, 'pn', 'OR', empty_search);
+    request.reject({ status: 404 });
+
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    app.off('search:failure', on_failure);
+    app.off('results:ready', on_ready);
+    app.results = originals.results;
+    app.documents = originals.documents;
+    app.search = originals.search;
+    app.documents_apply_comparator = originals.comparator;
+    app.documents_add_placeholders = originals.placeholders;
+    app.current_datasource_info = originals.current_datasource_info;
+    app.ui.indicate_activity = originals.ui.indicate_activity;
+    app.ui.reset_content = originals.ui.reset_content;
+    app.ui.no_results_alert = originals.ui.no_results_alert;
+    app.ui.user_alert = originals.ui.user_alert;
+
+    return events.map((entry) => ({
+      event: entry.event,
+      status: entry.status,
+      is_failed: entry.search_info === failed_search,
+      is_empty: entry.search_info === empty_search,
+    }));
+  });
+
+  expect(result).toEqual([
+    { event: 'failure', status: 503, is_failed: true, is_empty: false },
+    { event: 'ready', status: undefined, is_failed: true, is_empty: false },
+    { event: 'ready', status: undefined, is_failed: false, is_empty: true },
+  ]);
+});
+
 test('exercises list search slicing and empty result paths', async ({ page }) => {
   await open_modules(page);
   const result = await page.evaluate(async () => {
