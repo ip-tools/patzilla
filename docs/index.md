@@ -9,9 +9,9 @@ og:description: "PatZilla is a web application for searching, reviewing, and sha
 
 # PatZilla
 
-```{raw} html
-<div class="sd-text-muted">Patent information research for humans.</div>
-```
+:::{div} sd-text-muted
+Patent information research for humans.
+:::
 
 PatZilla is a web application for searching, reviewing, and sharing patent
 information. It connects to several patent data sources, presents bibliographic
