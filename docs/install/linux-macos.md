@@ -15,7 +15,7 @@ document processing.
 On Debian GNU/Linux, install the system packages:
 
 ```bash
-sudo apt install mongodb-clients mongodb-server poppler-utils \
+sudo apt install mongodb-clients mongodb-server \
     imagemagick fonts-dejavu-core
 ```
 
@@ -23,7 +23,7 @@ On macOS, install the equivalents with Homebrew:
 
 ```bash
 brew tap mongodb/brew
-brew install mongodb-community poppler imagemagick
+brew install mongodb-community imagemagick
 ```
 
 Espacenet full-text retrieval uses Playwright with Microsoft Edge. Install the
