@@ -25,8 +25,7 @@ from pathlib import Path
 
 import versioningit
 
-# Redirects for moved pages. The mapping lives in its own module to keep this
-# configuration file focused.
+# Local documentation modules: redirects and the MyST include extension.
 sys.path.insert(0, str(Path(__file__).parent))
 from redirects import redirects as redirects  # noqa: E402
 
@@ -41,6 +40,7 @@ from redirects import redirects as redirects  # noqa: E402
 # extensions coming with Sphinx (named 'sphinx.ext.*') or your custom
 # ones.
 extensions = [
+    'myst_includes',
     'myst_parser',
     'sphinx_copybutton',
     'sphinx_design',
