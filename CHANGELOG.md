@@ -27,6 +27,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   image, which requires no external cache or database and reads credentials for
   all data sources from the environment, so the image runs standalone. Usage
   metrics are disabled when no identity database is configured.
+- **Docs:** Added LLM-friendly documentation output using
+  [sphinx-llm](https://github.com/NVIDIA/sphinx-llm), including Markdown
+  versions of pages, `llms.txt` and `llms-full.txt` indexes, and HTML discovery
+  links.
 - **Export:** Added text report export in ODT format. Thanks, @papoteur-mga.
 - **Release:** Published OCI images to the GitHub Container Registry on Git
   tags, manual runs, and nightly builds.
