@@ -17,6 +17,16 @@
     text-align: center;
 }
 
+/* Keep the editorial serif face for page and section titles, and use the body
+ * sans-serif stack for lower-level headings. Furo applies
+ * --font-stack--headings to all h1-h6 elements. */
+article h3,
+article h4,
+article h5,
+article h6 {
+    font-family: var(--font-stack);
+}
+
 /* Keep card icons at a consistent size inside Sphinx Design card grids. */
 .sd-card .sd-card-img-top.patzilla-card-icon {
     display: block;
