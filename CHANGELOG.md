@@ -72,7 +72,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   @papoteur-mga and @think-nice-things.
 - **Export:** Replaced the `unoconv` based PDF report export with a native
   ReportLab implementation, removing the LibreOffice/OpenOffice dependency.
-- **Navigator:** Replaced PhantomJS with Playwright's headless Chromium for the
+- **Export:** Replaced PhantomJS with Playwright's headless Chromium for the
   print-to-PDF export. PhantomJS is archived and no longer packaged by Debian.
   The renderer now waits for a frontend readiness signal, so PDFs include
   asynchronously loaded search results. The OCI image includes the Chromium
