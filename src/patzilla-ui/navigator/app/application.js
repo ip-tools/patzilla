@@ -211,7 +211,7 @@ export const NavigatorApp = Application.extend({
 
             }).fail(function(xhr) {
 
-                _this.trigger('search:failure', search_info);
+                _this.trigger('search:failure', search_info, xhr);
 
                 if (xhr.status == 404) {
 
@@ -305,7 +305,7 @@ export const NavigatorApp = Application.extend({
 
         }).fail(function(xhr) {
 
-            _this.trigger('search:failure', search_info);
+            _this.trigger('search:failure', search_info, xhr);
 
             if (xhr.status == 404) {
 

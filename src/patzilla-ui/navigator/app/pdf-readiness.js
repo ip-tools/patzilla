@@ -27,9 +27,16 @@ export function setup_pdf_readiness(app) {
         return;
     }
 
+    let pdf_state;
+
+    function update_state(state) {
+        pdf_state = state;
+        set_pdf_state(app, state);
+    }
+
     // A print URL with a query starts a search after application boot. Start in
     // loading state, so the renderer cannot observe the initial page as ready.
-    set_pdf_state(app, app.options.config.get('query') ? 'loading' : 'ready');
+    update_state(app.options.config.get('query') ? 'loading' : 'ready');
 
     // Ignore stale readiness callbacks when a new search starts before fonts
     // from the previous result set have finished loading.
@@ -37,7 +44,14 @@ export function setup_pdf_readiness(app) {
 
     app.on('search:before', function() {
         search_generation += 1;
-        set_pdf_state(app, 'loading');
+        update_state('loading');
+    });
+
+    app.on('search:failure', function(search_info, xhr) {
+        // A 404 is displayed as valid empty results, not as a failed export.
+        if (!xhr || xhr.status !== 404) {
+            update_state('error');
+        }
     });
 
     app.on('results:ready', function() {
@@ -47,8 +61,8 @@ export function setup_pdf_readiness(app) {
         const fonts_ready = document.fonts ? document.fonts.ready : Promise.resolve();
         fonts_ready.then(function() {
             window.requestAnimationFrame(function() {
-                if (generation === search_generation) {
-                    set_pdf_state(app, 'ready');
+                if (generation === search_generation && pdf_state !== 'error') {
+                    update_state('ready');
                 }
             });
         });
