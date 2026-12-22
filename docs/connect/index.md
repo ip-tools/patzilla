@@ -2,12 +2,86 @@
 
 # Connect
 
+:::{div} sd-text-muted
+Many patent data sources, one consistent document view.
+:::
+
 PatZilla acquires patent information from third-party data sources. This
 section covers the supported backends, how to enable them, and the settings
 shared by all of them.
 
 Application-level configuration, including MongoDB and user accounts, is
 covered in {ref}`configure`.
+
+## Data sources
+
+::::{grid} 1 2 2 3
+:gutter: 3
+
+:::{grid-item-card} DPMA DEPATISconnect
+:link: connect-depatisconnect
+:link-type: ref
+:img-top: /_static/icons/depatisconnect.svg
+:class-img-top: patzilla-card-icon
+Auxiliary full texts and PDFs alongside DEPATISnet.
+:::
+
+:::{grid-item-card} DPMA DEPATISnet
+:link: connect-depatisnet
+:link-type: ref
+:img-top: /_static/icons/depatisnet.svg
+:class-img-top: patzilla-card-icon
+German and international patent search through the DEPATISnet interface.
+:::
+
+:::{grid-item-card} DPMA DPMAregister
+:link: connect-dpmaregister
+:link-type: ref
+:img-top: /_static/icons/dpmaregister.svg
+:class-img-top: patzilla-card-icon
+Legal and procedural register information for patent documents.
+:::
+
+:::{grid-item-card} EPO Espacenet
+:link: connect-espacenet
+:link-type: ref
+:img-top: /_static/icons/espacenet.svg
+:class-img-top: patzilla-card-icon
+Auxiliary claims and description full texts for selected authorities.
+:::
+
+:::{grid-item-card} EPO Open Patent Services
+:link: connect-ops
+:link-type: ref
+:img-top: /_static/icons/epo-ops.svg
+:class-img-top: patzilla-card-icon
+Primary search backend for bibliographic data, full texts, images, and PDFs.
+:::
+
+:::{grid-item-card} IFI CLAIMS Direct
+:link: connect-ificlaims
+:link-type: ref
+:img-top: /_static/icons/ificlaims.svg
+:class-img-top: patzilla-card-icon
+Commercial worldwide search with abstracts, full texts, and legal data.
+:::
+
+:::{grid-item-card} MTC depa.tech
+:link: connect-depatech
+:link-type: ref
+:img-top: /_static/icons/depa-tech.svg
+:class-img-top: patzilla-card-icon
+Professional patent data and full-text search for major patent offices.
+:::
+
+:::{grid-item-card} USPTO Open Data Portal
+:link: connect-uspto
+:link-type: ref
+:img-top: /_static/icons/uspto-odp.svg
+:class-img-top: patzilla-card-icon
+US patent applications, file wrapper metadata, and patent PDF downloads.
+:::
+::::
 
 ## Supported data sources
 
@@ -51,11 +125,33 @@ grants access, for example `ificlaims` (or `ifi`), `depatech`, or `uspto`.
 Development mode enables all configured backends for every user. See
 {ref}`user-model` for provisioning accounts.
 
+(connect-data-source-settings)=
+
 ## Data source settings
 
 Backend-specific settings live in a `[datasource:<identifier>]` section, for
 example `[datasource:ops]` or `[datasource:uspto]`. The documentation page of
 each backend lists its complete settings.
+
+### Environment variables
+
+PatZilla reads credentials from environment variables when a variable is not
+configured in the configuration file. This is also how the official container
+image receives credentials.
+
+| Variable | Data source | Description |
+| --- | --- | --- |
+| `OPS_API_CONSUMER_KEY` | EPO/OPS | OPS consumer key |
+| `OPS_API_CONSUMER_SECRET` | EPO/OPS | OPS consumer secret |
+| `IFICLAIMS_API_URI` | IFI CLAIMS Direct | API base URL, e.g. `https://cdws21.ificlaims.com` |
+| `IFICLAIMS_API_URI_JSON` | IFI CLAIMS Direct | JSON API base URL, required for claims and description full text |
+| `IFICLAIMS_API_USERNAME` | IFI CLAIMS Direct | API username |
+| `IFICLAIMS_API_PASSWORD` | IFI CLAIMS Direct | API password |
+| `DEPATECH_API_URI` | MTC depa.tech | API base URL, e.g. `https://api.depa.tech` |
+| `DEPATECH_API_USERNAME` | MTC depa.tech | API username |
+| `DEPATECH_API_PASSWORD` | MTC depa.tech | API password |
+| `USPTO_API_KEY` | USPTO Open Data Portal | API key |
+| `USPTO_PATENT_DATA_BASE_URL` | USPTO Open Data Portal | Alternative API base URL for development or ODP-compatible endpoints |
 
 ### Full texts and details
 

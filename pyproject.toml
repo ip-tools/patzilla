@@ -120,7 +120,7 @@ dependencies = [
   "markupsafe<4",
   "mechanicalsoup<2",
   "mechanize<1",
-  "mongodb-gridfs-beaker @ git+https://github.com/loucash/mongodb_gridfs_beaker@fd2a964b6",
+  "mongodb-gridfs-beaker>=0.6,<0.7",
   "mongoengine==0.29.3",
   "munch<5",
   "numpy>=1.16.6,<3",
@@ -135,6 +135,7 @@ dependencies = [
   "pydantic>=2,<3",
   "pymongo>=4,<5",
   "pyparsing<4",
+  "pypdf>=4,<8",
   "pyUSPTO>=0.7,<0.8; python_version >= '3.11'",
   "pyUSPTO>=0.5.4,<0.8; python_version < '3.11'",
   "python-dateutil<5",
@@ -161,7 +162,7 @@ optional-dependencies.develop = [
   "poethepoet<1",
   "pyproject-fmt<3",
   "sphinx-autobuild<=2025.8.25",
-  "ty==1.4.*",
+  "ty==1.5.*",
   "validate-pyproject<1",
   "versioningit>=3,<4",
 ]
@@ -172,6 +173,8 @@ optional-dependencies.docs = [
   "sphinx<10",
   "sphinx-copybutton",
   "sphinx-design-elements<1",
+  "sphinx-llm<2",
+  "sphinx-reredirects<2",
   "sphinx-sitemap<3",
   "sphinxcontrib-mermaid<3",
   "sphinxext-opengraph<1",
@@ -184,7 +187,6 @@ optional-dependencies.release = [
 ]
 optional-dependencies.test = [
   "httpx<1",
-  "pypdf>=4,<8",
   "pytest>=4,<10",
   "pytest-cov>=2,<8",
   "pytest-forked>=1,<2",
@@ -194,7 +196,10 @@ optional-dependencies.test = [
   "testfixtures>=6,<13",
   "types-lxml",
 ]
-urls.Homepage = "https://github.com/ip-tools/patzilla"
+urls.Documentation = "https://patzilla.readthedocs.io/"
+urls.Changelog = "https://patzilla.readthedocs.io/CHANGELOG.html"
+urls.Tracker = "https://github.com/ip-tools/patzilla/issues"
+urls.Source = "https://github.com/ip-tools/patzilla"
 scripts.dpmaregister = "patzilla.access.dpma.dpmaregister:run"
 scripts.patzilla = "patzilla.commands:cli"
 scripts.patzilla-cachecarver = "patzilla.util.database.beaker_mongodb_carve:run"
@@ -204,6 +209,7 @@ scripts.patzilla-user = "patzilla.commands:usercmd"
 [tool.setuptools]
 packages.find.where = [ "src" ]
 packages.find.include = [ "patzilla*" ]
+packages.find.exclude = [ "patzilla-ui*" ]
 include-package-data = true
 package-data."patzilla.auth" = [ "*.rst" ]
 package-data."patzilla.navigator" = [

@@ -8,8 +8,8 @@ from simplejson.scanner import JSONDecodeError
 from starlette.exceptions import HTTPException
 
 from patzilla.access.epo.ops import api
-from patzilla.access.generic.exceptions import NoResultsException
-from patzilla.util.data.container import SmartMunch
+from patzilla.access.generic.exceptions import NoResultsException, ServiceError
+from patzilla.util.data.container import SmartMunch, jpath
 
 
 def fake_response(
@@ -19,6 +19,8 @@ def fake_response(
     text="",
     content=b"",
     headers=None,
+    reason="OK",
+    url="https://ops.example/resource",
 ):
     response_headers = {"content-type": content_type}
     if headers:
@@ -29,8 +31,8 @@ def fake_response(
         json=Mock(return_value=payload),
         text=text or json.dumps(payload or {}),
         content=content,
-        reason="OK",
-        url="https://ops.example/resource",
+        reason=reason,
+        url=url,
     )
 
 
@@ -86,6 +88,92 @@ def test_ops_published_data_search_real_xml():
     assert api.ops_published_data_search_real(client, "biblio", "q", "1-1") is None
 
 
+def assert_ops_search_error(error, status_code, reason, url, code, message):
+    detail = str(error)
+    assert f"{status_code} {reason}" in detail
+    assert '<fault xmlns="http://ops.epo.org">' in detail
+    assert f"<code>{code}</code>" in detail
+    assert f"<message>{message}</message>" in detail
+
+    envelope = error.envelope
+    assert jpath("/status", envelope) == "error"
+    assert jpath("/errors/0/name", envelope) == "http-response"
+    assert jpath("/errors/0/location", envelope) == "ops-search"
+    assert jpath("/errors/0/description/status_code", envelope) == status_code
+    assert jpath("/errors/0/description/reason", envelope) == reason
+    assert jpath("/errors/0/description/url", envelope) == url
+    assert jpath("/errors/0/description/headers/x-api", envelope) == "ops-v3.2"
+    assert jpath("/errors/0/description/headers/content-type", envelope).startswith(
+        "application/xml"
+    )
+
+
+def test_ops_published_data_search_not_found_envelope():
+    client = fake_client()
+    fault = (
+        '<?xml version="1.0" encoding="UTF-8"?>'
+        '<fault xmlns="http://ops.epo.org">'
+        "<code>SERVER.EntityNotFound</code>"
+        "<message>No results found</message>"
+        "</fault>"
+    )
+    response = fake_response(
+        status=404,
+        reason="Not Found",
+        content_type="application/xml",
+        text=fault,
+        content=fault.encode(),
+        headers={"X-API": "ops-v3.2"},
+        url="https://ops.epo.org/3.2/rest-services/published-data/search/full-cycle",
+    )
+    client.published_data_search = Mock(return_value=response)
+
+    with pytest.raises(ServiceError) as ex:
+        api.ops_published_data_search_real(client, "full-cycle", "applicant=foobar", "1-10")
+
+    assert_ops_search_error(
+        ex.value,
+        404,
+        "Not Found",
+        "https://ops.epo.org/3.2/rest-services/published-data/search/full-cycle",
+        "SERVER.EntityNotFound",
+        "No results found",
+    )
+
+
+def test_ops_published_data_search_invalid_index_envelope():
+    client = fake_client()
+    fault = (
+        '<?xml version="1.0" encoding="UTF-8"?>'
+        '<fault xmlns="http://ops.epo.org">'
+        "<code>CLIENT.InvalidIndex</code>"
+        "<message>The query provided is invalid. Invalid index name foo</message>"
+        "</fault>"
+    )
+    response = fake_response(
+        status=400,
+        reason="Bad Request",
+        content_type="application/xml",
+        text=fault,
+        content=fault.encode(),
+        headers={"X-API": "ops-v3.2"},
+        url="https://ops.epo.org/3.2/rest-services/published-data/search/full-cycle",
+    )
+    client.published_data_search = Mock(return_value=response)
+
+    with pytest.raises(ServiceError) as ex:
+        api.ops_published_data_search_real(client, "full-cycle", "foo=bar", "1-10")
+
+    assert_ops_search_error(
+        ex.value,
+        400,
+        "Bad Request",
+        "https://ops.epo.org/3.2/rest-services/published-data/search/full-cycle",
+        "CLIENT.InvalidIndex",
+        "The query provided is invalid. Invalid index name foo",
+    )
+
+
 def make_pubref(country, number, kind):
     return {
         "document-id": [
@@ -139,6 +227,23 @@ def test_ops_published_data_crawl(monkeypatch):
 def test_ops_published_data_crawl_rejects_other_constituents():
     with pytest.raises(ValueError):
         api.ops_published_data_crawl.__wrapped__(fake_client(), "biblio", "q", 2)
+
+
+@pytest.mark.parametrize("failing_chunk", [0, 1])
+def test_ops_published_data_crawl_propagates_search_error(monkeypatch, failing_chunk):
+    monkeypatch.setattr(api.time, "sleep", lambda seconds: None)
+    error = ServiceError("ops-search", "http-response", {"status_code": 404})
+    chunks = [make_crawl_chunk([make_pubref("EP", "1", "A1")], 2), error]
+    if failing_chunk == 0:
+        chunks = [error]
+    search = Mock(side_effect=chunks)
+    monkeypatch.setattr(api, "ops_published_data_search", search)
+
+    with pytest.raises(ServiceError) as ex:
+        api.ops_published_data_crawl.__wrapped__(fake_client(), "pub-number", "q", 1)
+
+    assert ex.value is error
+    assert search.call_count == failing_chunk + 1
 
 
 def exchange_document(country, number, kind, family_id="1"):

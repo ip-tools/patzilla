@@ -1,46 +1,42 @@
----
-orphan: true
----
-
-```{include} ../resources.md
-```
-
 (install-linux-macos)=
 
-# Installation on Linux or macOS
+# Package
 
-## About
-
-The following documentation outlines the installation of PatZilla on Debian
-GNU/Linux or derivates, and macOS.
-
-We appreciate contributions in form of walkthroughs about how to
-install PatZilla on other distributions and platforms.
-
-## Installing PatZilla
+This page describes installing PatZilla from the Python package on Debian
+GNU/Linux or derivatives and on macOS.
 
 (install-minimum-requirements)=
 
-### Minimum prerequisites
+## Prerequisites
 
-Foundation: [MongoDB], [PDFtk], [pdfimages] and [ImageMagick]. Recent Debian
-releases no longer ship the original `pdftk` package, so install `pdftk-java`
-instead:
+PatZilla needs Python 3.10 or newer, MongoDB, and a few system programs for
+document processing.
 
-```
-# Debian Linux
-apt install mongodb-clients mongodb-server pdftk-java poppler-utils imagemagick fonts-dejavu-core
+On Debian GNU/Linux, install the system packages:
 
-# Mac OS X
-# https://github.com/turforlag/homebrew-cervezas
-brew tap turforlag/homebrew-cervezas
-brew install mongodb pdftk-java poppler imagemagick
+```bash
+sudo apt install mongodb-clients mongodb-server poppler-utils \
+    imagemagick fonts-dejavu-core
 ```
 
-Python stack:
+On macOS, install the equivalents with Homebrew:
 
+```bash
+brew tap mongodb/brew
+brew install mongodb-community poppler imagemagick
 ```
-apt install python2.7 python2.7-dev python-virtualenv build-essential libxml2-dev libxslt1-dev zlib1g-dev
+
+Espacenet full-text retrieval uses Playwright with Microsoft Edge. Install the
+browser after installing PatZilla if you enable Espacenet:
+
+```bash
+playwright install msedge
+```
+
+On Linux, also install the browser system dependencies:
+
+```bash
+playwright install --with-deps msedge
 ```
 
 ### PDF rendering
@@ -49,58 +45,55 @@ The print-to-PDF export uses [Playwright](https://playwright.dev/python/) with
 headless Chromium. Install the browser binary after installing the Python
 package:
 
-```
+```bash
 playwright install --with-deps chromium
 ```
 
 Set `PATZILLA_CHROMIUM_EXECUTABLE` to use a system Chromium installation
 instead.
 
-### Distribute & Pip
+## Install PatZilla
 
-The recommended way to install PatZilla is with [pip](https://pip.pypa.io/en/stable/):
+Install PatZilla with [uv]:
 
+```bash
+uv venv .venv
+source .venv/bin/activate
+uv pip install patzilla
 ```
-pip install patzilla
-```
 
-You might want to verify the installation actually worked:
+Verify the installation:
 
-```
+```bash
 patzilla --version
-patzilla 0.142.5
 ```
-
-If you need an older version, please visit
-the [release history](https://pypi.org/project/patzilla/)
-of [PatZilla on PyPI](https://pypi.org/project/patzilla/).
 
 :::{tip}
-As PatZilla pulls in a significant amount of Python package dependencies,
-you might want to consider installing the software isolated from the system Python
-by using "virtualenv" before proceeding with `pip install patzilla`:
-
-```
-virtualenv --python=python2 .venv2
-source .venv2/bin/activate
-```
+PatZilla pulls in a significant number of Python packages. Install it into an
+isolated environment, for example with `uv tool install` or a virtual
+environment, instead of the system Python.
 :::
 
-## Configure
+If you need an older version, see the
+[release history](https://pypi.org/project/patzilla/) on PyPI.
+
+## Configure and run
 
 Create the configuration file using the *production* blueprint:
 
-```
+```bash
 patzilla make-config production > /path/to/patzilla.ini
 ```
 
 :::{important}
-When installing PatZilla from PyPI, as described above, do not use
-`patzilla make-config development`. Development mode expects unminified
-JavaScript assets which are only available in the
-{ref}`development sandbox <install-sandbox>`, so the application will fail to
-serve requests otherwise. See {ref}`development-mode` for details.
+Do not use `patzilla make-config development` for package installations.
+Development mode expects unminified JavaScript assets which are only available
+in the {ref}`development sandbox <install-sandbox>`, so the application will
+fail to serve requests otherwise. See {ref}`development-mode` for details.
 :::
 
-Then, edit the configuration file according to your needs, see
-{ref}`configure` and {ref}`connect`, and follow up with {ref}`running`.
+Edit the configuration file for your environment, configure
+{ref}`data sources <connect>`, and follow up with the
+{ref}`running guide <running>`.
+
+[uv]: https://docs.astral.sh/uv/

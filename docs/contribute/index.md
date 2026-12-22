@@ -1,0 +1,97 @@
+(contributing)=
+
+# Contributing
+
+:::{div} sd-text-muted
+Help shape the future of PatZilla.
+:::
+
+PatZilla welcomes code contributions, documentation improvements, bug reports,
+and feature suggestions. The project is developed on
+[GitHub](https://github.com/ip-tools/patzilla).
+
+To prepare a local checkout and environment, follow the
+{ref}`development sandbox guide <install-sandbox>`. It also covers test
+selection, coverage, and external dependencies.
+
+## Run checks before submitting
+
+Before submitting a change, run:
+
+```bash
+poe check
+```
+
+## Submit a change
+
+1. Create a focused branch from `main`.
+2. Keep each commit focused and use a
+   [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/)
+   message, for example `fix(api): report validation errors as ValidationError`.
+3. Add or update tests for behavioural changes.
+4. Update the documentation and `CHANGELOG.md`, following the
+   [Keep a Changelog] convention, when the change affects users.
+5. Open a pull request and describe the problem, solution, and any relevant
+   context.
+
+For larger design changes, open an issue first so the approach can be
+discussed before implementation.
+
+## Documentation
+
+The documentation uses Sphinx, MyST Markdown, and the Furo theme. Sources live
+under `docs/`.
+
+For live preview while authoring, run:
+
+```bash
+poe docs-autobuild
+```
+
+This starts Sphinx autobuild and opens the documentation in your browser,
+rebuilding it as you edit.
+
+Before submitting documentation changes, verify the build and links:
+
+```bash
+poe docs-html
+poe docs-linkcheck
+```
+
+`poe docs-html` builds with warnings treated as errors, and
+`poe docs-linkcheck` validates external links.
+
+[Keep a Changelog]: https://keepachangelog.com/en/1.1.0/
+
+## Report an issue
+
+Use the [GitHub issue tracker](https://github.com/ip-tools/patzilla/issues) to
+report bugs, request features, or suggest documentation improvements. Include
+the PatZilla version, deployment method, and steps to reproduce problems when
+possible.
+
+## Related guides
+
+::::{grid} 1 2 2 4
+:gutter: 3
+
+:::{grid-item-card} Development sandbox
+:link: install-sandbox
+:link-type: ref
+Set up a source checkout, build frontend bundles, and run tests.
+:::
+
+:::{grid-item-card} Release process
+:link: release
+:link-type: ref
+Tag a release and let GitHub Actions publish packages to PyPI.
+:::
+::::
+
+```{toctree}
+:maxdepth: 1
+:hidden:
+
+sandbox
+release
+```

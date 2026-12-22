@@ -159,3 +159,35 @@ def test_session_cookie_secure_attribute(configured_secure, req, expected_secure
     cookie.load(response.headers["Set-Cookie"])
     assert cookie[settings.session_cookie_name].value == "test-token"
     assert bool(cookie[settings.session_cookie_name]["secure"]) is expected_secure
+
+
+@pytest.mark.parametrize(
+    "configured_secure,req,expected_secure",
+    [
+        (True, None, True),
+        (False, SimpleNamespace(url=SimpleNamespace(scheme="https"), headers={}), True),
+        (
+            False,
+            SimpleNamespace(url=SimpleNamespace(scheme="http"), headers={"X-Forwarded-Proto": "HTTPS"}),
+            True,
+        ),
+        (False, SimpleNamespace(url=SimpleNamespace(scheme="http"), headers={}), False),
+        (False, None, False),
+    ],
+)
+def test_clear_session_cookie_attributes(configured_secure, req, expected_secure):
+    settings = AuthSettings(session_cookie_secure=configured_secure, session_cookie_samesite="Strict")
+    response = Response()
+
+    session_module.clear_session_cookie(response, settings, request=req)
+
+    header = response.headers["Set-Cookie"]
+    cookie = SimpleCookie()
+    cookie.load(header)
+    morsel = cookie[settings.session_cookie_name]
+    assert morsel.value == ""
+    assert morsel["max-age"] == "0"
+    assert morsel["path"] == "/"
+    assert bool(morsel["httponly"]) is True
+    assert bool(morsel["secure"]) is expected_secure
+    assert morsel["samesite"] == "Strict"

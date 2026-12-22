@@ -20,6 +20,8 @@ concurrency:
 jobs:
 
   tests-backend:
+    # Run tests only in the upstream repository, not in forks.
+    if: github.repository == 'ip-tools/patzilla'
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -43,6 +45,8 @@ jobs:
       IFICLAIMS_API_URI: ${{ secrets.IFICLAIMS_API_URI }}
       IFICLAIMS_API_USERNAME: ${{ secrets.IFICLAIMS_API_USERNAME }}
       IFICLAIMS_API_PASSWORD: ${{ secrets.IFICLAIMS_API_PASSWORD }}
+      # Let CI/GHA run costly upstream tests only on the Python 3.15 lane.
+      PYTHON_VERSION: ${{ matrix.python-version }}
       UV_LINK_MODE: copy
 
     name: Python ${{ matrix.python-version }} on ${{ matrix.os }}
@@ -55,7 +59,7 @@ jobs:
       if: runner.os == 'Linux'
       run: |
         sudo apt update
-        sudo apt install --yes pdftk imagemagick poppler-utils
+        sudo apt install --yes imagemagick poppler-utils
 
     - name: Install dependencies for macOS
       if: runner.os == 'macOS'
@@ -128,6 +132,8 @@ jobs:
         cd docs; make html
 
   tests-ui:
+    # Run tests only in the upstream repository, not in forks.
+    if: github.repository == 'ip-tools/patzilla'
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:

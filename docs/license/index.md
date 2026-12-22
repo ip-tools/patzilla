@@ -2,6 +2,10 @@
 
 # License
 
+:::{div} sd-text-muted
+Free and open source software, today and always.
+:::
+
 This software is copyright © 2013-2026 The PatZilla authors. All rights reserved.
 
 PatZilla is and will always be **free and open source software**.

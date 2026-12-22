@@ -20,9 +20,15 @@
 # import sys
 # sys.path.insert(0, os.path.abspath('.'))
 
+import sys
 from pathlib import Path
 
 import versioningit
+
+# Redirects for moved pages. The mapping lives in its own module to keep this
+# configuration file focused.
+sys.path.insert(0, str(Path(__file__).parent))
+from redirects import redirects as redirects  # noqa: E402
 
 
 # -- General configuration ------------------------------------------------
@@ -36,9 +42,16 @@ import versioningit
 # ones.
 extensions = [
     'myst_parser',
+    'sphinx_copybutton',
+    'sphinx_design',
+    'sphinx_llm.txt',
+    'sphinx_reredirects',
+    'sphinx_sitemap',
     'sphinx.ext.intersphinx',
     'sphinx.ext.todo',
     'sphinx.ext.ifconfig',
+    'sphinxcontrib.mermaid',
+    'sphinxext.opengraph',
 ]
 
 # Add any paths that contain templates here, relative to this directory.
@@ -51,7 +64,21 @@ templates_path = ['_templates']
 source_suffix = '.md'
 
 # Enable additional MyST Markdown syntax used by the documentation sources.
-myst_enable_extensions = ['colon_fence', 'deflist']
+myst_heading_anchors = 3
+myst_enable_extensions = [
+    'attrs_block',
+    'attrs_inline',
+    'colon_fence',
+    'deflist',
+    'fieldlist',
+    'html_admonition',
+    'html_image',
+    'linkify',
+    'replacements',
+    'strikethrough',
+    'substitution',
+    'tasklist',
+]
 
 # The master toctree document.
 master_doc = 'index'
@@ -117,6 +144,11 @@ html_theme = "furo"
 # documentation.
 
 html_title = "PatZilla"
+html_logo = "_static/icons/patzilla.svg"
+html_favicon = "_static/brand/patzilla-favicon.ico"
+
+# Where the documentation is published. Needed for sphinx-sitemap and OpenGraph.
+html_baseurl = "https://patzilla.readthedocs.io/"
 
 # Theme options are theme-specific and customize the look and feel of a theme
 # further.  For a list of options available for each theme, see the
@@ -124,6 +156,9 @@ html_title = "PatZilla"
 #
 html_theme_options = {
     "sidebar_hide_name": False,
+    "source_repository": "https://github.com/ip-tools/patzilla/",
+    "source_branch": "main",
+    "source_directory": "docs/",
     # https://github.com/pradyunsg/furo/blob/main/src/furo/assets/styles/variables/_colors.scss
 }
 
@@ -141,6 +176,54 @@ html_sidebars = {
 }
 
 html_show_sourcelink = True
+
+
+# -- Extension configuration ----------------------------------------------
+
+# Configure sphinx-copybutton.
+copybutton_remove_prompts = True
+copybutton_line_continuation_character = "\\"
+
+# Configure sphinx-llm.
+llms_txt_full_build = True
+llms_txt_build_parallel = True
+
+# The Markdown builder preserves these node types as source text. Suppress its
+# warnings because documentation builds treat warnings as errors.
+llms_txt_suppress_unknown_node_warnings = [
+    "meta",
+    "PassthroughTextElement",
+]
+
+# Configure sphinxext-opengraph
+#
+# Static social preview card (1200x630), rendered from
+# docs/_static/social/patzilla.svg with the PatZilla logo. Explicit dimensions
+# and MIME type help Signal, Telegram, and Discourse render a large preview
+# card.
+ogp_site_url = "https://patzilla.readthedocs.io/"
+ogp_site_name = "PatZilla"
+ogp_image = "_static/social/patzilla.webp"
+ogp_image_alt = (
+    "PatZilla compass mark on a white tile beside the PatZilla wordmark and the "
+    "tagline Patent information research for humans."
+)
+ogp_use_first_image = False
+ogp_type = "website"
+ogp_enable_meta_description = True
+ogp_custom_meta_tags = [
+    '<meta property="og:image:width" content="1200" />',
+    '<meta property="og:image:height" content="630" />',
+    '<meta property="og:image:type" content="image/webp" />',
+    '<meta name="twitter:card" content="summary_large_image" />',
+]
+
+# Configure sphinx-sitemap.
+sitemap_url_scheme = "{link}"
+sitemap_excludes = [
+    "search.html",
+    "genindex.html",
+]
 
 
 # -- Options for HTMLHelp output ------------------------------------------
@@ -212,3 +295,10 @@ def setup(app):
     # Application
     #app.add_javascript("custom.js")
     app.add_css_file("css/patzilla-documentation.css")
+
+
+# -- Options for MyST -------------------------------------------------
+
+myst_html_meta = {
+    'google-site-verification': 'kDH2Ws762oLwf5V3l-fGrYR9-lgLF6S_Bpd4Dairh7A',
+}

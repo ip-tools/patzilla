@@ -190,3 +190,23 @@ def test_send_request_unexpected_status():
 
     with pytest.raises(IOError, match="Status code was: 500"):
         commands.send_request(client, "https://ops.example/failing")
+
+
+def test_send_request_bad_request_reports_ops_fault():
+    client = Mock()
+    client._make_request.return_value = make_response(
+        status=400,
+        text=(
+            '<fault xmlns="http://ops.epo.org">'
+            "<code>CLIENT.InvalidIndex</code>"
+            "<message>The query provided is invalid. Invalid index name foo</message>"
+            "</fault>"
+        ),
+    )
+
+    with pytest.raises(IOError) as ex:
+        commands.send_request(client, "https://ops.example/search")
+
+    message = str(ex.value)
+    assert "An error happened while requesting data from EPO/OPS. Status code was: 400" in message
+    assert "CLIENT.InvalidIndex" in message

@@ -221,6 +221,9 @@ def clear_session_cookie(
     response.delete_cookie(
         key=settings.session_cookie_name,
         path="/",
+        httponly=True,
+        secure=_should_set_secure_cookie(settings, request=request),
+        samesite=settings.session_cookie_samesite,
     )
 
 
