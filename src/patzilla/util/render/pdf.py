@@ -73,6 +73,22 @@ def discover_chromium_executable() -> Optional[str]:
     return None
 
 
+_MISSING = object()
+
+
+def _opaque_mode(query: dict[str, list[str]]) -> Any:
+    """Return an opaque-link mode override when the token is valid."""
+    tokens = query.get("op", [])
+    if not tokens:
+        return _MISSING
+
+    # Resolve opaque parameters through the same signer as the navigator page.
+    from patzilla.navigator.opaquelinks import create_signer, decode_opaque_parameters
+
+    opaque = decode_opaque_parameters(create_signer(), tokens[-1])
+    return opaque.data.get("mode", _MISSING)
+
+
 def _is_print_url(url: str) -> bool:
     """Signal whether the page's effective navigator mode is print."""
     parsed = urlsplit(url)
@@ -83,9 +99,16 @@ def _is_print_url(url: str) -> bool:
     if any(marker in hostname for marker in ("patentview", "viewer", "patview")):
         return False
 
-    # Starlette and the frontend use the last repeated query parameter.
-    modes = parse_qs(parsed.query, keep_blank_values=True).get("mode", [])
-    return bool(modes) and modes[-1] == "print"
+    # Starlette and the frontend use the last repeated query parameter, while
+    # opaque parameters override query parameters in the navigator settings.
+    query = parse_qs(parsed.query, keep_blank_values=True)
+    modes = query.get("mode", [])
+    mode = modes[-1] if modes else _MISSING
+    opaque_mode = _opaque_mode(query)
+    if opaque_mode is not _MISSING:
+        mode = opaque_mode
+
+    return mode == "print"
 
 
 def _running_as_root() -> bool:

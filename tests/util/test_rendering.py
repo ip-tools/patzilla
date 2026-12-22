@@ -39,6 +39,25 @@ def test_is_print_url(url, expected):
     assert pdf._is_print_url(url) is expected
 
 
+def test_is_print_url_uses_opaque_mode_override():
+    """Opaque parameters override query mode values in both directions."""
+    from urllib.parse import urlencode
+    from patzilla.navigator.opaquelinks import create_signer
+
+    signer = create_signer()
+    liveview_token = signer.sign({"mode": "liveview"})
+    print_token = signer.sign({"mode": "print"})
+    other_token = signer.sign({"foo": "bar"})
+
+    def url(host, **params):
+        return f"http://{host}/navigator?{urlencode(params)}"
+
+    assert pdf._is_print_url(url("example.org", mode="print", op=liveview_token)) is False
+    assert pdf._is_print_url(url("example.org", mode="liveview", op=print_token)) is True
+    assert pdf._is_print_url(url("example.org", mode="print", op=other_token)) is True
+    assert pdf._is_print_url(url("patentview.example.org", mode="print", op=print_token)) is False
+
+
 def test_render_pdf_uses_chromium_print_media(monkeypatch):
     """The renderer waits for the page, switches to print media, and returns A4."""
     _, browser, page = mock_playwright(monkeypatch)
