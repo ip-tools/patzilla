@@ -134,6 +134,7 @@ dependencies = [
   "pydantic>=2,<3",
   "pymongo>=4,<5",
   "pyparsing<4",
+  "pypdf>=4,<8",
   "pyUSPTO>=0.7,<0.8; python_version >= '3.11'",
   "pyUSPTO>=0.5.4,<0.8; python_version < '3.11'",
   "python-dateutil<5",
@@ -184,7 +185,6 @@ optional-dependencies.release = [
 ]
 optional-dependencies.test = [
   "httpx<1",
-  "pypdf>=4,<8",
   "pytest>=4,<10",
   "pytest-cov>=2,<8",
   "pytest-forked>=1,<2",

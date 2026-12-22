@@ -1,8 +1,10 @@
+from io import BytesIO
 from typing import Generator
 
 import pytest
 from PIL import Image, ImageDraw
 from pathlib import Path
+from pypdf import PdfReader
 
 from patzilla.util.image.convert import (
     find_pdftk,
@@ -47,12 +49,12 @@ def test_png_resize(tiff):
     assert png[:20].startswith(b"\x89PNG")
 
 
-@needs_pdftk
 def test_pdf_join(tiff):
     """Test joining PDFs."""
     pdf_single = to_pdf(tiff).read()
     pdf = pdf_join([pdf_single, pdf_single])
     assert pdf[:20].startswith(b"%PDF-1.4")
+    assert len(PdfReader(BytesIO(pdf)).pages) == 2
 
 
 @needs_pdftk
