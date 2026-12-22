@@ -9,6 +9,7 @@ from typing import Union
 import PIL.Image
 import requests
 import where
+from pypdf import PdfReader, PdfWriter
 import logging
 import datetime
 import io
@@ -246,64 +247,17 @@ def png_resize(png_payload, width):
 
 
 def pdf_join(pages, use_filenames=False):
-    # pdftk in1.pdf in2.pdf cat output out1.pdf
-    # pdftk in.pdf dump_data output report.txt
-    # pdftk in.pdf update_info in.info output out.pdf
-    # pdftk in.pdf update_info_utf8 in.info output out.pdf
-    # pdftk in.pdf attach_files table1.html table2.html to_page 6 output out.pdf
-
-    pdftk = find_pdftk()
-    if not pdftk:
-        message = 'Could not find program "pdftk", please install it'
-        logger.error(message)
-        raise AssertionError(message)
-
-    # Build shellout command
-    command = [pdftk]
-    tmpfiles = []
+    """Concatenate PDF documents into one PDF payload."""
+    writer = PdfWriter()
     for page in pages:
+        source = page if use_filenames else BytesIO(page)
+        reader = PdfReader(source)
+        for reader_page in reader.pages:
+            writer.add_page(reader_page)
 
-        if use_filenames:
-            command.append(page)
-        else:
-            tmpfile = NamedTemporaryFile()
-            tmpfile.write(page)
-            tmpfile.flush()
-            tmpfiles.append(tmpfile)
-            command.append(tmpfile.name)
-
-    command += ['cat', 'output', '-']
-
-    #logger.info('command={0}'.format(' '.join(command)))
-
-    cmddebug = ' '.join(command)
-    stdout = stderr = ''
-
-    try:
-        proc = subprocess.Popen(
-            command,
-            shell = (os.name == 'nt'),
-            #shell = True,
-            stdin = subprocess.PIPE,
-            stdout = subprocess.PIPE,
-            stderr = subprocess.PIPE,
-        )
-
-        stdout, stderr = proc.communicate()
-        if proc.returncode is not None and proc.returncode != 0:
-            logger.error('pdftk joining failed, command={0}, stderr={1}, returncode={2}'.format(cmddebug, stderr, proc.returncode))
-
-    except Exception as ex:
-        logger.error('pdftk joining failed, command={0}, exception={1}, stderr={2}'.format(cmddebug, ex, stderr))
-
-    finally:
-        for tmpfile in tmpfiles:
-            try:
-                tmpfile.close()
-            except Exception as ex:
-                logger.warning('Unable to delete temporary file "%s": %s', tmpfile.name, ex)
-
-    return stdout
+    output = BytesIO()
+    writer.write(output)
+    return output.getvalue()
 
 
 def pdf_set_metadata(pdf_payload, metadata):
