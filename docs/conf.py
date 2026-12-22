@@ -22,9 +22,12 @@
 
 import re
 import sys
+import warnings
 from pathlib import Path
 
 import versioningit
+from docutils import frontend
+from docutils.parsers.rst import Parser as RstParser
 
 # Redirects for moved pages. The mapping lives in its own module to keep this
 # configuration file focused.
@@ -373,8 +376,30 @@ def _expand_includes(text, directory, app, include_chain=()):
     return "".join(output)
 
 
+def _file_insertion_enabled(app):
+    """Return the effective parser setting for inserting external files."""
+    if not app.env.settings.get("file_insertion_enabled", True):
+        return False
+    # Sphinx applies docutils.conf overrides after source-read, so resolve the
+    # parser configuration here before reading included files.
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", DeprecationWarning)
+        parser = frontend.OptionParser(
+            components=(RstParser(),),
+            defaults=app.env.settings,
+            read_config_files=True,
+        )
+    return bool(parser.defaults.get("file_insertion_enabled", True))
+
+
 def _expand_myst_includes(app, docname, source):
-    """Inline MyST includes before parsing so link definitions are shared."""
+    """Inline MyST includes before parsing so link definitions are shared.
+
+    Leave directives untouched when file insertion is disabled so the MyST
+    parser enforces its own include restriction before any file is read.
+    """
+    if not _file_insertion_enabled(app):
+        return
     document_dir = Path(app.srcdir, docname).parent
     source[0] = _expand_includes(source[0], document_dir, app, ())
 
