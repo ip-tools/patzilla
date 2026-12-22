@@ -28,6 +28,8 @@ NOTICE file. It also enumerates the third-party components.
 ```
 :::
 
+{download}`Download NOTICE <NOTICE>`
+
 Earlier revisions additionally offered the European Union Public License
 (EUPL-1.2). It has been dropped because the EUPL grants rights unconditionally
 and has no mechanism comparable to AGPLv3 Section 7 for additional terms.
@@ -50,6 +52,8 @@ Further information can be found in these notices:
 ```
 :::
 
+{download}`Download licenses-backend.txt <licenses-backend.txt>`
+
 :::{dropdown} licenses-frontend.txt
 :icon: package
 
@@ -57,6 +61,8 @@ Further information can be found in these notices:
 :language: text
 ```
 :::
+
+{download}`Download licenses-frontend.txt <licenses-frontend.txt>`
 
 These notices are provided for information only.
 
