@@ -194,11 +194,10 @@ optional-dependencies.test = [
   "testfixtures>=6,<13",
   "types-lxml",
 ]
-urls.Changelog = "https://patzilla.readthedocs.io/development/CHANGES.html"
 urls.Documentation = "https://patzilla.readthedocs.io/"
-urls.Homepage = "https://github.com/ip-tools/patzilla"
-urls.Issues = "https://github.com/ip-tools/patzilla/issues"
-urls.Repository = "https://github.com/ip-tools/patzilla"
+urls.Changelog = "https://patzilla.readthedocs.io/development/CHANGES.html"
+urls.Tracker = "https://github.com/ip-tools/patzilla/issues"
+urls.Source = "https://github.com/ip-tools/patzilla"
 scripts.dpmaregister = "patzilla.access.dpma.dpmaregister:run"
 scripts.patzilla = "patzilla.commands:cli"
 scripts.patzilla-cachecarver = "patzilla.util.database.beaker_mongodb_carve:run"

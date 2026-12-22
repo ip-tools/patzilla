@@ -132,6 +132,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Access:** Restored full OPS error responses for quota and throttling
+  rejections, so error details include the upstream response body again.
 - **Access:** Fixed IFI CLAIMS citation lists and restored the Google Patents
   search adapter wiring.
 - **Access:** Normalized OPS error response header names to lowercase. Upstream
