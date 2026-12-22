@@ -40,6 +40,25 @@ are `make pdf-EP666666` and `make pdf-mammut`.
 If Chromium is unavailable, the endpoint returns `503 Service Unavailable` with
 installation instructions.
 
+## PDF image extraction
+
+PatZilla extracts embedded images from PDF documents with `pypdf` and Pillow,
+without an external Poppler installation. `pdf_extract_image()` returns the
+first embedded image it finds in the requested format (`tiff` by default), or
+`None` when the document contains no embedded images.
+
+Extract embedded images from a PDF document:
+
+```python
+from patzilla.util.image.convert import pdf_extract_image
+
+with open("document.pdf", "rb") as stream:
+    pdf_payload = stream.read()
+
+tiff_payload = pdf_extract_image(pdf_payload)
+png_payload = pdf_extract_image(pdf_payload, format="png")
+```
+
 ## Browser setup
 
 The server-side renderer needs a Chromium-compatible browser:
