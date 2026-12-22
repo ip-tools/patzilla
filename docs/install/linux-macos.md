@@ -15,16 +15,15 @@ document processing.
 On Debian GNU/Linux, install the system packages:
 
 ```bash
-sudo apt install mongodb-clients mongodb-server pdftk-java poppler-utils \
+sudo apt install mongodb-clients mongodb-server poppler-utils \
     imagemagick fonts-dejavu-core
 ```
 
-Recent Debian releases no longer ship the original `pdftk` package, so install
-`pdftk-java` instead. On macOS, install the equivalents with Homebrew:
+On macOS, install the equivalents with Homebrew:
 
 ```bash
 brew tap mongodb/brew
-brew install mongodb-community pdftk-java poppler imagemagick
+brew install mongodb-community poppler imagemagick
 ```
 
 Espacenet full-text retrieval uses Playwright with Microsoft Edge. Install the
