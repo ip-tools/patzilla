@@ -2,6 +2,9 @@
 
 # Genghis
 
+```{include} ../resources.md
+```
+
 You might want to have a look at [Genghis] for a user interface to [MongoDB]. YMMV.
 
 ## Setup
@@ -119,7 +122,3 @@ Activate configuration:
 nginx -t
 systemctl reload nginx
 ```
-
-[genghis]: http://genghisapp.com/
-[mongodb]: https://github.com/mongodb/mongo
-[ruby version manager (rvm)]: https://rvm.io/

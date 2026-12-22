@@ -4,6 +4,7 @@ orphan: true
 
 [backupninja]: https://0xacab.org/riseuplabs/backupninja
 [backupninja-mongodb]: https://github.com/osinka/backupninja-mongodb
+[claims direct]: https://www.ificlaims.com/platform/claims-direct/
 [depa.tech]: https://depa.tech/
 [depa.tech api]: https://depa.tech/api/
 [deparom]: http://deparom.de/

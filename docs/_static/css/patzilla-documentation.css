@@ -17,6 +17,16 @@
     text-align: center;
 }
 
+/* Keep the editorial serif face for page and section titles, and use the body
+ * sans-serif stack for lower-level headings. Furo applies
+ * --font-stack--headings to all h1-h6 elements. */
+article h3,
+article h4,
+article h5,
+article h6 {
+    font-family: var(--font-stack);
+}
+
 /* Keep card icons at a consistent size inside Sphinx Design card grids. */
 .sd-card .sd-card-img-top.patzilla-card-icon {
     display: block;
@@ -24,4 +34,15 @@
     height: 56px;
     max-width: 100%;
     margin: 1rem auto 0;
+}
+
+/* Use the theme's palette for code block surfaces instead of the background
+   colors defined by the Pygments styles. */
+.highlight {
+    background: var(--color-code-background);
+}
+
+body[data-theme="dark"] .highlight,
+body:not([data-theme="light"]) .highlight {
+    background: var(--color-code-background);
 }
