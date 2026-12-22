@@ -137,7 +137,7 @@ dependencies = [
   "pyUSPTO>=0.7,<0.8; python_version >= '3.11'",
   "pyUSPTO>=0.5.4,<0.8; python_version < '3.11'",
   "python-dateutil<5",
-  "python-epo-ops-client>=4.2.3,<5",
+  "python-epo-ops-client @ git+https://github.com/ip-tools/python-epo-ops-client.git@1cd84c2ad3e6dff89be9acbab4019f76446984b2",
   "python-magic<1",
   "python-multipart<1",
   "reportlab>=4,<6",
