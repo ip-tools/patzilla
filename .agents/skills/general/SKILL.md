@@ -84,7 +84,7 @@ Guidelines for any project.
   Optional body text.
 
   Coding-Agent: Claude Code
-  Model: claude-opus-4-6  
+  Model: claude-opus-4-6
   ```
 - Add an entry to `CHANGELOG.md` under `## Unreleased` for features and
   important user-visible changes, adhering to the [Keep a Changelog] conventions.
