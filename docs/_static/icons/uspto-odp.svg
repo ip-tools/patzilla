@@ -36,5 +36,11 @@
     <use href="#uspto-star" transform="translate(19.68 14.60) scale(0.48)"/>
   </g>
   <rect x="12" y="8" width="24" height="14" rx="1"/>
-  <text x="24" y="35.5" text-anchor="middle" fill="#2f8fb5" stroke="none" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="700" letter-spacing="-0.2">uspto</text>
+  <g stroke="#2f8fb5" stroke-width="2" fill="none">
+    <path d="M8.2 27.6v3.8c0 2.1 1.1 3.4 2.55 3.4s2.55-1.3 2.55-3.4v-3.8 M13.3 27.6v7.4"/>
+    <path d="M20 29.4C19.5 28.2 18.5 27.5 17.1 27.5C15.5 27.5 14.4 28.4 14.4 29.6C14.4 30.8 15.5 31.4 17 31.8C18.5 32.2 19.6 32.7 19.6 33.9C19.6 34.7 18.6 34.8 17 34.8C15.2 34.8 14.2 34.1 13.8 33"/>
+    <path d="M21.6 27.6v10.6 M21.6 29.6C22.1 28.2 23.2 27.5 24.7 27.5C26.8 27.5 28.3 29 28.3 31.2C28.3 33.4 26.8 34.9 24.7 34.9C23.2 34.9 22.1 34.2 21.6 32.8"/>
+    <path d="M30.8 25.4v7.5c0 1.4.7 2 2.2 2 M28.9 28.3h4.4"/>
+    <ellipse cx="37.1" cy="31.2" rx="3.3" ry="3.7"/>
+  </g>
 </svg>
