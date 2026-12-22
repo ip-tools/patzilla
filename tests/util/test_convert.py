@@ -36,8 +36,10 @@ def test_to_png(tiff):
 
 def test_to_pdf(tiff):
     """Test converting to PDF."""
-    pdf = to_pdf(tiff)
-    assert pdf.read(20).startswith(b"%PDF-1.4")
+    payload = to_pdf(tiff).read()
+    assert payload.startswith(b"%PDF-1.4")
+    assert len(PdfReader(BytesIO(payload)).pages) == 1
+    assert to_pdf(BytesIO(tiff.read_bytes())).read().startswith(b"%PDF-1.4")
 
 
 def test_png_resize(tiff):

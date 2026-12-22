@@ -113,14 +113,13 @@ ENV TERM=linux
 ARG TARGETARCH
 ARG TARGETVARIANT
 
-# Install runtime programs for PDF processing, image conversion, and fonts.
+# Install runtime programs for PDF processing and fonts.
 RUN --mount=type=cache,id=apt-cache-${TARGETARCH}${TARGETVARIANT},target=/var/cache/apt \
     --mount=type=cache,id=apt-lists-${TARGETARCH}${TARGETVARIANT},target=/var/lib/apt \
     true \
     && apt-get update \
     && apt-get install --no-install-recommends --yes \
         fonts-dejavu-core \
-        imagemagick \
         poppler-utils \
     && rm -rf /var/lib/apt/lists/*
 

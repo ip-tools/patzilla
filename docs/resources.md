@@ -9,7 +9,6 @@ orphan: true
 [deparom]: http://deparom.de/
 [genghis]: http://genghisapp.com/
 [ifi claims]: https://www.ificlaims.com/
-[imagemagick]: https://www.imagemagick.org/
 [mongodb]: https://github.com/mongodb/mongo
 [mtc depa.tech]: https://depa.tech/
 [node.js]: https://nodejs.org/
