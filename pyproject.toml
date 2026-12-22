@@ -195,7 +195,7 @@ optional-dependencies.test = [
   "types-lxml",
 ]
 urls.Documentation = "https://patzilla.readthedocs.io/"
-urls.Changelog = "https://patzilla.readthedocs.io/development/CHANGES.html"
+urls.Changelog = "https://patzilla.readthedocs.io/CHANGELOG.html"
 urls.Tracker = "https://github.com/ip-tools/patzilla/issues"
 urls.Source = "https://github.com/ip-tools/patzilla"
 scripts.dpmaregister = "patzilla.access.dpma.dpmaregister:run"

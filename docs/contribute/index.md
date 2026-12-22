@@ -10,42 +10,17 @@ PatZilla welcomes code contributions, documentation improvements, bug reports,
 and feature suggestions. The project is developed on
 [GitHub](https://github.com/ip-tools/patzilla).
 
-## Set up a development sandbox
-
-Get the source code and prepare a local environment:
-
-```bash
-git clone https://github.com/ip-tools/patzilla.git
-cd patzilla
-```
-
-Follow the {ref}`development sandbox guide <install-sandbox>` to install the
-Python and JavaScript dependencies, create a local configuration file, and
-start the application.
+To prepare a local checkout and environment, follow the
+{ref}`development sandbox guide <install-sandbox>`. It also covers test
+selection, coverage, and external dependencies.
 
 ## Run checks before submitting
 
-Run the Python linters and tests:
+Before submitting a change, run:
 
 ```bash
 poe check
 ```
-
-Run the browser tests:
-
-```bash
-poe test-js
-```
-
-Build the documentation and check links when you change documentation:
-
-```bash
-poe docs-html
-poe docs-linkcheck
-```
-
-See the {ref}`development sandbox guide <install-sandbox>` for details about
-test selection, coverage, and external dependencies.
 
 ## Submit a change
 
@@ -54,7 +29,8 @@ test selection, coverage, and external dependencies.
    [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/)
    message, for example `fix(api): report validation errors as ValidationError`.
 3. Add or update tests for behavioural changes.
-4. Update the documentation and `CHANGES.md` when the change affects users.
+4. Update the documentation and `CHANGELOG.md`, following the
+   [Keep a Changelog] convention, when the change affects users.
 5. Open a pull request and describe the problem, solution, and any relevant
    context.
 
@@ -64,8 +40,28 @@ discussed before implementation.
 ## Documentation
 
 The documentation uses Sphinx, MyST Markdown, and the Furo theme. Sources live
-under `docs/`; `poe docs-html` builds them with warnings treated as errors and
+under `docs/`.
+
+For live preview while authoring, run:
+
+```bash
+poe docs-autobuild
+```
+
+This starts Sphinx autobuild and opens the documentation in your browser,
+rebuilding it as you edit.
+
+Before submitting documentation changes, verify the build and links:
+
+```bash
+poe docs-html
+poe docs-linkcheck
+```
+
+`poe docs-html` builds with warnings treated as errors, and
 `poe docs-linkcheck` validates external links.
+
+[Keep a Changelog]: https://keepachangelog.com/en/1.1.0/
 
 ## Report an issue
 

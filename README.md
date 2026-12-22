@@ -57,7 +57,7 @@ Currently, PatZilla powers [Europatent PATOffice Navigator] and
 
 A picture says a thousand words.
 
-[![PatZilla](https://raw.githubusercontent.com/ip-tools/patzilla/main/patzilla-screenshot.png)](https://github.com/ip-tools/patzilla)
+[![PatZilla](https://raw.githubusercontent.com/ip-tools/patzilla/main/patzilla-screenshot.webp)](https://github.com/ip-tools/patzilla)
 
 ### Command line interface
 

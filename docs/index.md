@@ -19,7 +19,7 @@ data, full texts, drawings, PDFs, and legal information in one consistent
 document view, and keeps search results, ratings, and comments organised in
 projects.
 
-![PatZilla workspace](patzilla-screenshot.png)
+![PatZilla workspace](patzilla-screenshot.webp)
 
 ## Features
 
@@ -113,9 +113,9 @@ connect/index
 :maxdepth: 1
 :hidden:
 
-Changelog <development/CHANGES>
+Changelog <CHANGELOG>
 contribute/index
-Contributors <development/CONTRIBUTORS>
+Contributors <CONTRIBUTORS>
 license/index
 support
 ```

@@ -6,6 +6,10 @@ redirect page. Keep one entry per moved page so old URLs keep working.
 """
 
 redirects = {
+    # Changelog and contributors moved to docs root
+    "development/CHANGES": "/CHANGELOG.html",
+    "development/CHANGELOG": "/CHANGELOG.html",
+    "development/CONTRIBUTORS": "/CONTRIBUTORS.html",
     # Development pages moved to contributing and internals
     "development/contribute": "/contribute/index.html",
     "development/release": "/contribute/release.html",
