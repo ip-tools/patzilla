@@ -113,6 +113,9 @@ ENV TERM=linux
 ARG TARGETARCH
 ARG TARGETVARIANT
 
+# Store the Chromium headless shell outside the application environment.
+ENV PLAYWRIGHT_BROWSERS_PATH=/opt/playwright
+
 # Install runtime programs for PDF processing, image conversion, and fonts.
 RUN --mount=type=cache,id=apt-cache-${TARGETARCH}${TARGETVARIANT},target=/var/cache/apt \
     --mount=type=cache,id=apt-lists-${TARGETARCH}${TARGETVARIANT},target=/var/lib/apt \
@@ -126,6 +129,14 @@ RUN --mount=type=cache,id=apt-cache-${TARGETARCH}${TARGETVARIANT},target=/var/ca
 
 # Copy the application environment and the self-test script.
 COPY --from=dependencies /opt/venv /opt/venv
+
+# Install the browser used by the print-to-PDF export. The headless shell is
+# sufficient because PatZilla never opens a visible browser window.
+RUN --mount=type=cache,id=apt-cache-browser-${TARGETARCH}${TARGETVARIANT},target=/var/cache/apt \
+    --mount=type=cache,id=apt-lists-browser-${TARGETARCH}${TARGETVARIANT},target=/var/lib/apt \
+    /opt/venv/bin/playwright install --with-deps --only-shell chromium \
+    && rm -rf /var/lib/apt/lists/*
+
 COPY release/oci/selftest.sh /usr/local/bin/selftest.sh
 # Provide a minimal configuration, so the image runs standalone.
 COPY release/oci/patzilla-minimal.ini /etc/patzilla/patzilla.ini
@@ -136,6 +147,9 @@ RUN chmod +x /usr/local/bin/selftest.sh \
 # Prefer the environment's programs and flush log output immediately.
 ENV PATH="/opt/venv/bin:${PATH}"
 ENV PYTHONUNBUFFERED=1
+
+# Container seccomp profiles often block Chromium's sandbox.
+ENV PATZILLA_PDF_NO_SANDBOX=1
 
 # Run as an unprivileged user.
 USER patzilla

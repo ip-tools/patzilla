@@ -39,6 +39,19 @@ On Linux, also install the browser system dependencies:
 playwright install --with-deps msedge
 ```
 
+### PDF rendering
+
+The print-to-PDF export uses [Playwright](https://playwright.dev/python/) with
+headless Chromium. Install the browser binary after installing the Python
+package:
+
+```bash
+playwright install --with-deps chromium
+```
+
+Set `PATZILLA_CHROMIUM_EXECUTABLE` to use a system Chromium installation
+instead.
+
 ## Install PatZilla
 
 Install PatZilla with [uv]:

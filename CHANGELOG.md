@@ -72,6 +72,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   @papoteur-mga and @think-nice-things.
 - **Export:** Replaced the `unoconv` based PDF report export with a native
   ReportLab implementation, removing the LibreOffice/OpenOffice dependency.
+- **Export:** Replaced PhantomJS with Playwright's headless Chromium for the
+  print-to-PDF export. PhantomJS is archived and no longer packaged by Debian.
+  The renderer now waits for a frontend readiness signal, so PDFs include
+  asynchronously loaded search results. The OCI image includes the Chromium
+  headless shell. When no browser is available, the endpoint returns a clear
+  `503 Service Unavailable` response with installation instructions.
 - **Navigator:** Updated `transitions` to 0.9.3 and activated the previously
   dormant date range analytics state machine. "Oldest" and "newest" searches
   now narrow their date ranges until the result count fits the page size.

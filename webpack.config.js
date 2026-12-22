@@ -266,6 +266,7 @@ const config = {
             'patzilla.navigator.app.main':                   path.resolve(__ui, 'navigator', 'app', 'main'),
             'patzilla.navigator.app.config':                 path.resolve(__ui, 'navigator', 'app', 'config'),
             'patzilla.navigator.app.application':            path.resolve(__ui, 'navigator', 'app', 'application'),
+            'patzilla.navigator.app.pdf-readiness':          path.resolve(__ui, 'navigator', 'app', 'pdf-readiness'),
 
             'patzilla.navigator.app.layout':                 path.resolve(__ui, 'navigator', 'app', 'layout'),
             'patzilla.navigator.app.ui':                     path.resolve(__ui, 'navigator', 'app', 'ui'),
