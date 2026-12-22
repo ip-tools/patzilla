@@ -7,7 +7,7 @@ orphan: true
 [depa.tech]: https://depa.tech/
 [depa.tech api]: https://depa.tech/api/
 [deparom]: http://deparom.de/
-[ghengis]: http://genghisapp.com/
+[genghis]: http://genghisapp.com/
 [ifi claims]: https://www.ificlaims.com/
 [ifi claims patent services]: https://www.ificlaims.com/
 [imagemagick]: https://www.imagemagick.org/

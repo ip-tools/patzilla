@@ -171,6 +171,7 @@ optional-dependencies.docs = [
   "sphinx<10",
   "sphinx-copybutton",
   "sphinx-design-elements<1",
+  "sphinx-reredirects<2",
   "sphinx-sitemap<3",
   "sphinxcontrib-mermaid<3",
   "sphinxext-opengraph<1",

@@ -1,13 +1,9 @@
----
-orphan: true
----
+(mongodb-backup)=
 
 ```{include} ../resources.md
 ```
 
-(mongodb-backup)=
-
-# MongoDB backup
+# Backups
 
 [backupninja] is a good choice for making daily backups.
 The addon [backupninja-mongodb] helps with [MongoDB].

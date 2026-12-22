@@ -29,7 +29,7 @@ For documentation work, install the `docs` extra as well:
 `uv pip install --editable='.[develop,test,docs]'`.
 
 Install JavaScript dependencies with `yarn install`. The project uses Yarn 4
-through Corepack; see `docs/install/sandbox.md` for the full sandbox setup.
+through Corepack; see `docs/contribute/sandbox.md` for the full sandbox setup.
 
 Non-interactive shells do not keep the activation. Prefix commands with
 `uv run`.
@@ -83,7 +83,7 @@ yarn playwright test tests/ui/navigator.spec.js --grep "navigator loads the quer
 - `src/patzilla/auth` contains authentication behavior: session handling,
   password and magic-link sign-in, middleware, login views, and API routes.
   `src/patzilla/model/identity.py` contains the MongoEngine identity documents.
-  See `docs/development/auth.md`.
+  See `docs/internals/auth.md`.
 - `src/patzilla/util` contains shared utilities; `src/patzilla/boot` contains bootstrap,
   configuration, cache, and logging code.
 - `src/patzilla-ui` contains the Backbone/Marionette frontend sources, bundled

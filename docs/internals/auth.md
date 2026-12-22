@@ -51,9 +51,3 @@ No database migration or `nginx-auth` change is required.
   URLs.
 - The `nginx-auth` Lua tests remain the contract test for session
   introspection and `Set-Cookie` forwarding.
-
-## Non-goals
-
-- Changing authentication policy, password hashing, or token lifetimes.
-- Renaming endpoints or cookies.
-- Migrating existing user or session documents.
