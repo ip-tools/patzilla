@@ -36,5 +36,5 @@
     <use href="#uspto-star" transform="translate(20.04 14.65) scale(0.42)"/>
   </g>
   <rect x="13" y="9" width="22" height="12" rx="1" stroke-width="1.1"/>
-  <text x="24" y="35.5" text-anchor="middle" fill="#2f8fb5" stroke="none" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="700" letter-spacing="-0.2">uspto</text>
+  <text x="24" y="35.5" text-anchor="middle" fill="#2f8fb5" stroke="none" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" letter-spacing="0.2">USPTO</text>
 </svg>
