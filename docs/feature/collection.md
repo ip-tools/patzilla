@@ -1,6 +1,6 @@
 (collection)=
 
-# Collection
+# Document collection
 
 Each project has a document collection for numbers you want to rate, review,
 or export later. The collection editor lives in the **Edit** workspace.
