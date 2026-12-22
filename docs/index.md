@@ -19,7 +19,7 @@ data, full texts, drawings, PDFs, and legal information in one consistent
 document view, and keeps search results, ratings, and comments organised in
 projects.
 
-![PatZilla workspace](patzilla-screenshot.png)
+![PatZilla workspace](patzilla-screenshot.webp)
 
 ## Features
 
