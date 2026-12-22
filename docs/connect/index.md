@@ -147,6 +147,7 @@ image receives credentials.
 | `DEPATECH_API_USERNAME` | MTC depa.tech | API username |
 | `DEPATECH_API_PASSWORD` | MTC depa.tech | API password |
 | `USPTO_API_KEY` | USPTO Open Data Portal | API key |
+| `USPTO_PATENT_DATA_BASE_URL` | USPTO Open Data Portal | Alternative API base URL for development or ODP-compatible endpoints |
 
 ### Full texts and details
 

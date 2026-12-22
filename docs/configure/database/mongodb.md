@@ -30,13 +30,13 @@ patzilla-user add --fullname "John Doe" --username "john.doe@example.org" --pass
 See {ref}`user-model` for importing users, enabling modules, and adding
 per-user data source credentials.
 
-## Backups
-
-See {ref}`mongodb-backup` for a backup recipe using backupninja.
-
 :::{hint}
 When running PatZilla in development mode, you might want to skip this step.
 :::
+
+## Backups
+
+See {ref}`mongodb-backup` for a backup recipe using backupninja.
 
 ## Operations
 

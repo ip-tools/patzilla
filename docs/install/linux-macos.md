@@ -23,7 +23,8 @@ Recent Debian releases no longer ship the original `pdftk` package, so install
 `pdftk-java` instead. On macOS, install the equivalents with Homebrew:
 
 ```bash
-brew install mongodb pdftk-java poppler imagemagick
+brew tap mongodb/brew
+brew install mongodb-community pdftk-java poppler imagemagick
 ```
 
 Espacenet full-text retrieval uses Playwright with Microsoft Edge. Install the
