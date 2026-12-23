@@ -34,12 +34,57 @@ def test_to_png(tiff):
     assert png.read(20).startswith(b"\x89PNG")
 
 
+def test_to_png_rewinds_stream(tiff):
+    """Test converting a stream that is not positioned at its start."""
+    for position in (1, len(tiff.read_bytes())):
+        stream = BytesIO(tiff.read_bytes())
+        stream.seek(position)
+        png = to_png(stream)
+        assert png.read(20).startswith(b"\x89PNG")
+
+
+def test_to_png_converts_cmyk():
+    """Test converting an image mode that PNG cannot encode directly."""
+    payload = BytesIO()
+    with Image.new(mode="CMYK", size=(25, 25)) as image:
+        image.save(payload, "TIFF")
+    payload.seek(0)
+
+    png = to_png(payload)
+    assert png.read(20).startswith(b"\x89PNG")
+
+
 def test_to_pdf(tiff):
     """Test converting to PDF."""
     payload = to_pdf(tiff).read()
     assert payload.startswith(b"%PDF-1.4")
     assert len(PdfReader(BytesIO(payload)).pages) == 1
-    assert to_pdf(BytesIO(tiff.read_bytes())).read().startswith(b"%PDF-1.4")
+
+    stream = BytesIO(tiff.read_bytes())
+    stream.seek(0, 2)
+    assert to_pdf(stream).read().startswith(b"%PDF-1.4")
+
+
+@pytest.mark.parametrize(
+    ("mode", "color", "save_options"),
+    [
+        ("RGBA", (0, 0, 0, 0), {}),
+        ("LA", (0, 0), {}),
+        ("P", 0, {"transparency": 0}),
+    ],
+)
+def test_to_pdf_composites_transparency(mode, color, save_options):
+    """Test compositing transparent images onto white before saving PDF."""
+    payload = BytesIO()
+    with Image.new(mode=mode, size=(25, 25), color=color) as image:
+        image.save(payload, "PNG", **save_options)
+    payload.seek(0)
+
+    pdf = to_pdf(payload).read()
+    image_payload = PdfReader(BytesIO(pdf)).pages[0].images[0].data
+    with Image.open(BytesIO(image_payload)) as embedded:
+        pixel = embedded.convert("RGB").getpixel((0, 0))
+    assert min(pixel) >= 250
 
 
 def test_png_resize(tiff):

@@ -29,6 +29,10 @@ DEFAULT_TIMEOUT = 5.0
 def _load_media_payload(resource):
     """Acquire image payload from a stream, path, or URL."""
     if hasattr(resource, "read"):
+        try:
+            resource.seek(0)
+        except (AttributeError, OSError, ValueError):
+            pass
         return resource.read()
 
     if isinstance(resource, (str, Path)):
@@ -67,6 +71,9 @@ def to_png(tiff, width=None, height=None):
         image = image.convert('L')
         # Resize image
         image.thumbnail((width, height), PIL.Image.Resampling.LANCZOS)
+    elif image.mode not in ("1", "L", "LA", "P", "RGB", "RGBA", "I;16", "I;16B"):
+        # PNG cannot encode modes such as CMYK or YCbCr directly.
+        image = image.convert('RGB')
 
     # Save image into a stream buffer
     png = BytesIO()
@@ -79,8 +86,12 @@ def to_png(tiff, width=None, height=None):
 def to_pdf(resource):
     """Convert input image to PDF, optionally downloading it."""
     with PIL.Image.open(BytesIO(_load_media_payload(resource))) as image:
+        # Composite transparent pixels onto white, matching the former -flatten behavior.
+        rgba = image.convert('RGBA')
+        background = PIL.Image.new('RGBA', rgba.size, (255, 255, 255, 255))
+        flattened = PIL.Image.alpha_composite(background, rgba).convert('RGB')
         pdf = BytesIO()
-        image.convert('RGB').save(pdf, 'PDF', resolution=300.0)
+        flattened.save(pdf, 'PDF', resolution=300.0)
         pdf.seek(0)
         return pdf
 
