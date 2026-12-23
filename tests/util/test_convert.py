@@ -82,8 +82,10 @@ def test_to_pdf_composites_transparency(mode, color, save_options):
 
     pdf = to_pdf(payload).read()
     image_payload = PdfReader(BytesIO(pdf)).pages[0].images[0].data
+    assert image_payload is not None
     with Image.open(BytesIO(image_payload)) as embedded:
         pixel = embedded.convert("RGB").getpixel((0, 0))
+    assert isinstance(pixel, tuple)
     assert min(pixel) >= 250
 
 
