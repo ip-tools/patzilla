@@ -50,7 +50,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `https://ppubs.uspto.gov/api`.
 - **Core:** Migrated to Python 3.
 - **Core:** Removed the external Poppler dependency by extracting PDF images
-  with `pypdf` and Pillow.
+  with `pypdf` and Pillow, using `jbig2dec` for JBIG2 images.
 - **Core:** Replaced `pdftk` shell-out when concatenating PDF documents with
   `pypdf`.
 - **Core:** Updated backend dependency packages.

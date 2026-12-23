@@ -124,6 +124,7 @@ RUN --mount=type=cache,id=apt-cache-${TARGETARCH}${TARGETVARIANT},target=/var/ca
     && apt-get install --no-install-recommends --yes \
         fonts-dejavu-core \
         imagemagick \
+        jbig2dec \
     && rm -rf /var/lib/apt/lists/*
 
 # Copy the application environment and the self-test script.

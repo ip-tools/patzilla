@@ -44,8 +44,10 @@ installation instructions.
 
 PatZilla extracts embedded images from PDF documents with `pypdf` and Pillow.
 `pdf_extract_image()` returns the first embedded image it finds in the requested
-format (`tiff` by default), or `None` when the document contains no embedded
-images.
+format (`tiff` by default), or `None` when the document contains no usable
+image or extraction fails. Extraction failures are logged. JBIG2-encoded
+images require the `jbig2dec` program (`apt install jbig2dec` or
+`brew install jbig2dec`).
 
 Extract embedded images from a PDF document:
 

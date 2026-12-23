@@ -306,8 +306,35 @@ def pdf_now():
     return now
 
 
+def _encode_image(image, image_format):
+    """Encode an image in a color mode supported by the target format."""
+    if image_format == "PNG" and image.mode == "CMYK":
+        # PNG has no CMYK color mode.
+        image = image.convert("RGB")
+    elif image_format == "JPEG" and image.mode in ("P", "RGBA", "LA", "PA"):
+        # JPEG has no alpha channel; flatten transparency onto white.
+        if image.mode == "P" and "transparency" not in image.info:
+            image = image.convert("RGB")
+        else:
+            rgba = image.convert("RGBA")
+            background = PIL.Image.new("RGB", rgba.size, (255, 255, 255))
+            background.paste(rgba, mask=rgba.getchannel("A"))
+            image = background
+
+    output = BytesIO()
+    image.save(output, format=image_format)
+    return output.getvalue()
+
+
 def pdf_extract_image(pdf_payload, format="tiff"):
-    """Extract the first embedded image from a PDF using pypdf and Pillow."""
+    """
+    Extract the first embedded image from a PDF using pypdf and Pillow.
+
+    :param pdf_payload: PDF document payload as bytes.
+    :param format: Target image format such as ``tiff``, ``png``, or ``jpeg``.
+    :return: Encoded image bytes, or ``None`` when the document contains no
+        usable image or extraction fails. Failures are logged.
+    """
     image_format = {
         "jpg": "JPEG",
         "jpeg": "JPEG",
@@ -316,17 +343,18 @@ def pdf_extract_image(pdf_payload, format="tiff"):
         "png": "PNG",
     }.get(format.lower(), format.upper())
 
-    reader = PdfReader(BytesIO(pdf_payload))
-    for page in reader.pages:
-        for image_file in page.images:
-            image_payload = image_file.data
-            if image_payload is None:
-                continue
+    try:
+        reader = PdfReader(BytesIO(pdf_payload))
+        for page in reader.pages:
+            for image_file in page.images:
+                image_payload = image_file.data
+                if image_payload is None:
+                    continue
 
-            with PIL.Image.open(BytesIO(image_payload)) as image:
-                output = BytesIO()
-                image.save(output, format=image_format)
-                return output.getvalue()
+                with PIL.Image.open(BytesIO(image_payload)) as image:
+                    return _encode_image(image, image_format)
+    except Exception as ex:
+        logger.warning("Unable to extract image from PDF: %s", ex, exc_info=True)
 
     return None
 
