@@ -129,7 +129,7 @@ dependencies = [
   "pandas<3.2",
   "pathlib2",
   "pbkdf2<1.4",
-  "pillow>=6,<14",
+  "pillow>=9.1,<14",
   "platformdirs<5",
   "playwright>=1.40,<2",
   "pydantic>=2,<3",
