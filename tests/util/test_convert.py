@@ -1,5 +1,5 @@
 from io import BytesIO
-from typing import Generator
+from typing import Generator, cast
 
 import pytest
 from PIL import Image, ImageDraw
@@ -106,7 +106,7 @@ def test_pdf_extract_image_incompatible_modes():
     with Image.open(BytesIO(jpeg_payload)) as image:
         # Transparent pixels are flattened onto a white background.
         assert image.mode == "RGB"
-        red, green, blue = image.getpixel((0, 0))
+        red, green, blue = cast(tuple[int, int, int], image.getpixel((0, 0)))
         assert red > 200
         assert 90 < green < 160
         assert 90 < blue < 160
