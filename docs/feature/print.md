@@ -1,4 +1,4 @@
-(feature-printing-room)=
+(feature-print)=
 
 # Printing room
 
