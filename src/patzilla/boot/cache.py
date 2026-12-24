@@ -142,10 +142,12 @@ def configure_cache_regions(settings):
             for region in ("medium", "longer", "static"):
                 cache_settings["%s.type" % region] = "mongodb_gridfs"
         else:
-            cache_settings.setdefault("type", "ext:mongodb")
-            cache_settings.setdefault("search.type", "ext:mongodb")
-            for region in ("medium", "longer", "static"):
-                cache_settings.setdefault("%s.type" % region, "mongodb_gridfs")
+            # Preserve an explicit global cache type from the configuration file.
+            if "type" not in cache_settings:
+                cache_settings["type"] = "ext:mongodb"
+                cache_settings.setdefault("search.type", "ext:mongodb")
+                for region in ("medium", "longer", "static"):
+                    cache_settings.setdefault("%s.type" % region, "mongodb_gridfs")
         cache_settings.setdefault("sparse_collection", True)
     elif isinstance(url, str) and url.startswith("memory://"):
         if environment_cache_url:

@@ -20,9 +20,11 @@ patzilla serve
 `PATZILLA_CACHE_URI` maps to `cache.url`. A MongoDB cache URI automatically
 selects the MongoDB cache backends with baseline regions and expiration times.
 Without a cache configuration, PatZilla uses the local filesystem cache, which
-is not shared between hosts and loses its contents if the cache directory is
-cleaned. Running without a persistent cache repeats upstream requests,
-increases latency, and consumes upstream API quota.
+is shared by processes and hosts using the same filesystem path and loses its
+contents if the cache directory is cleaned. Deployments with different upstream
+credentials or endpoints should not share a cache path. Running without a
+persistent cache repeats upstream requests, increases latency, and consumes
+upstream API quota.
 
 ## User database
 

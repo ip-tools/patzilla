@@ -196,6 +196,7 @@ def test_datasource_capability_defaults(tmp_path, monkeypatch):
 
 def test_default_cache_uses_filesystem(monkeypatch, tmp_path):
     """Without cache configuration, use a local filesystem cache in the platform cache directory."""
+    clear_patzilla_environment(monkeypatch)
     snapshot = snapshot_cache_regions()
     monkeypatch.setattr("patzilla.boot.cache.get_cache_directory", lambda testing=False: str(tmp_path))
     try:
@@ -214,8 +215,9 @@ def test_default_cache_uses_filesystem(monkeypatch, tmp_path):
         restore_cache_regions(snapshot)
 
 
-def test_cache_preserves_global_expire():
+def test_cache_preserves_global_expire(monkeypatch):
     """Explicit global expiration applies to all regions instead of baseline per-region defaults."""
+    clear_patzilla_environment(monkeypatch)
     snapshot = snapshot_cache_regions()
     try:
         configure_cache_regions({
@@ -232,6 +234,7 @@ def test_cache_preserves_global_expire():
 
 def test_file_cache_preserves_data_dir_lock_derivation(monkeypatch, tmp_path):
     """An explicit data directory keeps Beaker's lock directory derivation."""
+    clear_patzilla_environment(monkeypatch)
     snapshot = snapshot_cache_regions()
     data_dir = tmp_path / "custom-cache"
     monkeypatch.setattr(
@@ -292,6 +295,23 @@ def test_cache_ini_preserves_explicit_region_types(monkeypatch):
         restore_cache_regions(snapshot)
 
 
+def test_cache_ini_preserves_explicit_global_type(monkeypatch):
+    """Configuration-file global cache type is not overridden by MongoDB URL inference."""
+    clear_patzilla_environment(monkeypatch)
+    snapshot = snapshot_cache_regions()
+    try:
+        configure_cache_regions({
+            "cache.type": "memory",
+            "cache.url": "mongodb://ini.example/beaker",
+            "cache.regions": "search, medium",
+        })
+
+        assert cache_regions["search"]["type"] == "memory"
+        assert cache_regions["medium"]["type"] == "memory"
+    finally:
+        restore_cache_regions(snapshot)
+
+
 def test_config_file_without_datasources_has_no_defaults(tmp_path, monkeypatch):
     """Configuration files keep explicit datasource selection without no-file defaults."""
     clear_patzilla_environment(monkeypatch)
@@ -305,6 +325,7 @@ def test_config_file_without_datasources_has_no_defaults(tmp_path, monkeypatch):
 
 def test_cache_region_overrides_avoid_platform_directory(monkeypatch, tmp_path):
     """Region-specific backends do not create the platform cache directory."""
+    clear_patzilla_environment(monkeypatch)
     snapshot = snapshot_cache_regions()
     data_dir = tmp_path / "medium-cache"
     monkeypatch.setattr(
