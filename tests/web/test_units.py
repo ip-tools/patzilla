@@ -211,6 +211,43 @@ def test_default_cache_uses_filesystem(monkeypatch, tmp_path):
         restore_cache_regions(snapshot)
 
 
+def test_cache_preserves_global_expire():
+    """Explicit global expiration applies to all regions instead of baseline per-region defaults."""
+    snapshot = snapshot_cache_regions()
+    try:
+        configure_cache_regions({
+            "cache.type": "memory",
+            "cache.expire": "300",
+            "cache.regions": "search, medium",
+        })
+
+        assert cache_regions["search"]["expire"] == 300
+        assert cache_regions["medium"]["expire"] == 300
+    finally:
+        restore_cache_regions(snapshot)
+
+
+def test_file_cache_preserves_data_dir_lock_derivation(monkeypatch, tmp_path):
+    """An explicit data directory keeps Beaker's lock directory derivation."""
+    snapshot = snapshot_cache_regions()
+    data_dir = tmp_path / "custom-cache"
+    monkeypatch.setattr(
+        "patzilla.boot.cache.get_cache_directory",
+        lambda testing=False: pytest.fail("platform cache directory should not be used"),
+    )
+    try:
+        configure_cache_regions({
+            "cache.type": "file",
+            "cache.data_dir": str(data_dir),
+            "cache.regions": "search",
+        })
+
+        assert cache_regions["search"]["data_dir"] == str(data_dir)
+        assert cache_regions["search"]["lock_dir"] is None
+    finally:
+        restore_cache_regions(snapshot)
+
+
 def test_mongodb_cache_environment(monkeypatch):
     """A MongoDB cache URI selects MongoDB cache backends automatically."""
     clear_patzilla_environment(monkeypatch)

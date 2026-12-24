@@ -110,13 +110,14 @@ def configure_cache_regions(settings):
     # Baseline defaults for regions, expiration, and key length.
     if not cache_settings.get("regions"):
         cache_settings["regions"] = ["static", "search", "medium", "longer"]
-    for region, expire in (
-        ("search", 7200),
-        ("medium", 86400),
-        ("longer", 604800),
-        ("static", 2592000),
-    ):
-        cache_settings.setdefault("%s.expire" % region, expire)
+    if "expire" not in cache_settings:
+        for region, expire in (
+            ("search", 7200),
+            ("medium", 86400),
+            ("longer", 604800),
+            ("static", 2592000),
+        ):
+            cache_settings.setdefault("%s.expire" % region, expire)
     cache_settings.setdefault("key_length", 512)
     cache_settings.setdefault("enabled", True)
 
@@ -135,10 +136,14 @@ def configure_cache_regions(settings):
         else:
             cache_settings["type"] = "file"
 
-    if cache_settings.get("type") == "file":
+    if (
+        cache_settings.get("type") == "file"
+        and "data_dir" not in cache_settings
+        and "lock_dir" not in cache_settings
+    ):
         cache_directory = get_cache_directory()
-        cache_settings.setdefault("data_dir", os.path.join(cache_directory, "data"))
-        cache_settings.setdefault("lock_dir", os.path.join(cache_directory, "lock"))
+        cache_settings["data_dir"] = os.path.join(cache_directory, "data")
+        cache_settings["lock_dir"] = os.path.join(cache_directory, "lock")
 
     coerce_cache_params(cache_settings)
 
