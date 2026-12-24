@@ -122,16 +122,17 @@ docker run --rm --network patzilla \
 ```
 
 Startup does not create a user account. Provision one on the same container
-network by overriding the entrypoint. The `localhost` examples in
-{ref}`user-model` apply to host installations and do not reach the container
-network:
+network by overriding the entrypoint, and replace the example password with a
+unique, strong secret. The `localhost` examples in {ref}`user-model` apply to
+host installations and do not reach the container network:
 
 ```bash
 docker run --rm --network patzilla \
     --entrypoint patzilla-user \
     --env PATZILLA_DATABASE_URI=mongodb://patzilla-mongodb:27017/patzilla \
     ghcr.io/ip-tools/patzilla:latest \
-    add --fullname "John Doe" --username "john.doe@example.org" --password "john123"
+    add --fullname "John Doe" --username "john.doe@example.org" \
+    --password 'replace-with-a-unique-strong-password'
 ```
 
 Stop MongoDB afterwards with `docker stop patzilla-mongodb`. See the

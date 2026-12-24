@@ -48,8 +48,9 @@ export DEPATECH_API_PASSWORD=secret
 
 With development mode disabled, the navigator only exposes this backend to
 users whose `modules` field includes `depatech`. The module controls navigator
-visibility, not API authorization; restrict `/api/depatech/*` separately when
-an access boundary is required. See {ref}`user-model` for module assignment.
+visibility, not API authorization; restrict `/api/depatech/*` and
+`/api/status/upstream/mtc/depatech` separately when an access boundary is
+required. See {ref}`user-model` for module assignment.
 
 ## Advanced configuration
 

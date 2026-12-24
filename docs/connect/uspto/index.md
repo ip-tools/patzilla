@@ -48,8 +48,9 @@ export USPTO_API_KEY=your-api-key
 
 With development mode disabled, the navigator only exposes this backend to
 users whose `modules` field includes `uspto`. The module controls navigator
-visibility, not API authorization; restrict `/api/uspto/*` separately when an
-access boundary is required. See {ref}`user-model` for module assignment.
+visibility, not API authorization; restrict `/api/uspto/*` and
+`/api/status/upstream/uspto/opendata` separately when an access boundary is
+required. See {ref}`user-model` for module assignment.
 
 ## Advanced configuration
 

@@ -86,8 +86,10 @@ backends when isolation is required. Running without a caching backend, or
 with an ephemeral cache, repeats upstream requests, increases latency,
 consumes EPO OPS traffic quota, and loses cached documents on restart. The
 MongoDB cache backend is selected by a MongoDB `PATZILLA_CACHE_URI`; a
-`memory://` URI selects an in-memory cache and overrides explicit region types
-from a configuration file.
+`memory://` URI selects an in-memory cache. The environment variable overrides
+top-level and region-specific cache URLs and explicit region types, so
+operators do not need to remove `cache.*.url` or `cache.*.type` entries from a
+configuration file when switching backends through the environment.
 
 Essential application settings can be provided through environment variables:
 

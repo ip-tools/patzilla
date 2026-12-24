@@ -63,9 +63,9 @@ export IFICLAIMS_API_PASSWORD=secret
 
 With development mode disabled, the navigator only exposes this backend to
 users whose `modules` field includes `ificlaims` (or `ifi`). The module controls
-navigator visibility, not API authorization; restrict `/api/ificlaims/*`
-separately when an access boundary is required. See {ref}`user-model` for
-module assignment.
+navigator visibility, not API authorization; restrict `/api/ificlaims/*` and
+`/api/status/upstream/ificlaims/direct` separately when an access boundary is
+required. See {ref}`user-model` for module assignment.
 
 IFI CLAIMS full texts are disabled by default even when the data source is
 enabled; details are enabled by default for `CN, IN, KR`. Override the

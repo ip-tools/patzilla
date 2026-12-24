@@ -68,9 +68,11 @@ for the available workspaces.
 - **MongoDB.** Stores user accounts and sessions when configured, and stores
   application cache data when a MongoDB cache URI is configured. Without
   MongoDB, PatZilla uses a local filesystem cache by default and keeps research
-  projects in browser-local storage. `PATZILLA_CACHE_URI` selects the cache
-  backend from the URI and overrides explicit region types from a configuration
-  file, for example with `memory://` for an in-memory cache.
+  projects in browser-local storage. Configuration-file cache settings retain
+  authority without an environment override. `PATZILLA_CACHE_URI` overrides
+  top-level and region-specific cache URLs and, for `memory://` or MongoDB
+  URIs, selects the backend and overrides explicit region types, for example
+  with `memory://` for an in-memory cache.
 - **Authentication.** PatZilla supports password sign-in, HTTP Basic
   authentication, and passwordless email magic links. See {ref}`auth` for the
   authentication architecture.
