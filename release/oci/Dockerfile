@@ -116,7 +116,7 @@ ARG TARGETVARIANT
 # Store the Chromium headless shell outside the application environment.
 ENV PLAYWRIGHT_BROWSERS_PATH=/opt/playwright
 
-# Install runtime programs for PDF processing, image conversion, and fonts.
+# Install runtime programs for image conversion and fonts.
 RUN --mount=type=cache,id=apt-cache-${TARGETARCH}${TARGETVARIANT},target=/var/cache/apt \
     --mount=type=cache,id=apt-lists-${TARGETARCH}${TARGETVARIANT},target=/var/lib/apt \
     true \
@@ -124,7 +124,7 @@ RUN --mount=type=cache,id=apt-cache-${TARGETARCH}${TARGETVARIANT},target=/var/ca
     && apt-get install --no-install-recommends --yes \
         fonts-dejavu-core \
         imagemagick \
-        poppler-utils \
+        jbig2dec \
     && rm -rf /var/lib/apt/lists/*
 
 # Copy the application environment and the self-test script.

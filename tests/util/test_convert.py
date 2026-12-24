@@ -1,13 +1,14 @@
 from io import BytesIO
-from typing import Generator
+from typing import Generator, cast
 
 import pytest
 from PIL import Image, ImageDraw
 from pathlib import Path
-from pypdf import PdfReader
+from pypdf import PdfReader, PdfWriter
 from pypdf.generic import Destination
 
 from patzilla.util.image.convert import (
+    pdf_extract_image,
     pdf_join,
     pdf_make_metadata,
     pdf_set_metadata,
@@ -53,6 +54,62 @@ def test_pdf_join(tiff):
     pdf = pdf_join([pdf_single, pdf_single])
     assert pdf[:20].startswith(b"%PDF-1.4")
     assert len(PdfReader(BytesIO(pdf)).pages) == 2
+
+
+def make_pdf_with_image(image: Image.Image) -> bytes:
+    """Build a single-page PDF containing an embedded image using Pillow."""
+    output = BytesIO()
+    image.save(output, format="PDF")
+    return output.getvalue()
+
+
+def test_pdf_extract_image(tiff):
+    """Test extracting the first embedded PDF image."""
+    pdf = to_pdf(tiff).read()
+
+    image_payload = pdf_extract_image(pdf)
+    assert image_payload.startswith((b"II*\x00", b"MM\x00*"))
+    with Image.open(BytesIO(image_payload)) as image:
+        assert image.size == (25, 25)
+
+    png_payload = pdf_extract_image(pdf, format="png")
+    assert png_payload.startswith(b"\x89PNG")
+
+
+def test_pdf_extract_image_returns_none_on_failure():
+    """Test returning None for invalid PDF payloads."""
+    assert pdf_extract_image(b"not a PDF") is None
+
+
+def test_pdf_extract_image_without_images():
+    """Test returning None for PDF documents without embedded images."""
+    writer = PdfWriter()
+    writer.add_blank_page(width=25, height=25)
+    output = BytesIO()
+    writer.write(output)
+    assert pdf_extract_image(output.getvalue()) is None
+
+
+def test_pdf_extract_image_incompatible_modes():
+    """Test converting image modes unsupported by the target format."""
+    with Image.new("CMYK", (25, 25), (0, 100, 100, 0)) as image:
+        pdf = make_pdf_with_image(image)
+    png_payload = pdf_extract_image(pdf, format="png")
+    assert png_payload is not None
+    with Image.open(BytesIO(png_payload)) as image:
+        assert image.mode == "RGB"
+
+    with Image.new("RGBA", (25, 25), (255, 0, 0, 128)) as image:
+        pdf = make_pdf_with_image(image)
+    jpeg_payload = pdf_extract_image(pdf, format="jpg")
+    assert jpeg_payload is not None
+    with Image.open(BytesIO(jpeg_payload)) as image:
+        # Transparent pixels are flattened onto a white background.
+        assert image.mode == "RGB"
+        red, green, blue = cast(tuple[int, int, int], image.getpixel((0, 0)))
+        assert red > 200
+        assert 90 < green < 160
+        assert 90 < blue < 160
 
 
 def test_pdf_set_metadata(tiff):

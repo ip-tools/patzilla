@@ -1,8 +1,5 @@
 # -*- coding: utf-8 -*-
 # (c) 2011-2022 Andreas Motl <andreas.motl@ip-tools.org>
-import os
-import shutil
-import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Union
@@ -15,7 +12,6 @@ import logging
 import datetime
 import io
 from six import BytesIO
-from tempfile import NamedTemporaryFile
 from patzilla.util.config import to_list
 from patzilla.util.python.decorators import memoize
 from patzilla.util.python.system import run_command, find_program_candidate
@@ -310,56 +306,57 @@ def pdf_now():
     return now
 
 
-def pdf_extract_image(pdf_payload, format="tiff"):  # pragma: nocover
+def _encode_image(image, image_format):
+    """Encode an image in a color mode supported by the target format."""
+    if image_format == "PNG" and image.mode == "CMYK":
+        # PNG has no CMYK color mode.
+        image = image.convert("RGB")
+    elif image_format == "JPEG" and image.mode in ("P", "RGBA", "LA", "PA"):
+        # JPEG has no alpha channel; flatten transparency onto white.
+        if image.mode == "P" and "transparency" not in image.info:
+            image = image.convert("RGB")
+        else:
+            rgba = image.convert("RGBA")
+            background = PIL.Image.new("RGB", rgba.size, (255, 255, 255))
+            background.paste(rgba, mask=rgba.getchannel("A"))
+            image = background
+
+    output = BytesIO()
+    image.save(output, format=image_format)
+    return output.getvalue()
+
+
+def pdf_extract_image(pdf_payload, format="tiff"):
     """
-    pdfimages is an open-source command-line utility for extracting images from PDF files.
+    Extract the first embedded image from a PDF using pypdf and Pillow.
 
-    Example: The command `pdfimages -tiff 2.pdf out` produces the output file `out-000.tif`.
-
-    - https://en.wikipedia.org/wiki/Pdfimages
-    - https://manpages.debian.org/testing/poppler-utils/pdfimages.1.en.html
-    - https://gitlab.freedesktop.org/poppler/poppler/-/blob/master/utils/pdfimages.cc
+    :param pdf_payload: PDF document payload as bytes.
+    :param format: Target image format such as ``tiff``, ``png``, or ``jpeg``.
+    :return: Encoded image bytes, or ``None`` when the document contains no
+        usable image or extraction fails. Failures are logged.
     """
+    image_format = {
+        "jpg": "JPEG",
+        "jpeg": "JPEG",
+        "tif": "TIFF",
+        "tiff": "TIFF",
+        "png": "PNG",
+    }.get(format.lower(), format.upper())
 
-    # Discover workhorse program.
-    pdfimages = find_pdfimages()
-    if not pdfimages:
-        message = 'Could not find program "pdfimages", please install it'
-        logger.error(message)
-        raise AssertionError(message)
-
-    # Setup input and output files and directories.
-    infile = NamedTemporaryFile(suffix=".pdf", delete=False)
-    infile.write(pdf_payload)
-    infile.flush()
-
-    outdir = tempfile.mkdtemp()
-    outfile_effective = os.path.join(outdir, "out-000.tif")
-    outfile_basefile = os.path.join(outdir, "out")
-
-    # Extract image from PDF by shelling out.
-    tiff_payload = None
-    command = "{pdfimages} -{format} {infile} {outname}".format(
-        pdfimages=pdfimages, format=format, infile=infile.name, outname=outfile_basefile)
     try:
-        run_command(command)
-        with open(outfile_effective, "rb") as f:
-            tiff_payload = f.read()
+        reader = PdfReader(BytesIO(pdf_payload))
+        for page in reader.pages:
+            for image_file in page.images:
+                image_payload = image_file.data
+                if image_payload is None:
+                    continue
 
-    except Exception:
-        logger.exception('pdfimages: Command "{}" failed'.format(command))
+                with PIL.Image.open(BytesIO(image_payload)) as image:
+                    return _encode_image(image, image_format)
+    except Exception as ex:
+        logger.warning("Unable to extract image from PDF: %s", ex, exc_info=True)
 
-    finally:
-        try:
-            infile.close()
-        except Exception as ex:
-            logger.warning('pdfimages: Unable to delete temporary file "%s": %s', infile.name, ex)
-        try:
-            shutil.rmtree(outdir)
-        except Exception as ex:
-            logger.warning('pdfimages: Unable to delete temporary directory "%s": %s', outdir, ex)
-
-    return tiff_payload
+    return None
 
 
 @memoize
@@ -396,8 +393,3 @@ def find_convert() -> Union[str, None]:
 
     logger.debug('Found "convert" program at {}'.format(convert_path))
     return convert_path
-
-
-@memoize
-def find_pdfimages() -> Union[str, None]:
-    return find_program_candidate(where.where('pdfimages'))
