@@ -46,8 +46,10 @@ and provide the API key using an environment variable:
 export USPTO_API_KEY=your-api-key
 ```
 
-With development mode disabled, users also need the `uspto` module to access
-the backend. See {ref}`user-model` for module assignment.
+With development mode disabled, the navigator only exposes this backend to
+users whose `modules` field includes `uspto`. The module controls navigator
+visibility, not API authorization; restrict `/api/uspto/*` separately when an
+access boundary is required. See {ref}`user-model` for module assignment.
 
 ## Advanced configuration
 

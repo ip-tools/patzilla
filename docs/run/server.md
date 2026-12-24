@@ -13,10 +13,12 @@ patzilla serve
 
 Open <http://localhost:6543/navigator/> in your browser.
 
-The built-in defaults enable EPO OPS and DEPATISnet, listen on `0.0.0.0:6543`,
-and use a local filesystem cache in the user's platform cache directory. No
-MongoDB is required. See {ref}`configure` for defaults, environment variables,
-and the trade-offs of running without a shared caching backend.
+The built-in defaults enable EPO OPS and DEPATISnet, listen on
+`127.0.0.1:6543`, and use a local filesystem cache in the user's platform cache
+directory. No MongoDB is required. Bind to an external interface explicitly
+with `--host=0.0.0.0` when you want to expose the service beyond localhost. See
+{ref}`configure` for defaults, environment variables, and the trade-offs of
+running without a shared caching backend.
 
 The web application is an ASGI application based on FastAPI, served by
 uvicorn. Override the listening address and worker settings on the command

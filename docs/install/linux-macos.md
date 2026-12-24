@@ -104,17 +104,20 @@ Open <http://localhost:6543/navigator/> in your browser.
 Without further configuration, PatZilla caches upstream responses in a local
 filesystem cache below the platform cache directory discovered by
 `platformdirs`, for example `~/.cache/patzilla/cache` on Linux or
-`~/Library/Caches/patzilla/cache` on macOS. This cache is host-local and shared
-by server processes using the same user cache directory, but it is not shared
-between hosts. It can be removed when the cache directory is cleaned, and its
-files use the process permissions of the server account. Running without a
-cache backend degrades response times, consumes upstream API quota, and loses
-cached data on restart, so use a persistent backend in production.
+`~/Library/Caches/patzilla/cache` on macOS. Processes and hosts using the same
+filesystem path, such as a network-mounted home directory or shared
+`XDG_CACHE_HOME`, share this cache. It can be removed when the cache directory
+is cleaned, and its files use the process permissions of the server account.
+Running without a cache backend degrades response times, consumes upstream API
+quota, and loses cached data on restart, so use a persistent backend in
+production.
 
 MongoDB is not required. Setting `PATZILLA_DATABASE_URI` enables user accounts,
 sessions, and usage metrics. A MongoDB cache requires a separate
 `PATZILLA_CACHE_URI`; without it, cached upstream responses remain in the local
-filesystem cache.
+filesystem cache. `PATZILLA_CACHE_URI` selects the cache backend from its URI;
+for example, `memory://` selects an in-memory cache and overrides explicit
+region types from a configuration file.
 
 :::{note}
 Additional data sources, MongoDB, branding, and reverse-proxy settings can be

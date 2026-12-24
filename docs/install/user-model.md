@@ -14,10 +14,11 @@ below.
 ## Add user
 
 After PatZilla is installed, there is the `patzilla-user` command line program
-for adding users. Configure the database connection without a configuration
-file:
+for adding users. Clear any configuration-file setting and configure the
+database connection without a configuration file:
 
 ```bash
+unset PATZILLA_CONFIG
 export PATZILLA_DATABASE_URI=mongodb://localhost:27017/patzilla
 ```
 
