@@ -628,17 +628,22 @@ def get_ops_image_pdf(client, document, page):
     return payload
 
 
-def get_ops_image(client, document, page, kind, format=None):
-
-    # http://ops.epo.org/3.1/rest-services/published-data/images/EP/1000000/PA/firstpage.png?Range=1
-    # http://ops.epo.org/3.1/rest-services/published-data/images/US/20130311929/A1/thumbnail.tiff?Range=1
-
+def validate_ops_image_page(page):
+    """Reject non-positive OPS image page numbers with a structured error."""
     if page < 1:
         raise ServiceError(
             'ops-image', 'page',
             'range must be a positive integer; got {0!r}'.format(page),
             status_code=400,
         )
+
+
+def get_ops_image(client, document, page, kind, format=None):
+
+    # http://ops.epo.org/3.1/rest-services/published-data/images/EP/1000000/PA/firstpage.png?Range=1
+    # http://ops.epo.org/3.1/rest-services/published-data/images/US/20130311929/A1/thumbnail.tiff?Range=1
+
+    validate_ops_image_page(page)
 
     kind_requested = kind
     if kind_requested == 'FullDocumentDrawing':
@@ -811,7 +816,9 @@ def ops_family_publication_docdb_xml(client, reference_type, document_number, co
     return handle_response(client, response, 'ops-family')
 
 
-@client_cache_region('search')
+# Version the cache key so entries created with the previous default
+# constituents (biblio,legal) are not reused after deployment.
+@client_cache_region('search', 'ops_register', 'default-biblio')
 def ops_register(client, reference_type, document_number, constituents=None, xml=False):
     """
     Request register information from OPS in JSON or XML format.

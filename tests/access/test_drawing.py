@@ -4,6 +4,7 @@ from beaker.cache import cache_regions
 from starlette.exceptions import HTTPException
 
 from patzilla.access import drawing
+from patzilla.access.generic.exceptions import ServiceError
 
 
 cache_regions.setdefault("longer", {"type": "memory", "expire": 60})
@@ -14,6 +15,18 @@ def test_get_drawing_png_from_ops(monkeypatch):
     monkeypatch.setattr(drawing, "to_png", lambda stream: b"PNG:" + stream.read())
 
     assert drawing.get_drawing_png("client", "EP666666", 1, "FullDocumentDrawing") == b"PNG:tiff"
+
+
+def test_get_drawing_png_rejects_non_positive_page_before_cache(monkeypatch):
+    def fail(*args, **kwargs):
+        raise AssertionError("cache or OPS lookup must not run for invalid pages")
+
+    monkeypatch.setattr(drawing, "get_ops_image", fail)
+
+    with pytest.raises(ServiceError) as exc_info:
+        drawing.get_drawing_png("client", "EP666666", 0, "drawing")
+
+    assert exc_info.value.status_code == 400
 
 
 def test_get_drawing_png_falls_back_to_uspto(monkeypatch):
