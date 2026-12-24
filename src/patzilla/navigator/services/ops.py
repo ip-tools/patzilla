@@ -93,7 +93,7 @@ def ops_image_info_handler(patent: str, client: OpsClient):
 @router.get("/api/ops/{patent}/image/full", name="ops-fullimage", summary="OPS fullimage interface")
 def ops_fullimage_handler(patent: str, client: OpsClient, page: int = 1):
     """request full image as pdf"""
-    # http://ops.epo.org/3.1/rest-services/published-data/images/EP/1000000/A1/fullimage.pdf?Range=1
+    # https://ops.epo.org/3.2/rest-services/published-data/images/EP/1000000/A1/fullimage.pdf?Range=1
     return Response(get_ops_image(client, patent, page, 'FullDocument', 'pdf'), media_type='application/pdf')
 
 

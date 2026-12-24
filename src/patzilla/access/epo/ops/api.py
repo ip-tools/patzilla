@@ -630,8 +630,8 @@ def get_ops_image_pdf(client, document, page):
 
 def get_ops_image(client, document, page, kind, format=None):
 
-    # http://ops.epo.org/3.1/rest-services/published-data/images/EP/1000000/PA/firstpage.png?Range=1
-    # http://ops.epo.org/3.1/rest-services/published-data/images/US/20130311929/A1/thumbnail.tiff?Range=1
+    # https://ops.epo.org/3.2/rest-services/published-data/images/EP/1000000/PA/firstpage.png?Range=1
+    # https://ops.epo.org/3.2/rest-services/published-data/images/US/20130311929/A1/thumbnail.tiff?Range=1
 
     if page < 1:
         raise ServiceError(
@@ -721,9 +721,9 @@ def get_ops_image(client, document, page, kind, format=None):
 @client_cache_region('static')
 def ops_description(client, document_number, xml=False):
 
-    # http://ops.epo.org/3.1/rest-services/published-data/publication/epodoc/EP0666666/description.json
-    # http://ops.epo.org/3.1/rest-services/published-data/publication/epodoc/EP0666666.A2/description.json
-    # http://ops.epo.org/3.1/rest-services/published-data/publication/epodoc/EP0666666.B1/description.json
+    # https://ops.epo.org/3.2/rest-services/published-data/publication/epodoc/EP0666666/description.json
+    # https://ops.epo.org/3.2/rest-services/published-data/publication/epodoc/EP0666666.A2/description.json
+    # https://ops.epo.org/3.2/rest-services/published-data/publication/epodoc/EP0666666.B1/description.json
 
     patent = normalize_patent(document_number, for_ops=True, as_dict=True)
     document_number = encode_epodoc_number(patent)
@@ -742,7 +742,7 @@ def ops_description(client, document_number, xml=False):
 @client_cache_region('static')
 def ops_claims(client, document_number, xml=False):
 
-    # http://ops.epo.org/3.1/rest-services/published-data/publication/epodoc/EP0666666/claims.json
+    # https://ops.epo.org/3.2/rest-services/published-data/publication/epodoc/EP0666666/claims.json
 
     patent = normalize_patent(document_number, for_ops=True, as_dict=True)
     document_number = encode_epodoc_number(patent)
@@ -767,10 +767,10 @@ def ops_family_inpadoc(client, reference_type, document_number, constituents, xm
     constituents   = biblio|legal
 
     Examples:
-    - http://ops.epo.org/3.1/rest-services/family/publication/docdb/EP.1491501.A1/biblio,legal
-    - http://ops.epo.org/3.1/rest-services/family/publication/docdb/EP0666666/biblio
-    - http://ops.epo.org/3.1/rest-services/family/publication/docdb/EP0666666.A2/biblio
-    - http://ops.epo.org/3.1/rest-services/family/publication/docdb/EP0666666.B1/biblio
+    - https://ops.epo.org/3.2/rest-services/family/publication/docdb/EP.1491501.A1/biblio,legal
+    - https://ops.epo.org/3.2/rest-services/family/publication/docdb/EP0666666/biblio
+    - https://ops.epo.org/3.2/rest-services/family/publication/docdb/EP0666666.A2/biblio
+    - https://ops.epo.org/3.2/rest-services/family/publication/docdb/EP0666666.B1/biblio
 
     """
 
@@ -797,7 +797,7 @@ def ops_family_publication_docdb_xml(client, reference_type, document_number, co
     constituents   = biblio|legal
 
     Examples:
-    - http://ops.epo.org/3.1/rest-services/family/publication/docdb/EP.1491501.A1/biblio,legal
+    - https://ops.epo.org/3.2/rest-services/family/publication/docdb/EP.1491501.A1/biblio,legal
     """
 
     # Compute document identifier.
@@ -819,8 +819,8 @@ def ops_register(client, reference_type, document_number, constituents=None, xml
     reference_type = publication|application|priority
 
     Examples:
-    - http://ops.epo.org/3.1/rest-services/register/publication/epodoc/EP2485810/biblio
-    - http://ops.epo.org/3.1/rest-services/register/publication/epodoc/EP2485810/biblio,events.json
+    - https://ops.epo.org/3.2/rest-services/register/publication/epodoc/EP2485810/biblio
+    - https://ops.epo.org/3.2/rest-services/register/publication/epodoc/EP2485810/biblio,events.json
     """
 
     if constituents is None:
@@ -1055,7 +1055,7 @@ def analytics_family(client, query):
     family_has_designated_states = {}
 
     # A. aggregate list of publication numbers
-    # http://ops.epo.org/3.1/rest-services/published-data/search/full-cycle/?q=pa=%22MAMMUT%20SPORTS%20GROUP%20AG%22
+    # https://ops.epo.org/3.2/rest-services/published-data/search/full-cycle/?q=pa=%22MAMMUT%20SPORTS%20GROUP%20AG%22
     # TODO: step through all pages
     response = ops_published_data_search(client, 'biblio', query, '1-50')
     pointer_results = JsonPointer('/ops:world-patent-data/ops:biblio-search/ops:search-result/exchange-documents')
@@ -1076,7 +1076,7 @@ def analytics_family(client, query):
 
 
     # B. Enrich all family representatives
-    # http://ops.epo.org/3.1/rest-services/family/application/docdb/US19288494.xml
+    # https://ops.epo.org/3.2/rest-services/family/application/docdb/US19288494.xml
     for family_id, document_number in family_representatives.items():
 
         payload.setdefault(family_id, {})
