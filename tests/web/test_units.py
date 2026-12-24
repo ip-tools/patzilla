@@ -84,6 +84,7 @@ def test_default_docker_configuration(monkeypatch):
     assert global_settings.datasource_settings.datasources == [
         "ops", "depatisnet", "espacenet", "ificlaims", "depatech", "uspto",
     ]
+    assert (settings.server.host, settings.server.port) == ("0.0.0.0", 6543)
     assert datasource.ops.fulltext_enabled is True
     assert datasource.espacenet.fulltext_enabled is False
     assert datasource.espacenet.fulltext_countries == ["DE", "US"]
@@ -121,7 +122,7 @@ def test_web_settings_from_environment_defaults(monkeypatch):
     assert settings.mongodb_uri is None
     assert settings.app == {}
     assert settings.proxy is None
-    assert (settings.server.host, settings.server.port) == ("0.0.0.0", 6543)
+    assert (settings.server.host, settings.server.port) == ("127.0.0.1", 6543)
 
 
 def test_web_settings_environment_overrides(monkeypatch, tmp_path):
@@ -249,6 +250,25 @@ def test_file_cache_preserves_data_dir_lock_derivation(monkeypatch, tmp_path):
         restore_cache_regions(snapshot)
 
 
+def test_cache_uri_overrides_explicit_region_types():
+    """A recognized cache URI selects the backend regardless of explicit region types."""
+    snapshot = snapshot_cache_regions()
+    try:
+        configure_cache_regions({
+            "cache.url": "memory://",
+            "cache.regions": "search, medium",
+            "cache.search.type": "ext:mongodb",
+            "cache.medium.type": "mongodb_gridfs",
+            "cache.search.expire": "10",
+        })
+
+        assert cache_regions["search"]["type"] == "memory"
+        assert cache_regions["medium"]["type"] == "memory"
+        assert cache_regions["search"]["expire"] == 10
+    finally:
+        restore_cache_regions(snapshot)
+
+
 def test_cache_region_overrides_avoid_platform_directory(monkeypatch, tmp_path):
     """Region-specific backends do not create the platform cache directory."""
     snapshot = snapshot_cache_regions()
@@ -314,8 +334,10 @@ def test_serve_without_configuration(monkeypatch):
     from patzilla.web import server
 
     clear_patzilla_environment(monkeypatch)
-    monkeypatch.setattr(server.uvicorn, "run", lambda *args, **kwargs: None)
+    calls = {}
+    monkeypatch.setattr(server.uvicorn, "run", lambda *args, **kwargs: calls.update(kwargs))
 
     server.serve()
 
     assert "PATZILLA_CONFIG" not in os.environ
+    assert (calls["host"], calls["port"]) == ("127.0.0.1", 6543)

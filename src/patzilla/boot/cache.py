@@ -120,20 +120,24 @@ def configure_cache_regions(settings):
     cache_settings.setdefault("key_length", 512)
     cache_settings.setdefault("enabled", True)
 
-    # Infer a sensible cache backend when none is configured explicitly.
-    if "type" not in cache_settings:
-        url = cache_settings.get("url")
-        if isinstance(url, str) and url.startswith(("mongodb://", "mongodb+srv://")):
-            # Use the document backend for search caches and GridFS for
-            # binary attachments, matching the production blueprint.
-            cache_settings["type"] = "ext:mongodb"
-            for region in ("medium", "longer", "static"):
-                cache_settings.setdefault("%s.type" % region, "mongodb_gridfs")
-            cache_settings.setdefault("sparse_collection", True)
-        elif isinstance(url, str) and url.startswith("memory://"):
-            cache_settings["type"] = "memory"
-        else:
-            cache_settings["type"] = "file"
+    # A recognized cache URI selects the backend coherently, overriding
+    # explicit region types inherited from a configuration file.
+    url = cache_settings.get("url")
+    if isinstance(url, str) and url.startswith(("mongodb://", "mongodb+srv://")):
+        # Use the document backend for search caches and GridFS for
+        # binary attachments, matching the production blueprint.
+        cache_settings["type"] = "ext:mongodb"
+        cache_settings["search.type"] = "ext:mongodb"
+        for region in ("medium", "longer", "static"):
+            cache_settings["%s.type" % region] = "mongodb_gridfs"
+        cache_settings.setdefault("sparse_collection", True)
+    elif isinstance(url, str) and url.startswith("memory://"):
+        cache_settings["type"] = "memory"
+        for key in list(cache_settings.keys()):
+            if key.endswith(".type"):
+                cache_settings[key] = "memory"
+    elif "type" not in cache_settings:
+        cache_settings["type"] = "file"
 
     coerce_cache_params(cache_settings)
 
