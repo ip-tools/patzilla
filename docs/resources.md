@@ -14,6 +14,5 @@ orphan: true
 [mtc depa.tech]: https://depa.tech/
 [node.js]: https://nodejs.org/
 [patzilla on pypi]: https://pypi.org/project/patzilla/
-[pdfimages]: https://manpages.debian.org/testing/poppler-utils/pdfimages.1.en.html
 [ruby version manager (rvm)]: https://rvm.io/
 [yarn]: https://yarnpkg.com/

@@ -59,12 +59,12 @@ jobs:
       if: runner.os == 'Linux'
       run: |
         sudo apt update
-        sudo apt install --yes poppler-utils
+        sudo apt install --yes jbig2dec
 
     - name: Install dependencies for macOS
       if: runner.os == 'macOS'
       run: |
-        brew install poppler
+        brew install jbig2dec
 
     - name: Install uv
       uses: astral-sh/setup-uv@v10.4.2

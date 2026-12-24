@@ -58,6 +58,27 @@ resized_stream = to_png("drawing.tiff", width=1024, height=1024)
 When both `width` and `height` are given, `to_png()` converts the image to
 grayscale and scales it down to fit within the requested dimensions.
 
+## PDF image extraction
+
+PatZilla extracts embedded images from PDF documents with `pypdf` and Pillow.
+`pdf_extract_image()` returns the first embedded image it finds in the requested
+format (`tiff` by default), or `None` when the document contains no usable
+image or extraction fails. Extraction failures are logged. JBIG2-encoded
+images require the `jbig2dec` program (`apt install jbig2dec` or
+`brew install jbig2dec`).
+
+Extract embedded images from a PDF document:
+
+```python
+from patzilla.util.image.convert import pdf_extract_image
+
+with open("document.pdf", "rb") as stream:
+    pdf_payload = stream.read()
+
+tiff_payload = pdf_extract_image(pdf_payload)
+png_payload = pdf_extract_image(pdf_payload, format="png")
+```
+
 ## Browser setup
 
 The server-side renderer needs a Chromium-compatible browser:
