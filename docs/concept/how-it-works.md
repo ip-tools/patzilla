@@ -38,9 +38,12 @@ combines them instead of forcing every feature through one backend:
 - **Register services** such as DPMAregister add legal and procedural status.
 - **Media services** supply drawings and full document PDFs.
 
-The `[ip_navigator] datasources` setting selects which backends are active.
-Each backend has a `[datasource:<identifier>]` section for credentials and
-capabilities. See {ref}`connect` for details.
+Without a configuration file, PatZilla enables EPO OPS and DEPATISnet by
+default. The `[ip_navigator] datasources` setting defines the complete list of
+active backends; it replaces the default list, so include `ops` and
+`depatisnet` in the setting to retain them. Each backend has built-in
+capability defaults and can be tuned in a `[datasource:<identifier>]` section
+for credentials and overrides. See {ref}`connect` for details.
 
 ## Projects and storage
 
@@ -50,9 +53,9 @@ switch projects from the header, create a new project, and import or export a
 project as JSON in the **Settings** workspace.
 
 Project data is stored in the browser by default. Deployments with MongoDB can
-add server-side persistence for user accounts, sessions, and caches. See
-{ref}`mongodb-configuration` and the {ref}`workspace` page for the available
-workspaces.
+add server-side persistence for user accounts and sessions, and can configure a
+MongoDB cache. See {ref}`mongodb-configuration` and the {ref}`workspace` page
+for the available workspaces.
 
 ## Deployment components
 
@@ -62,8 +65,14 @@ workspaces.
 - **Data source adapters.** PatZilla includes adapters for EPO OPS, Espacenet,
   DEPATISnet, DEPATISconnect, DPMAregister, IFI CLAIMS Direct, MTC depa.tech,
   and the USPTO Open Data Portal.
-- **MongoDB.** Stores user accounts, sessions, and application cache data when
-  configured. A minimal Docker deployment can run without MongoDB.
+- **MongoDB.** Stores user accounts and sessions when configured, and stores
+  application cache data when a MongoDB cache URI is configured. Without
+  MongoDB, PatZilla uses a local filesystem cache by default and keeps research
+  projects in browser-local storage. Configuration-file cache settings retain
+  authority without an environment override. `PATZILLA_CACHE_URI` overrides
+  top-level and region-specific cache URLs and, for `memory://` or MongoDB
+  URIs, selects the backend and overrides explicit region types, for example
+  with `memory://` for an in-memory cache.
 - **Authentication.** PatZilla supports password sign-in, HTTP Basic
   authentication, and passwordless email magic links. See {ref}`auth` for the
   authentication architecture.

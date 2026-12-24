@@ -48,7 +48,7 @@ def build_state(settings: WebSettings) -> AppState:
     from patzilla.model.identity import provision_users, setup_mongoengine
     from patzilla.navigator.opaquelinks import create_signer
 
-    global_settings = GlobalSettings(str(settings.configfile))
+    global_settings = GlobalSettings(str(settings.configfile) if settings.configfile else None)
 
     # Per-user usage accounting needs the identity database, so it is only
     # enabled when MongoDB is configured. Minimal flavor (CLI, tests) measures
@@ -64,11 +64,9 @@ def build_state(settings: WebSettings) -> AppState:
 
     if settings.flavor == "web":
         from patzilla.boot.cache import configure_cache_regions
-        from patzilla.util.database.beaker_mongodb_gridfs import patch_gridfs_backend
         from patzilla.web.templating import MakoTemplates
 
         configure_cache_regions(settings.app)
-        patch_gridfs_backend()
         setup_mongoengine(settings.mongodb_uri)
         provision_users()
         state.templates = MakoTemplates(reload=settings.reload_templates)

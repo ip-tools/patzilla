@@ -3,8 +3,8 @@
 # MongoDB
 
 PatZilla stores user accounts, sessions, and application cache data in MongoDB
-when configured. A minimal container deployment can run without MongoDB, but
-user accounts, sessions, and persistent caches require it.
+when configured. It can run without MongoDB using a local filesystem cache, but
+user accounts, sessions, usage metrics, and shared caches require it.
 
 ## Run locally
 
@@ -58,7 +58,23 @@ Add `--detach` to run Podman in the background, then stop it with
 
 ## Configure PatZilla
 
-Point PatZilla at the local MongoDB instance and configure the cache:
+Point PatZilla at the local MongoDB instance and configure the cache using
+environment variables:
+
+```bash
+export PATZILLA_DATABASE_URI=mongodb://localhost:27017/patzilla
+export PATZILLA_CACHE_URI=mongodb://localhost:27017/beaker.cache
+patzilla serve
+```
+
+Without `PATZILLA_CACHE_URI`, PatZilla uses a local filesystem cache that is
+not shared between hosts and loses its contents if the cache directory is
+cleaned.
+
+### Advanced configuration
+
+Alternatively, configure both settings in the `[app:main]` section of
+`patzilla.ini`:
 
 ```ini
 mongodb.patzilla.uri = mongodb://localhost:27017/patzilla

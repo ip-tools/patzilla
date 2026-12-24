@@ -75,18 +75,34 @@ patent information products.
 
 ## Configuration
 
-Add `ops` to the `[ip_navigator]` data sources and store the credentials in the
-`[datasource:ops]` section.
+EPO OPS is enabled by default together with DEPATISnet, so no configuration
+file is needed. Provide the obligatory "Consumer Key" and "Consumer Secret"
+values obtained from the steps above using environment variables:
+
+```bash
+export OPS_API_CONSUMER_KEY=your-consumer-key
+export OPS_API_CONSUMER_SECRET=your-consumer-secret
+patzilla serve
+```
+
+OPS full texts are enabled by default for the authorities listed under
+Coverage above. Override the capabilities in an advanced configuration when
+needed.
+
+## Advanced configuration
 
 (connect-ops-system-wide)=
 
 ### System-wide
 
-For configuring PatZilla with system-wide OPS authentication credentials,
-please put the "Consumer Key" and "Consumer Secret" values obtained from the
-steps above into the PatZilla configuration file:
+For configuring PatZilla with system-wide OPS authentication credentials in a
+configuration file, put the "Consumer Key" and "Consumer Secret" values
+obtained from the steps above into the `[datasource:ops]` section:
 
-```
+```ini
+[ip_navigator]
+datasources = ops, depatisnet
+
 [datasource:ops]
 
 # Application-wide authentication credentials
@@ -98,8 +114,9 @@ fulltext_enabled   = true
 fulltext_countries = EP, WO, AT, BE, BG, CA, CH, CY, CZ, DK, EE, ES, FR, GB, GR, HR, IE, IT, LT, LU, MC, MD, ME, NO, PL, PT, RO, RS, SE, SK
 ```
 
-Alternatively, provide the credentials using the `OPS_API_CONSUMER_KEY` and
-`OPS_API_CONSUMER_SECRET` environment variables.
+The `OPS_API_CONSUMER_KEY` and `OPS_API_CONSUMER_SECRET` environment variables
+also work with a configuration file when the credentials are not configured
+there.
 
 (connect-ops-per-user)=
 

@@ -21,6 +21,8 @@ services:
       - "6543:6543"
     # Data source credentials, from the shell environment or the `.env` file.
     environment:
+      PATZILLA_DATABASE_URI: ${PATZILLA_DATABASE_URI:-}
+      PATZILLA_CACHE_URI: ${PATZILLA_CACHE_URI:-}
       OPS_API_CONSUMER_KEY: ${OPS_API_CONSUMER_KEY:-}
       OPS_API_CONSUMER_SECRET: ${OPS_API_CONSUMER_SECRET:-}
       IFICLAIMS_API_URI: ${IFICLAIMS_API_URI:-}

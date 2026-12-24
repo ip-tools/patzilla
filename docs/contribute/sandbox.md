@@ -56,7 +56,9 @@ poe watch-js
 
 ## Configure
 
-Create a local configuration file from the development blueprint:
+For a configuration-less start, see {ref}`configure`. The development sandbox
+uses a local configuration file to enable development mode, unminified assets,
+and the local MongoDB setup. Create it from the development blueprint:
 
 ```bash
 cp src/patzilla/config/development.ini.tpl src/patzilla/config/development-local.ini

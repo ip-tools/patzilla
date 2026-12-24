@@ -9,8 +9,8 @@ credentials yet.
 
 ## Run with Docker
 
-The container image ships with a minimal configuration and reads credentials
-from environment variables. This is the fastest way to try PatZilla:
+The container image runs without external services and reads credentials from
+environment variables. This is the fastest way to try PatZilla:
 
 ```bash
 export OPS_API_CONSUMER_KEY=your-consumer-key
@@ -29,26 +29,23 @@ persistent configuration.
 
 ## Run from the Python package
 
-Prefer a local installation? Install PatZilla and generate a production
-configuration:
+Prefer a local installation? Install PatZilla and run it without a
+configuration file:
 
 ```bash
 uv venv .venv
 source .venv/bin/activate
 uv pip install patzilla
-patzilla make-config production > patzilla.ini
+export OPS_API_CONSUMER_KEY=your-consumer-key
+export OPS_API_CONSUMER_SECRET=your-consumer-secret
+patzilla serve
 ```
 
-Edit `patzilla.ini` and set the EPO OPS credentials in `[datasource:ops]`.
-Then start the server:
-
-```bash
-patzilla serve patzilla.ini
-```
-
-Open <http://localhost:6543/navigator/>. See {ref}`install` for system
-prerequisites and MongoDB setup, and {ref}`configure` for the full
-configuration reference.
+Open <http://localhost:6543/navigator/>. PatZilla enables EPO OPS and
+DEPATISnet by default and caches responses in a local filesystem cache. See
+{ref}`install` for system prerequisites, {ref}`configure` for environment
+variables, caching considerations, and the advanced configuration file, and
+{ref}`mongodb-configuration` for enabling MongoDB and user accounts.
 
 ## Perform your first search
 

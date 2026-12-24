@@ -13,7 +13,8 @@ from patzilla.model.identity import UserManager
 from patzilla.access.epo.ops.commands import ops_cli
 from patzilla.access.ificlaims.commands import ificlaims_cli
 from patzilla.access.uspto.commands import uspto_cli
-from patzilla.boot.cache import configure_cache_backend
+from patzilla.boot.cache import configure_cache_regions
+from patzilla.boot.config import BootConfiguration, environment_application_settings
 from patzilla.config import get_configuration
 from patzilla.util.config import read_list, normalize_docopt_options
 from patzilla.boot.logging import boot_logging
@@ -33,7 +34,8 @@ APP_NAME = 'patzilla'
 def cli(ctx, verbose, debug):
     # Start logging subsystem.
     boot_logging(dict(debug=debug))
-    configure_cache_backend("filesystem")
+    # Configure the local cache, honoring `PATZILLA_CACHE_URI` when set.
+    configure_cache_regions(environment_application_settings())
 
 
 @click.command(name="make-config")
@@ -77,7 +79,7 @@ def make_config(ctx, kind, flavor):
 
 
 @click.command(name="serve")
-@click.argument("configfile", type=click.Path(exists=True, dir_okay=False), required=True, envvar="PATZILLA_CONFIG")
+@click.argument("configfile", type=click.Path(exists=True, dir_okay=False), required=False, envvar="PATZILLA_CONFIG")
 @click.option("--host", type=str, required=False, help="Bind socket to this host. Default: `[server:main]` host.")
 @click.option("--port", type=int, required=False, help="Bind socket to this port. Default: `[server:main]` port.")
 @click.option("--reload", is_flag=True, required=False, help="Reload the application when the source code changes.")
@@ -87,12 +89,17 @@ def serve(ctx, configfile, host, port, reload, workers):
     """
     Run the PatZilla web application.
 
-    The CONFIGFILE argument can also be provided using the `PATZILLA_CONFIG` environment variable.
+    Runs with built-in defaults when CONFIGFILE is omitted. The CONFIGFILE
+    argument can also be provided using the `PATZILLA_CONFIG` environment variable.
 
     Examples::
 
         \b
-        # Run the application.
+        # Run the application without a configuration file.
+        patzilla serve
+
+        \b
+        # Run the application with a configuration file.
         patzilla serve /path/to/patzilla.ini
 
         \b
@@ -136,7 +143,10 @@ def usercmd():
 
     Examples:
 
-      # Configure path to application configuration
+      # Configure database connection using environment variables
+      export PATZILLA_DATABASE_URI=mongodb://localhost:27017/patzilla
+
+      # Or configure path to application configuration
       export PATZILLA_CONFIG=/path/to/patzilla.ini
 
       # Simple add
@@ -160,10 +170,10 @@ def usercmd():
 
 
     # Bootstrap the application environment to access the database
-    configfile = os.environ['PATZILLA_CONFIG']
+    configfile = os.environ.get('PATZILLA_CONFIG')
 
     # TODO: Currently, this is a full bootstrap. It can be trimmed down to database setup only.
-    env = setup_environment(configfile)
+    env = setup_environment(configfile, bootconfiguration=BootConfiguration(flavor="web"))
     #logger = logging.getLogger(__name__)
 
     # Clean option names
