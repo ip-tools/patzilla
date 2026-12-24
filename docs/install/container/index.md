@@ -13,8 +13,13 @@ all available data sources: EPO OPS, DEPATISnet, Espacenet, IFI CLAIMS Direct,
 MTC depa.tech, and the USPTO Open Data Portal. Capability defaults and cache
 settings come from the application, and credentials are read from environment
 variables. PatZilla therefore runs standalone, without additional services or
-a database. Full texts are enabled by default for EPO OPS; enable Espacenet or
-IFI CLAIMS full texts in an advanced configuration when needed.
+a database. Full texts are enabled by default for EPO OPS; enable IFI CLAIMS
+full texts in an advanced configuration when needed. Espacenet full texts
+additionally require Microsoft Edge through Playwright: the Chromium headless
+shell in the image is used for PDF export and is not sufficient for Espacenet.
+Build a derived image that installs Edge with `playwright install --with-deps
+msedge`, or provide a compatible Edge installation. See
+{ref}`EPO Espacenet <connect-espacenet>`.
 
 The image runs with Docker or Podman. To build the image from source, see
 {ref}`build-docker-image`.
@@ -95,17 +100,29 @@ blueprint for Docker Compose. See {ref}`Data source settings
 
 The image starts `patzilla serve /etc/patzilla/patzilla.ini`. To enable
 MongoDB for user accounts, sessions, usage metrics, and a shared cache without
-a configuration file, forward the corresponding environment variables:
+a configuration file, forward the corresponding environment variables. Replace
+`patzilla-mongodb` with a hostname or address reachable from the PatZilla
+container; for example, start MongoDB and PatZilla on the same user-defined
+Docker network and use the MongoDB container name:
 
 ```bash
-docker run --rm \
+mkdir -p ./var/lib/mongodb
+docker network create patzilla
+docker run --detach --rm --name patzilla-mongodb --network patzilla \
+    --volume="$PWD/var/lib/mongodb:/data/db" \
+    docker.io/mongo:9
+
+docker run --rm --network patzilla \
     --env OPS_API_CONSUMER_KEY \
     --env OPS_API_CONSUMER_SECRET \
-    --env PATZILLA_DATABASE_URI=mongodb://mongodb:27017/patzilla \
-    --env PATZILLA_CACHE_URI=mongodb://mongodb:27017/beaker.cache \
+    --env PATZILLA_DATABASE_URI=mongodb://patzilla-mongodb:27017/patzilla \
+    --env PATZILLA_CACHE_URI=mongodb://patzilla-mongodb:27017/beaker.cache \
     --publish=6543:6543 \
     ghcr.io/ip-tools/patzilla:latest
 ```
+
+Stop MongoDB afterwards with `docker stop patzilla-mongodb`. See the
+{ref}`MongoDB guide <run-mongodb>` for Podman examples.
 
 Without `PATZILLA_CACHE_URI`, the image uses its local filesystem cache. That
 cache is not shared between containers and is lost when the container is

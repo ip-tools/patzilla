@@ -46,6 +46,9 @@ export DEPATECH_API_USERNAME=acme
 export DEPATECH_API_PASSWORD=secret
 ```
 
+With development mode disabled, users also need the `depatech` module to access
+the backend. See {ref}`user-model` for module assignment.
+
 ## Advanced configuration
 
 (connect-depatech-system-wide)=

@@ -16,15 +16,24 @@ sessions, usage metrics, or a shared cache.
 On Debian GNU/Linux, install the system packages:
 
 ```bash
-sudo apt install mongodb-clients mongodb-server \
-    jbig2dec fonts-dejavu-core
+sudo apt install jbig2dec fonts-dejavu-core
 ```
 
 On macOS, install the equivalents with Homebrew:
 
 ```bash
+brew install jbig2dec
+```
+
+If you need MongoDB features, install MongoDB separately:
+
+```bash
+# Debian GNU/Linux
+sudo apt install mongodb-clients mongodb-server
+
+# macOS
 brew tap mongodb/brew
-brew install mongodb-community jbig2dec
+brew install mongodb-community
 ```
 
 Espacenet full-text retrieval uses Playwright with Microsoft Edge. Install the
@@ -95,13 +104,17 @@ Open <http://localhost:6543/navigator/> in your browser.
 Without further configuration, PatZilla caches upstream responses in a local
 filesystem cache below the platform cache directory discovered by
 `platformdirs`, for example `~/.cache/patzilla/cache` on Linux or
-`~/Library/Caches/patzilla/cache` on macOS. This cache is private to the user
-and machine, is not shared between server processes or hosts, and can be
-removed when the cache directory is cleaned. Running without a cache backend
-degrades response times, consumes upstream API quota, and loses cached data on
-restart, so use a persistent backend in production. MongoDB is not required,
-but configuring it enables user accounts, sessions, usage metrics, and a shared
-cache.
+`~/Library/Caches/patzilla/cache` on macOS. This cache is host-local and shared
+by server processes using the same user cache directory, but it is not shared
+between hosts. It can be removed when the cache directory is cleaned, and its
+files use the process permissions of the server account. Running without a
+cache backend degrades response times, consumes upstream API quota, and loses
+cached data on restart, so use a persistent backend in production.
+
+MongoDB is not required. Setting `PATZILLA_DATABASE_URI` enables user accounts,
+sessions, and usage metrics. A MongoDB cache requires a separate
+`PATZILLA_CACHE_URI`; without it, cached upstream responses remain in the local
+filesystem cache.
 
 :::{note}
 Additional data sources, MongoDB, branding, and reverse-proxy settings can be

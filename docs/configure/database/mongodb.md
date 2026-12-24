@@ -58,10 +58,11 @@ Adjust them in the same section when your deployment needs different caching
 behavior. Environment variables `PATZILLA_DATABASE_URI` and
 `PATZILLA_CACHE_URI` override these values.
 
-Provision users against a configuration file by pointing `PATZILLA_CONFIG` to
-it:
+Provision users against a configuration file by clearing the environment
+overrides first and pointing `PATZILLA_CONFIG` to it:
 
 ```bash
+unset PATZILLA_DATABASE_URI PATZILLA_CACHE_URI
 export PATZILLA_CONFIG=/path/to/patzilla.ini
 patzilla-user add --fullname "John Doe" --username "john.doe@example.org" --password "john123"
 ```

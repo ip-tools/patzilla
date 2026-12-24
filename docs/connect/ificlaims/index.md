@@ -61,6 +61,9 @@ export IFICLAIMS_API_USERNAME=acme
 export IFICLAIMS_API_PASSWORD=secret
 ```
 
+With development mode disabled, users also need the `ificlaims` (or `ifi`)
+module to access the backend. See {ref}`user-model` for module assignment.
+
 IFI CLAIMS full texts are disabled by default even when the data source is
 enabled; details are enabled by default for `CN, IN, KR`. Override the
 capabilities in the `[datasource:ificlaims]` section when needed.

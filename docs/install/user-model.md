@@ -50,9 +50,11 @@ For possible values of `--tags` and `--modules`, please refer to the next sectio
 
 ## Advanced configuration
 
-Alternatively, configure the path to an application configuration file:
+Alternatively, clear `PATZILLA_DATABASE_URI` and configure the path to an
+application configuration file:
 
 ```bash
+unset PATZILLA_DATABASE_URI
 export PATZILLA_CONFIG=/path/to/patzilla.ini
 patzilla-user add --fullname "John Doe" --username "john.doe@example.org" --password "john123"
 ```

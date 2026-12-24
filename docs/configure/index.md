@@ -75,12 +75,15 @@ The zero-configuration variant provides these defaults:
   `~/.cache/patzilla/cache` on Linux or `~/Library/Caches/patzilla/cache` on
   macOS.
 
-The local filesystem cache persists upstream responses across restarts, but it
-is private to the user and machine and is not shared between multiple server
-processes or hosts. Running without a caching backend, or with an ephemeral
-cache, repeats upstream requests, increases latency, consumes EPO OPS traffic
-quota, and loses cached documents on restart. Configure a shared cache in
-production when you run more than one process or instance.
+The local filesystem cache persists upstream responses across restarts. It is
+host-local and shared by server processes that use the same user cache
+directory, but it is not shared between hosts. Cache directories and files use
+the process permissions of the server account, so protect them with
+appropriate filesystem permissions when other local users can access the cache
+location. Running without a caching backend, or with an ephemeral cache,
+repeats upstream requests, increases latency, consumes EPO OPS traffic quota,
+and loses cached documents on restart. Configure a shared MongoDB cache when
+processes or instances do not share the filesystem cache path.
 
 Essential application settings can be provided through environment variables:
 

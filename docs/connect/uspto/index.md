@@ -46,6 +46,9 @@ and provide the API key using an environment variable:
 export USPTO_API_KEY=your-api-key
 ```
 
+With development mode disabled, users also need the `uspto` module to access
+the backend. See {ref}`user-model` for module assignment.
+
 ## Advanced configuration
 
 (connect-uspto-system-wide)=

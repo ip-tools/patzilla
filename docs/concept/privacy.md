@@ -26,8 +26,11 @@ search or open a document:
   to the selected data source backends. Those requests are subject to the
   upstream provider's terms and privacy policy.
 - The server caches upstream responses in a local filesystem cache by default.
-  When MongoDB is configured, user accounts, sessions, and application cache
-  data are stored there instead. Project metadata remains in the browser.
+  When a MongoDB cache is configured using `PATZILLA_CACHE_URI` or `cache.url`,
+  application cache data is stored there instead. When MongoDB user storage is
+  configured using `PATZILLA_DATABASE_URI` or `mongodb.patzilla.uri`, user
+  accounts and sessions are stored there. Project metadata remains in the
+  browser.
 - Exporting a report or creating a share link is an explicit action. Shared
   links contain only plain document numbers, not ratings or comments.
 
