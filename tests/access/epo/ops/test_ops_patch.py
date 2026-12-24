@@ -8,22 +8,21 @@ from requests.exceptions import HTTPError
 from patzilla.access.epo.ops import _make_request
 
 
-def make_self(use_get=False, expired=None, quota=None):
+def make_self(use_get=False, token_expired=False, quota=None):
     fake = SimpleNamespace()
     fake.access_token = SimpleNamespace(token="token-value")
     fake.accept_type = "application/json"
     fake.request = SimpleNamespace(post=Mock(), get=Mock())
-    fake._check_for_expired_token = Mock(
-        side_effect=lambda response: expired if expired is not None else response
-    )
-    fake._check_for_exceeded_quota = Mock(
+    fake._is_token_expired = Mock(return_value=token_expired)
+    fake._acquire_token = Mock()
+    fake._check_for_rejection = Mock(
         side_effect=lambda response: quota if quota is not None else response
     )
     return fake
 
 
 def test_make_request_post_with_extra_headers():
-    fake = make_self(expired="raw-response")
+    fake = make_self()
     fake.request.post.return_value = "raw-response"
 
     result = _make_request(
@@ -47,14 +46,14 @@ def test_make_request_post_with_extra_headers():
         params={"pagesize": 10},
     )
     fake.request.get.assert_not_called()
-    fake._check_for_expired_token.assert_called_once_with("raw-response")
-    fake._check_for_exceeded_quota.assert_called_once_with("raw-response")
+    fake._is_token_expired.assert_called_once_with("raw-response")
+    fake._check_for_rejection.assert_called_once_with("raw-response")
+    fake._acquire_token.assert_not_called()
 
 
 def test_make_request_get_returns_quota_check_result():
     fake = make_self(quota="quota-response")
     fake.request.get.return_value = "expired-response"
-    fake._check_for_expired_token.return_value = "expired-response"
 
     result = _make_request(
         fake,
@@ -77,11 +76,25 @@ def test_make_request_get_returns_quota_check_result():
     fake.request.post.assert_not_called()
 
 
+def test_make_request_retries_once_after_expired_token():
+    fake = make_self(token_expired=True)
+    fake.request.post.return_value = "raw-response"
+    fake._make_request = lambda *args, **kwargs: _make_request(fake, *args, **kwargs)
+
+    result = _make_request(fake, "https://ops.example/search", data={"q": "pn=EP666666"})
+
+    assert result == "raw-response"
+    fake._acquire_token.assert_called_once_with()
+    fake._is_token_expired.assert_called_once_with("raw-response")
+    assert fake.request.post.call_count == 2
+    assert fake._check_for_rejection.call_count == 1
+
+
 def test_make_request_returns_quota_rejection_response():
     response = SimpleNamespace(status_code=403, text="<fault/>")
     fake = make_self()
     fake.request.post.return_value = response
-    fake._check_for_exceeded_quota.side_effect = HTTPError(
+    fake._check_for_rejection.side_effect = HTTPError(
         "403 Client Error", response=response
     )
 
@@ -93,7 +106,7 @@ def test_make_request_returns_quota_rejection_response():
 def test_make_request_propagates_quota_error_without_response():
     fake = make_self()
     fake.request.post.return_value = "raw-response"
-    fake._check_for_exceeded_quota.side_effect = HTTPError("quota error")
+    fake._check_for_rejection.side_effect = HTTPError("quota error")
 
     with pytest.raises(HTTPError):
         _make_request(fake, "https://ops.example/search", data={"q": "pn=EP666666"})
