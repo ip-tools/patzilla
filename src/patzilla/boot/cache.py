@@ -25,8 +25,7 @@ def get_cache_directory(testing=False):
     if testing:
         appname += "-testing"
     cache_directory = os.path.join(platformdirs.user_cache_dir(appname=appname), "cache")
-    if not os.path.exists(cache_directory):
-        os.makedirs(cache_directory)
+    os.makedirs(cache_directory, exist_ok=True)
     return cache_directory
 
 
@@ -136,17 +135,9 @@ def configure_cache_regions(settings):
         else:
             cache_settings["type"] = "file"
 
-    if (
-        cache_settings.get("type") == "file"
-        and "data_dir" not in cache_settings
-        and "lock_dir" not in cache_settings
-    ):
-        cache_directory = get_cache_directory()
-        cache_settings["data_dir"] = os.path.join(cache_directory, "data")
-        cache_settings["lock_dir"] = os.path.join(cache_directory, "lock")
-
     coerce_cache_params(cache_settings)
 
+    default_cache_directory = None
     for region in cache_settings["regions"]:
         if not region:
             continue
@@ -165,6 +156,19 @@ def configure_cache_regions(settings):
         for key in list(cache_settings.keys()):
             if key.startswith(region_prefix):
                 region_settings[key[len(region_prefix):]] = cache_settings.pop(key)
+
+        # Only create the platform cache directory for effective file regions
+        # that did not configure their own directory paths.
+        if (
+            region_settings.get("type") == "file"
+            and region_settings.get("data_dir") is None
+            and region_settings.get("lock_dir") is None
+        ):
+            if default_cache_directory is None:
+                default_cache_directory = get_cache_directory()
+            region_settings["data_dir"] = os.path.join(default_cache_directory, "data")
+            region_settings["lock_dir"] = os.path.join(default_cache_directory, "lock")
+
         coerce_cache_params(region_settings)
         cache_regions[region] = region_settings
 

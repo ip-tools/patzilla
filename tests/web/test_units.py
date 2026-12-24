@@ -67,11 +67,12 @@ def test_build_state_without_mongodb_uses_memory_cache(tmp_path):
     assert cache_regions["search"]["type"] == "memory"
 
 
-def test_default_docker_configuration():
+def test_default_docker_configuration(monkeypatch):
     """
     Proof that the configuration built into the container image stays parseable
     and independent of external services.
     """
+    clear_patzilla_environment(monkeypatch)
     configfile = Path(__file__).parents[2] / "release" / "oci" / "patzilla-minimal.ini"
 
     settings = WebSettings.from_ini(configfile)
@@ -244,6 +245,31 @@ def test_file_cache_preserves_data_dir_lock_derivation(monkeypatch, tmp_path):
 
         assert cache_regions["search"]["data_dir"] == str(data_dir)
         assert cache_regions["search"]["lock_dir"] is None
+    finally:
+        restore_cache_regions(snapshot)
+
+
+def test_cache_region_overrides_avoid_platform_directory(monkeypatch, tmp_path):
+    """Region-specific backends do not create the platform cache directory."""
+    snapshot = snapshot_cache_regions()
+    data_dir = tmp_path / "medium-cache"
+    monkeypatch.setattr(
+        "patzilla.boot.cache.get_cache_directory",
+        lambda testing=False: pytest.fail("platform cache directory should not be used"),
+    )
+    try:
+        configure_cache_regions({
+            "cache.regions": "search, medium",
+            "cache.search.type": "memory",
+            "cache.medium.type": "file",
+            "cache.medium.data_dir": str(data_dir),
+        })
+
+        assert cache_regions["search"]["type"] == "memory"
+        assert cache_regions["search"]["data_dir"] is None
+        assert cache_regions["medium"]["type"] == "file"
+        assert cache_regions["medium"]["data_dir"] == str(data_dir)
+        assert cache_regions["medium"]["lock_dir"] is None
     finally:
         restore_cache_regions(snapshot)
 
