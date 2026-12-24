@@ -25,4 +25,14 @@ redirects = {
     # Feature pages moved
     "feature/document-view": "/feature/view.html",
     "feature/printing-room": "/feature/print.html",
+    # Data source pages moved to connect
+    "datasource/index": "/connect/index.html",
+    "datasource/epo-espacenet": "/connect/espacenet/index.html",
+    "datasource/epo-ops": "/connect/ops/index.html",
+    "datasource/ifi-claims": "/connect/ificlaims/index.html",
+    "datasource/mtc-depatech": "/connect/depatech/index.html",
+    "datasource/uspto": "/connect/uspto/index.html",
+    "configure/epo-ops": "/connect/ops/index.html",
+    "configure/ifi-claims": "/connect/ificlaims/index.html",
+    "configure/mtc-depatech": "/connect/depatech/index.html",
 }
