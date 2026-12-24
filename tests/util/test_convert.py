@@ -1,4 +1,5 @@
 from io import BytesIO
+from struct import pack
 from typing import Generator
 
 import pytest
@@ -52,6 +53,27 @@ def test_to_png_converts_cmyk():
 
     png = to_png(payload)
     assert png.read(20).startswith(b"\x89PNG")
+
+
+def test_to_png_preserves_16bit_integer_images():
+    """Test preserving 16-bit pixel values across integer input modes."""
+    payloads = []
+    with Image.new(mode="I", size=(2, 1)) as image:
+        image.putdata([1000, 30000])
+        payload = BytesIO()
+        image.save(payload, "TIFF")
+        payloads.append(payload)
+    with Image.frombytes("I;16B", (2, 1), pack(">HH", 1000, 30000)) as image:
+        payload = BytesIO()
+        image.save(payload, "TIFF")
+        payloads.append(payload)
+
+    for payload in payloads:
+        payload.seek(0)
+        png = to_png(payload)
+        with Image.open(png) as converted:
+            assert converted.getpixel((0, 0)) == 1000
+            assert converted.getpixel((1, 0)) == 30000
 
 
 def test_to_pdf(tiff):

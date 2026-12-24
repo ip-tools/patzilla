@@ -71,7 +71,10 @@ def to_png(tiff, width=None, height=None):
         image = image.convert('L')
         # Resize image
         image.thumbnail((width, height), PIL.Image.Resampling.LANCZOS)
-    elif image.mode not in ("1", "L", "LA", "P", "RGB", "RGBA", "I;16", "I;16B"):
+    elif image.mode == "I" or image.mode in ("I;16B", "I;16L"):
+        # Preserve 16-bit integer pixel values across Pillow versions.
+        image = image.convert('I').convert('I;16')
+    elif image.mode not in ("1", "L", "LA", "P", "RGB", "RGBA", "I;16"):
         # PNG cannot encode modes such as CMYK or YCbCr directly.
         image = image.convert('RGB')
 
@@ -86,10 +89,14 @@ def to_png(tiff, width=None, height=None):
 def to_pdf(resource):
     """Convert input image to PDF, optionally downloading it."""
     with PIL.Image.open(BytesIO(_load_media_payload(resource))) as image:
-        # Composite transparent pixels onto white, matching the former -flatten behavior.
-        rgba = image.convert('RGBA')
-        background = PIL.Image.new('RGBA', rgba.size, (255, 255, 255, 255))
-        flattened = PIL.Image.alpha_composite(background, rgba).convert('RGB')
+        if image.mode in ("RGBA", "LA", "PA") or "transparency" in image.info:
+            # Composite transparent pixels onto white, matching the former -flatten behavior.
+            rgba = image.convert('RGBA')
+            background = PIL.Image.new('RGB', rgba.size, (255, 255, 255))
+            background.paste(rgba, mask=rgba.getchannel('A'))
+            flattened = background
+        else:
+            flattened = image.convert('RGB')
         pdf = BytesIO()
         flattened.save(pdf, 'PDF', resolution=300.0)
         pdf.seek(0)
