@@ -2,19 +2,15 @@
 # (c) 2011-2022 Andreas Motl <andreas.motl@ip-tools.org>
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Union
 
 import PIL.Image
 import requests
-import where
 from pypdf import PdfReader, PdfWriter
 import logging
 import datetime
 import io
 from six import BytesIO
 from patzilla.util.config import to_list
-from patzilla.util.python.decorators import memoize
-from patzilla.util.python.system import run_command, find_program_candidate
 
 logger = logging.getLogger(__name__)
 
@@ -22,94 +18,16 @@ logger = logging.getLogger(__name__)
 DEFAULT_TIMEOUT = 5.0
 
 
-def to_png(tiff, width=None, height=None):
-    """
-    Convert image to PNG format with optional resizing.
-
-    :param tiff: A stream buffer object like BytesIO
-    :param width: The width of the image in pixels (optional)
-    :param height: The height of the image in pixels (optional)
-    :return: A BytesIO object instance containing image data
-    """
-
-
-    """
-    The PIL module didn't properly support TIFF images with G4 compression::
-
-        Failure: exceptions.IOError: decoder group4 not available
-        Maybe patch: http://mail.python.org/pipermail/image-sig/2003-July/002354.html
-
-    Nowadays, this should be supported by Pillow on recent platforms:
-    https://pillow.readthedocs.io/en/latest/releasenotes/5.0.0.html#compressed-tiff-images
-    """
-    try:
-        from PIL import Image
-        from PIL.Image import Resampling
-
-        # Read image
-        image = Image.open(tiff)
-
-        if width and height:
-
-            # Convert image to grayscale
-            image = image.convert('L')
-
-            # Resize image
-            image.thumbnail((width, height), Resampling.LANCZOS)
-
-        # Save image into a stream buffer
-        png = BytesIO()
-        image.save(png, 'PNG')
-
-        # Readers should start reading at the beginning of the stream
-        png.seek(0)
-
-        return png
-
-    except Exception as ex:
-        logger.warning('Image conversion using "Pillow" failed: {}'.format(ex))
-
-
-    """
-    However, if the conversion using "Pillow" fails for some reason,
-    let's try to use the "convert" utility from ImageMagick.
-
-
-    Instructions for installing ImageMagick on Debian::
-
-        apt install imagemagick
-
-    Instructions for installing ImageMagick on Windows::
-
-        https://www.imagemagick.org/script/download.php#windows
-
-    Instructions for building ImageMagick on Debian::
-
-        # https://packages.debian.org/source/wheezy/imagemagick
-        aptitude install build-essential checkinstall ghostscript libbz2-dev libexif-dev fftw-dev libfreetype6-dev libjasper-dev libjpeg-dev liblcms2-dev liblqr-1-0-dev libltdl-dev libpng-dev librsvg2-dev libtiff-dev libx11-dev libxext-dev libxml2-dev zlib1g-dev liblzma-dev libpango1.0-dev
-
-        ./configure --prefix=/opt/imagemagick-7.0.2
-        wget http://www.imagemagick.org/download/ImageMagick.tar.gz
-        # untar and cd
-        make -j6 && make install
-
-    """
-    return run_convert(tiff, "png", width=width, height=height)
-
-
-def run_convert(resource, target_format, width=None, height=None):
-    """
-    Invoke ImageMagick's `convert` program. Accept `resource` as buffer, filename, or URL.
-    """
-
-    if not target_format:
-        raise ValueError("Unknown target format: {}".format(target_format))
-
-    payload = None
+def _load_media_payload(resource):
+    """Acquire image payload from a stream, path, or URL."""
     if hasattr(resource, "read"):
-        payload = resource.read()
+        try:
+            resource.seek(0)
+        except (AttributeError, OSError, ValueError):
+            pass
+        return resource.read()
 
-    elif isinstance(resource, (str, Path)):
+    if isinstance(resource, (str, Path)):
         path = Path(resource)
         is_url = str(resource).startswith(("http://", "https://"))
 
@@ -121,91 +39,60 @@ def run_convert(resource, target_format, width=None, height=None):
             path_exists = False
 
         if path_exists:
-            with open(path, "rb") as f:
-                payload = f.read()
-        else:
-            resource = str(resource)
-            if is_url:
-                payload = requests.get(resource, timeout=DEFAULT_TIMEOUT).content
+            return path.read_bytes()
 
-    if payload is None:
-        raise ValueError("Unable to acquire resource for media conversion. type={}".format(type(resource)))
+        if is_url:
+            return requests.get(resource, timeout=DEFAULT_TIMEOUT).content
 
-    more_args = []
+    raise ValueError("Unable to acquire resource for media conversion. type={}".format(type(resource)))
 
-    # Compute value for "resize" parameter
-    size = ''
-    if width or height:
 
-        if width:
-            size += str(width)
+def to_png(tiff, width=None, height=None):
+    """
+    Convert image to PNG format with optional resizing.
 
-        # Use "x" for separating "width" and "height" when resizing
-        size += 'x'
+    :param tiff: A stream buffer object like BytesIO
+    :param width: The width of the image in pixels (optional)
+    :param height: The height of the image in pixels (optional)
+    :return: A BytesIO object instance containing image data
+    """
+    image = PIL.Image.open(BytesIO(_load_media_payload(tiff)))
 
-        if height:
-            size += str(height)
+    if width and height:
+        # Convert image to grayscale
+        image = image.convert('L')
+        # Resize image
+        image.thumbnail((width, height), PIL.Image.Resampling.LANCZOS)
+    elif image.mode == "I" or image.mode in ("I;16B", "I;16L"):
+        # Preserve 16-bit integer pixel values across Pillow versions.
+        image = image.convert('I').convert('I;16')
+    elif image.mode not in ("1", "L", "LA", "P", "RGB", "RGBA", "I;16"):
+        # PNG cannot encode modes such as CMYK or YCbCr directly.
+        image = image.convert('RGB')
 
-        more_args += ['-resize', size]
-
-    convert = find_convert()
-    if not convert:
-        message = 'Could not find ImageMagick program "convert", please install from e.g. https://imagemagick.org/'
-        logger.error(message)
-        raise AssertionError(message)
-
-    command = [
-        convert,
-        '+set', 'date:create', '+set', 'date:modify',
-        '-colorspace', 'rgb', '-flatten', '-depth', '8',
-        '-antialias', '-quality', '100', '-density', '300',
-        # '-level', '30%,100%',
-
-        # Debugging
-        # (see "convert -list debug")
-        #'-verbose',
-        #'-debug', 'All',
-
-        ] \
-        + more_args + \
-        [
-
-        # Convert from specific format
-        #'{0}:-'.format(format),
-
-        # Convert from any format.
-        '-',
-
-        # Convert to given format.
-        '{}:-'.format(target_format),
-    ]
-
-    command_string = ' '.join(command)
-    try:
-        logger.debug('Converting image using "{}"'.format(command_string))
-        return run_imagemagick(command, payload)
-
-    except Exception as ex:
-        logger.error('Image conversion using ImageMagicks "convert" program failed: {}'.format(ex))
-        raise
+    # Save image into a stream buffer
+    png = BytesIO()
+    image.save(png, 'PNG')
+    # Readers should start reading at the beginning of the stream
+    png.seek(0)
+    return png
 
 
 def to_pdf(resource):
-    """
-    Convert input image to PDF, optionally downloading it.
-    """
-    return run_convert(resource, "pdf")
-
-
-def run_imagemagick(command, input=None):
-    output = run_command(command, input)
-    if b'ImageMagick' in output.read()[:200]:
-        command_string = ' '.join(command)
-        message = 'Image conversion failed, found "ImageMagick" in STDOUT. Command was "{}"'.format(command_string)
-        logger.error(message)
-        raise RuntimeError(message)
-    output.seek(0)
-    return output
+    """Convert input image to PDF, optionally downloading it."""
+    with PIL.Image.open(BytesIO(_load_media_payload(resource))) as image:
+        if image.mode in ("RGBA", "LA", "PA") or "transparency" in image.info:
+            # Composite transparent pixels onto white, matching the former -flatten behavior.
+            rgba = image.convert('RGBA')
+            background = PIL.Image.new('RGB', rgba.size, (255, 255, 255))
+            background.paste(rgba, mask=rgba.getchannel('A'))
+            flattened = background
+        else:
+            flattened = image.convert('RGB')
+        pdf = BytesIO()
+        flattened.save(pdf, 'PDF', resolution=300.0)
+        pdf.seek(0)
+        return pdf
 
 
 def png_resize(png_payload, width):
@@ -357,39 +244,3 @@ def pdf_extract_image(pdf_payload, format="tiff"):
         logger.warning("Unable to extract image from PDF: %s", ex, exc_info=True)
 
     return None
-
-
-@memoize
-def find_convert() -> Union[str, None]:
-    """
-    Debian: aptitude install imagemagick
-    /usr/bin/convert
-
-    Mac OS X with Homebrew
-    /usr/local/bin/convert
-
-    Mac OS X with Macports
-    /opt/local/bin/convert
-
-    Self-compiled
-    /opt/imagemagick/bin/convert
-    /opt/imagemagick-7.0.2/bin/convert
-    """
-
-    # Some nailed location candidates
-    candidates = [
-        '/opt/imagemagick-7.0.2/bin/convert',
-        '/opt/imagemagick/bin/convert',
-        '/usr/local/bin/convert',
-        '/opt/local/bin/convert',
-        '/usr/bin/convert',
-    ]
-
-    # More location candidates from the system
-    candidates += where.where('convert')
-
-    # Find location of "convert" program
-    convert_path = find_program_candidate(candidates)
-
-    logger.debug('Found "convert" program at {}'.format(convert_path))
-    return convert_path

@@ -1,4 +1,5 @@
 from io import BytesIO
+from struct import pack
 from typing import Generator, cast
 
 import pytest
@@ -35,10 +36,80 @@ def test_to_png(tiff):
     assert png.read(20).startswith(b"\x89PNG")
 
 
+def test_to_png_rewinds_stream(tiff):
+    """Test converting a stream that is not positioned at its start."""
+    for position in (1, len(tiff.read_bytes())):
+        stream = BytesIO(tiff.read_bytes())
+        stream.seek(position)
+        png = to_png(stream)
+        assert png.read(20).startswith(b"\x89PNG")
+
+
+def test_to_png_converts_cmyk():
+    """Test converting an image mode that PNG cannot encode directly."""
+    payload = BytesIO()
+    with Image.new(mode="CMYK", size=(25, 25)) as image:
+        image.save(payload, "TIFF")
+    payload.seek(0)
+
+    png = to_png(payload)
+    assert png.read(20).startswith(b"\x89PNG")
+
+
+def test_to_png_preserves_16bit_integer_images():
+    """Test preserving 16-bit pixel values across integer input modes."""
+    payloads = []
+    with Image.new(mode="I", size=(2, 1)) as image:
+        image.putdata([1000, 30000])
+        payload = BytesIO()
+        image.save(payload, "TIFF")
+        payloads.append(payload)
+    with Image.frombytes("I;16B", (2, 1), pack(">HH", 1000, 30000)) as image:
+        payload = BytesIO()
+        image.save(payload, "TIFF")
+        payloads.append(payload)
+
+    for payload in payloads:
+        payload.seek(0)
+        png = to_png(payload)
+        with Image.open(png) as converted:
+            assert converted.getpixel((0, 0)) == 1000
+            assert converted.getpixel((1, 0)) == 30000
+
+
 def test_to_pdf(tiff):
     """Test converting to PDF."""
-    pdf = to_pdf(tiff)
-    assert pdf.read(20).startswith(b"%PDF-1.4")
+    payload = to_pdf(tiff).read()
+    assert payload.startswith(b"%PDF-1.4")
+    assert len(PdfReader(BytesIO(payload)).pages) == 1
+
+    stream = BytesIO(tiff.read_bytes())
+    stream.seek(0, 2)
+    assert to_pdf(stream).read().startswith(b"%PDF-1.4")
+
+
+@pytest.mark.parametrize(
+    ("mode", "color", "save_options"),
+    [
+        ("RGBA", (0, 0, 0, 0), {}),
+        ("LA", (0, 0), {}),
+        ("P", 0, {"transparency": 0}),
+    ],
+)
+def test_to_pdf_composites_transparency(mode, color, save_options):
+    """Test compositing transparent images onto white before saving PDF."""
+    payload = BytesIO()
+    with Image.new(mode=mode, size=(25, 25), color=color) as image:
+        image.save(payload, "PNG", **save_options)
+    payload.seek(0)
+
+    pdf = to_pdf(payload).read()
+    image_payload = PdfReader(BytesIO(pdf)).pages[0].images[0].data
+    assert image_payload is not None
+    with Image.open(BytesIO(image_payload)) as embedded:
+        pixel = embedded.convert("RGB").getpixel((0, 0))
+    assert isinstance(pixel, tuple)
+    assert min(pixel) >= 250
 
 
 def test_png_resize(tiff):

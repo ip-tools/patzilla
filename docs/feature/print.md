@@ -40,6 +40,24 @@ are `make pdf-EP666666` and `make pdf-mammut`.
 If Chromium is unavailable, the endpoint returns `503 Service Unavailable` with
 installation instructions.
 
+## Image conversion
+
+PatZilla converts image resources to PDF documents and PNG images with Pillow.
+The conversion accepts byte streams, local file paths, and HTTP(S) URLs.
+
+Convert an image resource to PDF and PNG:
+
+```python
+from patzilla.util.image.convert import to_pdf, to_png
+
+pdf_payload = to_pdf("drawing.tiff").read()
+png_stream = to_png("drawing.tiff")
+resized_stream = to_png("drawing.tiff", width=1024, height=1024)
+```
+
+When both `width` and `height` are given, `to_png()` converts the image to
+grayscale and scales it down to fit within the requested dimensions.
+
 ## PDF image extraction
 
 PatZilla extracts embedded images from PDF documents with `pypdf` and Pillow.

@@ -16,14 +16,14 @@ On Debian GNU/Linux, install the system packages:
 
 ```bash
 sudo apt install mongodb-clients mongodb-server \
-    imagemagick jbig2dec fonts-dejavu-core
+    jbig2dec fonts-dejavu-core
 ```
 
 On macOS, install the equivalents with Homebrew:
 
 ```bash
 brew tap mongodb/brew
-brew install mongodb-community imagemagick jbig2dec
+brew install mongodb-community jbig2dec
 ```
 
 Espacenet full-text retrieval uses Playwright with Microsoft Edge. Install the
