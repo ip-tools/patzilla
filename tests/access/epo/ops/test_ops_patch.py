@@ -9,6 +9,7 @@ from patzilla.access.epo.ops import _make_request
 
 
 def make_self(use_get=False, token_expired=False, quota=None):
+    """Build a minimal OPS client stub for request boundary tests."""
     fake = SimpleNamespace()
     fake.access_token = SimpleNamespace(token="token-value")
     fake.accept_type = "application/json"
@@ -77,6 +78,7 @@ def test_make_request_get_returns_quota_check_result():
 
 
 def test_make_request_retries_once_after_expired_token():
+    """Verify an expired token triggers one authenticated request retry."""
     fake = make_self(token_expired=True)
     fake.request.post.return_value = "raw-response"
     fake._make_request = lambda *args, **kwargs: _make_request(fake, *args, **kwargs)

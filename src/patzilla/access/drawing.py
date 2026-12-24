@@ -26,7 +26,7 @@ def get_drawing_png(client, document, page, kind):
 
 @client_cache_region('longer')
 def _get_drawing_png_cached(client, document, page, kind):
-
+    """Acquire and cache a drawing as PNG with office fallbacks."""
     # 2. Try to fetch drawing from OPS, fall back to other patent offices
     try:
         payload = get_ops_image(client, document, page, kind, 'tiff')

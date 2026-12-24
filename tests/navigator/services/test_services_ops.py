@@ -115,6 +115,7 @@ def test_simple_handlers(monkeypatch):
 
 
 def test_fullimage_handler_invalid_page():
+    """Verify invalid full-image pages return a structured 400 error."""
     with pytest.raises(ServiceError) as exc_info:
         ops.ops_fullimage_handler("EP1", "client", page=0)
 
@@ -147,7 +148,9 @@ def test_family_handlers(monkeypatch):
 
 @pytest.mark.parametrize("accept", ["application/json", "text/xml"])
 def test_family_handler_invalid_input(monkeypatch, accept):
+    """Verify family validation failures return a structured 400 error."""
     def fail(*args, **kwargs):
+        """Raise an invalid constituent error."""
         raise InvalidConstituent("bad constituent")
 
     monkeypatch.setattr(ops, "ops_family_inpadoc", fail)
@@ -186,7 +189,9 @@ def test_register_handler(monkeypatch):
 
 @pytest.mark.parametrize("accept", ["application/json", "text/xml"])
 def test_register_handler_invalid_input(monkeypatch, accept):
+    """Verify register validation failures return a structured 400 error."""
     def fail(*args, **kwargs):
+        """Raise an invalid constituent error."""
         raise InvalidConstituent("bad constituent")
 
     monkeypatch.setattr(ops, "ops_register", fail)

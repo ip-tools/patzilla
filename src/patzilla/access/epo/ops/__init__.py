@@ -3,7 +3,7 @@ from requests.exceptions import HTTPError
 
 
 def _make_request(self, url, data, extra_headers=None, params=None, use_get=False, is_retry=False):
-
+    """Make an OPS request while leaving HTTP errors to downstream handling."""
     token = "Bearer {0}".format(self.access_token.token)
     headers = {
         "Accept": self.accept_type,

@@ -73,6 +73,7 @@ def test_ops_published_data_search_real_json():
 
 
 def test_ops_published_data_search_real_empty_constituents():
+    """Verify empty search constituents are passed as an empty list."""
     client = fake_client()
     payload = {"ops:world-patent-data": {"ops:biblio-search": {"@total-result-count": "3"}}}
     client.published_data_search = Mock(return_value=fake_response(payload))
@@ -84,6 +85,7 @@ def test_ops_published_data_search_real_empty_constituents():
 
 
 def test_ops_published_data_search_real_comma_separated_constituents():
+    """Verify comma-separated search constituents are normalized into a list."""
     client = fake_client()
     payload = {"ops:world-patent-data": {"ops:biblio-search": {"@total-result-count": "3"}}}
     client.published_data_search = Mock(return_value=fake_response(payload))
@@ -559,6 +561,7 @@ def test_get_ops_image_japanese_abstract(monkeypatch):
 
 @pytest.mark.parametrize("page", [0, -1])
 def test_get_ops_image_rejects_non_positive_page(monkeypatch, page):
+    """Verify non-positive image page numbers return a structured 400 error."""
     client = fake_client()
     inquire = Mock()
     monkeypatch.setattr(api, "inquire_images", inquire)
@@ -578,6 +581,7 @@ def test_get_ops_image_rejects_non_positive_page(monkeypatch, page):
 
 
 def test_get_ops_image_translates_client_validation_error(monkeypatch):
+    """Verify OPS client validation errors become structured 400 responses."""
     client = fake_client()
     monkeypatch.setattr(
         api,
@@ -622,6 +626,7 @@ def test_ops_family_inpadoc(monkeypatch):
 
 
 def test_ops_family_inpadoc_empty_constituents(monkeypatch):
+    """Verify empty family constituents are passed as an empty list."""
     client = fake_client()
     client.family = Mock(return_value=fake_response({"family": True}))
     monkeypatch.setattr(api, "handle_response", lambda client, response, location: "family")
@@ -631,6 +636,7 @@ def test_ops_family_inpadoc_empty_constituents(monkeypatch):
 
 
 def test_ops_family_inpadoc_comma_separated_constituents(monkeypatch):
+    """Verify comma-separated family constituents are normalized into a list."""
     client = fake_client()
     client.family = Mock(return_value=fake_response({"family": True}))
     monkeypatch.setattr(api, "handle_response", lambda client, response, location: "family")
@@ -656,6 +662,7 @@ def test_ops_family_xml_and_register(monkeypatch):
 
 
 def test_ops_family_xml_resets_accept_type_on_validation_error(monkeypatch):
+    """Verify XML family validation failures reset the client format."""
     client = fake_client()
     client.family = Mock(side_effect=InvalidConstituent("invalid constituent"))
     handle_response = Mock()

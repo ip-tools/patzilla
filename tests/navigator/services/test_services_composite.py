@@ -22,6 +22,7 @@ def test_drawing_handler(monkeypatch):
 
 
 def test_drawing_handler_invalid_page():
+    """Verify invalid drawing pages return a structured 400 error."""
     with pytest.raises(ServiceError) as exc_info:
         composite.drawing_handler("EP666666", client="client", page=0)
 

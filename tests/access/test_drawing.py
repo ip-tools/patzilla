@@ -18,7 +18,9 @@ def test_get_drawing_png_from_ops(monkeypatch):
 
 
 def test_get_drawing_png_rejects_non_positive_page_before_cache(monkeypatch):
+    """Verify non-positive drawing pages fail before cached lookup."""
     def fail(*args, **kwargs):
+        """Raise when cache or upstream lookup is attempted."""
         raise AssertionError("cache or OPS lookup must not run for invalid pages")
 
     monkeypatch.setattr(drawing, "get_ops_image", fail)
