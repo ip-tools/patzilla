@@ -5,11 +5,21 @@ import sys
 from configparser import ConfigParser
 
 import pytest
+from beaker.cache import cache_regions
 
 from patzilla.commands import cli
 
 
-def test_command_serve_without_configfile(monkeypatch):
+@pytest.fixture
+def restore_cache_regions():
+    """Restore process-wide cache regions after CLI callbacks configure them."""
+    snapshot = {name: dict(settings) for name, settings in cache_regions.items()}
+    yield
+    cache_regions.clear()
+    cache_regions.update(snapshot)
+
+
+def test_command_serve_without_configfile(monkeypatch, restore_cache_regions):
     """`patzilla serve` runs without a configuration file."""
     from click.testing import CliRunner
     from patzilla.web import server
@@ -28,7 +38,7 @@ def test_command_serve_without_configfile(monkeypatch):
     assert calls["configfile"] is None
 
 
-def test_command_make_config(capsys):
+def test_command_make_config(capsys, restore_cache_regions):
     """
     Proof that `patzilla make-config ... --flavor=docker-compose` works as intended.
 
