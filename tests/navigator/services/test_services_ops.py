@@ -3,6 +3,7 @@ from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
+from epo_ops.exceptions import InvalidConstituent
 from fastapi import Response
 from starlette.requests import Request
 
@@ -113,6 +114,21 @@ def test_simple_handlers(monkeypatch):
     assert response.headers["x-pdf-source"] == "ops"
 
 
+def test_fullimage_handler_invalid_page():
+    """Verify invalid full-image pages return a structured 400 error."""
+    with pytest.raises(ServiceError) as exc_info:
+        ops.ops_fullimage_handler("EP1", "client", page=0)
+
+    assert exc_info.value.status_code == 400
+    assert exc_info.value.errors == [
+        {
+            "location": "ops-image",
+            "name": "page",
+            "description": "range must be a positive integer; got 0",
+        }
+    ]
+
+
 def test_family_handlers(monkeypatch):
     monkeypatch.setattr(ops, "ops_family_inpadoc", Mock(return_value={"family": True}))
     monkeypatch.setattr(
@@ -130,6 +146,31 @@ def test_family_handlers(monkeypatch):
     assert response.media_type == "text/xml"
 
 
+@pytest.mark.parametrize("accept", ["application/json", "text/xml"])
+def test_family_handler_invalid_input(monkeypatch, accept):
+    """Verify family validation failures return a structured 400 error."""
+    def fail(*args, **kwargs):
+        """Raise an invalid constituent error."""
+        raise InvalidConstituent("bad constituent")
+
+    monkeypatch.setattr(ops, "ops_family_inpadoc", fail)
+    monkeypatch.setattr(ops, "ops_family_publication_docdb_xml", fail)
+
+    with pytest.raises(ServiceError) as exc_info:
+        ops.ops_family_inpadoc_handler(
+            make_request(accept), "publication", "EP1", "client", constituents="bogus"
+        )
+
+    assert exc_info.value.status_code == 400
+    assert exc_info.value.errors == [
+        {
+            "location": "ops-family",
+            "name": "request",
+            "description": "bad constituent",
+        }
+    ]
+
+
 def test_register_handler(monkeypatch):
     register = Mock(return_value={"register": True})
     monkeypatch.setattr(ops, "ops_register", register)
@@ -144,3 +185,27 @@ def test_register_handler(monkeypatch):
     )
     assert response.body == b"<xml/>"
     assert response.media_type == "text/xml"
+
+
+@pytest.mark.parametrize("accept", ["application/json", "text/xml"])
+def test_register_handler_invalid_input(monkeypatch, accept):
+    """Verify register validation failures return a structured 400 error."""
+    def fail(*args, **kwargs):
+        """Raise an invalid constituent error."""
+        raise InvalidConstituent("bad constituent")
+
+    monkeypatch.setattr(ops, "ops_register", fail)
+
+    with pytest.raises(ServiceError) as exc_info:
+        ops.ops_register_handler(
+            make_request(accept), "publication", "EP1", "client", constituents="bogus"
+        )
+
+    assert exc_info.value.status_code == 400
+    assert exc_info.value.errors == [
+        {
+            "location": "ops-register",
+            "name": "request",
+            "description": "bad constituent",
+        }
+    ]

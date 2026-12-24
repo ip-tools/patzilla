@@ -2,6 +2,7 @@
 # (c) 2013-2026 Andreas Motl, Elmyra UG
 import logging
 
+from epo_ops.exceptions import InvalidInput
 from fastapi import APIRouter, Request, Response
 
 from patzilla.access.epo.ops.api import inquire_images, get_ops_image, ops_family_inpadoc, \
@@ -101,10 +102,13 @@ def ops_fullimage_handler(patent: str, client: OpsClient, page: int = 1):
 def ops_family_inpadoc_handler(request: Request, reference_type: str, patent: str, client: OpsClient,
                                constituents: str = ''):
     """Responds with JSON, or XML when preferred by the client. constituents: biblio, legal"""
-    if prefers_xml(request):
-        xml = ops_family_publication_docdb_xml(client, reference_type, patent, constituents)
-        return Response(xml, media_type='text/xml')
-    return ops_family_inpadoc(client, reference_type, patent, constituents)
+    try:
+        if prefers_xml(request):
+            xml = ops_family_publication_docdb_xml(client, reference_type, patent, constituents)
+            return Response(xml, media_type='text/xml')
+        return ops_family_inpadoc(client, reference_type, patent, constituents)
+    except InvalidInput as ex:
+        raise ServiceError('ops-family', 'request', str(ex), status_code=400) from ex
 
 
 @router.get("/api/ops/{patent}/pdf/{parts}", name="ops-pdf", summary="OPS pdf interface")
@@ -134,8 +138,11 @@ def ops_kindcode_handler(patent: str, client: OpsClient):
 
 @router.get("/api/ops/{reference_type}/{patent}/register", name="ops-register", summary="OPS register interface")
 def ops_register_handler(request: Request, reference_type: str, patent: str, client: OpsClient,
-                         constituents: str = 'biblio,legal'):
+                         constituents: str = 'biblio'):
     """Responds with JSON, or XML when preferred by the client."""
-    if prefers_xml(request):
-        return Response(ops_register(client, reference_type, patent, constituents, xml=True), media_type='text/xml')
-    return ops_register(client, reference_type, patent, constituents)
+    try:
+        if prefers_xml(request):
+            return Response(ops_register(client, reference_type, patent, constituents, xml=True), media_type='text/xml')
+        return ops_register(client, reference_type, patent, constituents)
+    except InvalidInput as ex:
+        raise ServiceError('ops-register', 'request', str(ex), status_code=400) from ex

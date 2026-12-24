@@ -10,7 +10,7 @@ from patzilla.boot.cache import client_cache_region
 from patzilla.util.numbers.common import split_patent_number
 from patzilla.util.numbers.normalize import normalize_patent
 from patzilla.util.image.convert import to_png
-from patzilla.access.epo.ops.api import get_ops_image
+from patzilla.access.epo.ops.api import get_ops_image, validate_ops_image_page
 from patzilla.access.uspto.image import fetch_first_drawing as get_uspto_image
 from patzilla.access.cipo.drawing import fetch_first_drawing as get_cipo_image
 
@@ -18,9 +18,15 @@ log = logging.getLogger(__name__)
 
 # TODO: Refactor to patzilla.access.composite.drawing
 
-@client_cache_region('longer')
 def get_drawing_png(client, document, page, kind):
+    """Acquire a drawing as PNG, falling back to other patent offices."""
+    validate_ops_image_page(page)
+    return _get_drawing_png_cached(client, document, page, kind)
 
+
+@client_cache_region('longer')
+def _get_drawing_png_cached(client, document, page, kind):
+    """Acquire and cache a drawing as PNG with office fallbacks."""
     # 2. Try to fetch drawing from OPS, fall back to other patent offices
     try:
         payload = get_ops_image(client, document, page, kind, 'tiff')

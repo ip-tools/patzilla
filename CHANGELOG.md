@@ -48,6 +48,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Access:** Migrated USPTO PDF and drawing acquisition from the retired PPUBS
   `/dirsearch-public` endpoints to the token-based API at
   `https://ppubs.uspto.gov/api`.
+- **Access:** Adapted the EPO/OPS access layer to the request validation of
+  `python-epo-ops-client` 5.0.0. Constituent query parameters, including
+  comma-separated values, are normalized into lists before they are passed to
+  the client. The register service now defaults to the `biblio` constituent
+  instead of the invalid `biblio,legal` combination. Client-side validation
+  failures on the family, register, and image routes are returned as structured
+  HTTP 400 errors.
 - **Core:** Migrated to Python 3.
 - **Core:** Removed the external Poppler dependency by extracting PDF images
   with `pypdf` and Pillow, using `jbig2dec` for JBIG2 images.

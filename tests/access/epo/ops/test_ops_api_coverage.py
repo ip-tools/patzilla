@@ -4,6 +4,7 @@ from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
+from epo_ops.exceptions import InvalidConstituent, InvalidRange
 from simplejson.scanner import JSONDecodeError
 from starlette.exceptions import HTTPException
 
@@ -69,6 +70,30 @@ def test_ops_published_data_search_real_json():
         "pn=EP1", range_begin=1, range_end=10, constituents=["biblio"]
     )
     client.metrics_manager.measure_upstream.assert_not_called()
+
+
+def test_ops_published_data_search_real_empty_constituents():
+    """Verify empty search constituents are passed as an empty list."""
+    client = fake_client()
+    payload = {"ops:world-patent-data": {"ops:biblio-search": {"@total-result-count": "3"}}}
+    client.published_data_search = Mock(return_value=fake_response(payload))
+
+    api.ops_published_data_search_real(client, "", "pn=EP1", "1-10")
+    client.published_data_search.assert_called_once_with(
+        "pn=EP1", range_begin=1, range_end=10, constituents=[]
+    )
+
+
+def test_ops_published_data_search_real_comma_separated_constituents():
+    """Verify comma-separated search constituents are normalized into a list."""
+    client = fake_client()
+    payload = {"ops:world-patent-data": {"ops:biblio-search": {"@total-result-count": "3"}}}
+    client.published_data_search = Mock(return_value=fake_response(payload))
+
+    api.ops_published_data_search_real(client, "abstract,biblio", "pn=EP1", "1-10")
+    client.published_data_search.assert_called_once_with(
+        "pn=EP1", range_begin=1, range_end=10, constituents=["abstract", "biblio"]
+    )
 
 
 def test_ops_published_data_search_real_empty():
@@ -534,6 +559,50 @@ def test_get_ops_image_japanese_abstract(monkeypatch):
     assert client.image.call_args.kwargs["range"] == 1
 
 
+@pytest.mark.parametrize("page", [0, -1])
+def test_get_ops_image_rejects_non_positive_page(monkeypatch, page):
+    """Verify non-positive image page numbers return a structured 400 error."""
+    client = fake_client()
+    inquire = Mock()
+    monkeypatch.setattr(api, "inquire_images", inquire)
+
+    with pytest.raises(ServiceError) as exc_info:
+        api.get_ops_image(client, "DE1", page, "FullDocument")
+
+    assert exc_info.value.status_code == 400
+    assert exc_info.value.errors == [
+        {
+            "location": "ops-image",
+            "name": "page",
+            "description": f"range must be a positive integer; got {page!r}",
+        }
+    ]
+    inquire.assert_not_called()
+
+
+def test_get_ops_image_translates_client_validation_error(monkeypatch):
+    """Verify OPS client validation errors become structured 400 responses."""
+    client = fake_client()
+    monkeypatch.setattr(
+        api,
+        "inquire_images",
+        lambda client, document: {"FullDocument": {"@link": "https://ops.example/full"}},
+    )
+    client.image = Mock(side_effect=InvalidRange("range must be a positive integer; got 0"))
+
+    with pytest.raises(ServiceError) as exc_info:
+        api.get_ops_image(client, "DE1", 1, "FullDocument")
+
+    assert exc_info.value.status_code == 400
+    assert exc_info.value.errors == [
+        {
+            "location": "ops-image",
+            "name": "page",
+            "description": "range must be a positive integer; got 0",
+        }
+    ]
+
+
 def test_ops_description_and_claims(monkeypatch):
     client = fake_client()
     response = fake_response({"data": True})
@@ -556,6 +625,26 @@ def test_ops_family_inpadoc(monkeypatch):
     assert client.family.call_count == 2
 
 
+def test_ops_family_inpadoc_empty_constituents(monkeypatch):
+    """Verify empty family constituents are passed as an empty list."""
+    client = fake_client()
+    client.family = Mock(return_value=fake_response({"family": True}))
+    monkeypatch.setattr(api, "handle_response", lambda client, response, location: "family")
+
+    assert api.ops_family_inpadoc.__wrapped__(client, "publication", "EP666666A1", "") == "family"
+    assert client.family.call_args.kwargs["constituents"] == []
+
+
+def test_ops_family_inpadoc_comma_separated_constituents(monkeypatch):
+    """Verify comma-separated family constituents are normalized into a list."""
+    client = fake_client()
+    client.family = Mock(return_value=fake_response({"family": True}))
+    monkeypatch.setattr(api, "handle_response", lambda client, response, location: "family")
+
+    assert api.ops_family_inpadoc.__wrapped__(client, "publication", "EP666666A1", "biblio,legal") == "family"
+    assert client.family.call_args.kwargs["constituents"] == ["biblio", "legal"]
+
+
 def test_ops_family_xml_and_register(monkeypatch):
     client = fake_client()
     client.family = Mock(return_value=fake_response({"family": True}))
@@ -566,7 +655,24 @@ def test_ops_family_xml_and_register(monkeypatch):
     assert client.accept_type == "application/json"
 
     assert api.ops_register.__wrapped__(client, "publication", "EP1A1") == "ops-register"
-    assert client.register.call_args.kwargs["constituents"] == ["biblio,legal"]
+    assert client.register.call_args.kwargs["constituents"] == ["biblio"]
+
+    api.ops_register.__wrapped__(client, "publication", "EP1A1", "biblio,events")
+    assert client.register.call_args.kwargs["constituents"] == ["biblio", "events"]
+
+
+def test_ops_family_xml_resets_accept_type_on_validation_error(monkeypatch):
+    """Verify XML family validation failures reset the client format."""
+    client = fake_client()
+    client.family = Mock(side_effect=InvalidConstituent("invalid constituent"))
+    handle_response = Mock()
+    monkeypatch.setattr(api, "handle_response", handle_response)
+
+    with pytest.raises(InvalidConstituent):
+        api.ops_family_publication_docdb_xml(client, "publication", "EP1A1", "bogus")
+
+    assert client.accept_type == "application/json"
+    handle_response.assert_not_called()
 
 
 def test_pdf_document_build(monkeypatch):

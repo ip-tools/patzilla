@@ -8,6 +8,7 @@ import pytest
 from fastapi import HTTPException
 from fastapi.responses import RedirectResponse
 
+from patzilla.access.generic.exceptions import ServiceError
 from patzilla.navigator.services import composite
 
 
@@ -18,6 +19,21 @@ def test_drawing_handler(monkeypatch):
     response = composite.drawing_handler("EP666666", client="client")
     assert response.body == b"PNG"
     assert response.media_type == "image/png"
+
+
+def test_drawing_handler_invalid_page():
+    """Verify invalid drawing pages return a structured 400 error."""
+    with pytest.raises(ServiceError) as exc_info:
+        composite.drawing_handler("EP666666", client="client", page=0)
+
+    assert exc_info.value.status_code == 400
+    assert exc_info.value.errors == [
+        {
+            "location": "ops-image",
+            "name": "page",
+            "description": "range must be a positive integer; got 0",
+        }
+    ]
 
 
 def test_pdf_handler(monkeypatch):
