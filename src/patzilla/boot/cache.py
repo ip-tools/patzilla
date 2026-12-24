@@ -95,7 +95,10 @@ def configure_cache_regions(settings):
     Configure Beaker cache regions from application settings with `cache.` prefix,
     e.g. `cache.regions = search, static` and `cache.search.expire = 7200`.
 
-    This is the same procedure `pyramid_beaker` used before.
+    When no cache is configured, establish a local filesystem cache in the
+    user's cache directory. A MongoDB cache URI selects MongoDB backends
+    automatically. This is the same procedure `pyramid_beaker` used before,
+    with built-in defaults for running without a configuration file.
     """
     cache_settings = {"regions": []}
     for key, value in settings.items():
@@ -103,8 +106,41 @@ def configure_cache_regions(settings):
             if key.startswith(prefix):
                 name = key[len(prefix):].strip()
                 cache_settings[name] = value.strip() if isinstance(value, str) else value
-    coerce_cache_params(cache_settings)
+
+    # Baseline defaults for regions, expiration, and key length.
+    if not cache_settings.get("regions"):
+        cache_settings["regions"] = ["static", "search", "medium", "longer"]
+    for region, expire in (
+        ("search", 7200),
+        ("medium", 86400),
+        ("longer", 604800),
+        ("static", 2592000),
+    ):
+        cache_settings.setdefault("%s.expire" % region, expire)
+    cache_settings.setdefault("key_length", 512)
     cache_settings.setdefault("enabled", True)
+
+    # Infer a sensible cache backend when none is configured explicitly.
+    if "type" not in cache_settings:
+        url = cache_settings.get("url")
+        if isinstance(url, str) and url.startswith(("mongodb://", "mongodb+srv://")):
+            # Use the document backend for search caches and GridFS for
+            # binary attachments, matching the production blueprint.
+            cache_settings["type"] = "ext:mongodb"
+            for region in ("medium", "longer", "static"):
+                cache_settings.setdefault("%s.type" % region, "mongodb_gridfs")
+            cache_settings.setdefault("sparse_collection", True)
+        elif isinstance(url, str) and url.startswith("memory://"):
+            cache_settings["type"] = "memory"
+        else:
+            cache_settings["type"] = "file"
+
+    if cache_settings.get("type") == "file":
+        cache_directory = get_cache_directory()
+        cache_settings.setdefault("data_dir", os.path.join(cache_directory, "data"))
+        cache_settings.setdefault("lock_dir", os.path.join(cache_directory, "lock"))
+
+    coerce_cache_params(cache_settings)
 
     for region in cache_settings["regions"]:
         if not region:
@@ -118,6 +154,8 @@ def configure_cache_regions(settings):
             "type": cache_settings.get("type"),
             "url": cache_settings.get("url"),
         }
+        if "sparse_collection" in cache_settings:
+            region_settings["sparse_collection"] = cache_settings["sparse_collection"]
         region_prefix = "%s." % region
         for key in list(cache_settings.keys()):
             if key.startswith(region_prefix):

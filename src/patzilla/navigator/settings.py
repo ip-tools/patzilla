@@ -8,6 +8,7 @@ from email.utils import parseaddr
 from bson.json_util import LEGACY_JSON_OPTIONS
 from typing import Dict
 
+from patzilla.boot.config import DEFAULT_DATASOURCES, environment_application_settings
 from patzilla.version import __version__
 from patzilla.navigator.util import dict_prefix_key
 from patzilla.util.config import read_list, asbool, get_configuration
@@ -35,6 +36,33 @@ PUBLIC_DATASOURCE_FIELDS = (
     'details_countries',
 )
 
+# Built-in datasource capability defaults. Configuration settings override
+# individual fields, while credentials and upstream URIs remain site-specific.
+DEFAULT_DATASOURCE_SETTINGS = {
+    'ops': {
+        'fulltext_enabled': True,
+        'fulltext_countries': [
+            'EP', 'WO', 'AT', 'BE', 'BG', 'CA', 'CH', 'CY', 'CZ', 'DK', 'EE',
+            'ES', 'FR', 'GB', 'GR', 'HR', 'IE', 'IT', 'LT', 'LU', 'MC', 'MD',
+            'ME', 'NO', 'PL', 'PT', 'RO', 'RS', 'SE', 'SK',
+        ],
+    },
+    'espacenet': {
+        'fulltext_enabled': False,
+        'fulltext_countries': ['DE', 'US'],
+    },
+    'depatisconnect': {
+        'fulltext_enabled': True,
+        'fulltext_countries': ['DE', 'US'],
+    },
+    'ificlaims': {
+        'fulltext_enabled': False,
+        'fulltext_countries': ['BE', 'CA', 'CN', 'FR', 'GB', 'IN', 'JP', 'KR', 'LU', 'NL', 'RU'],
+        'details_enabled': True,
+        'details_countries': ['CN', 'IN', 'KR'],
+    },
+}
+
 
 def get_software_release_url(version: str) -> str:
     """
@@ -52,9 +80,9 @@ def get_software_release_url(version: str) -> str:
 
 class GlobalSettings:
 
-    def __init__(self, configfile):
+    def __init__(self, configfile=None):
 
-        # Read configuration file.
+        # Read configuration file, falling back to built-in defaults.
         self.configfile = self.get_configuration_file(configfile)
 
         # Decode configuration settings.
@@ -70,20 +98,41 @@ class GlobalSettings:
     def get_configuration_file(cls, configfile=None):
 
         if not configfile:
-            raise ValueError('Configuration file missing, either use --config=/path/to/patzilla.ini or set PATZILLA_CONFIG environment variable')
+            log.info('Root configuration file:       <built-in defaults>')
+            return None
 
         log.info('Root configuration file:       {}'.format(configfile))
         return configfile
 
     def get_application_settings(self):
         """
-        Read configuration file to get global settings
+        Read configuration file and environment variables to get global settings.
+        Falls back to built-in defaults when no configuration file is given.
         """
 
         # TODO: Optimize: Only read once, not on each request!
         # FIXME: Maybe do the same what `attach_ops_client` does?
         #        `if '/static' in event.request.url: return`.
-        settings = get_configuration(self.configfile, kind=SmartMunch)
+        if self.configfile:
+            settings = get_configuration(self.configfile, kind=SmartMunch)
+        else:
+            settings = SmartMunch()
+
+        # Apply `[app:main]` settings from the environment, overriding the file.
+        app_settings = settings.get('app:main')
+        if app_settings is None:
+            app_settings = SmartMunch()
+            settings['app:main'] = app_settings
+        app_settings.update(environment_application_settings())
+
+        # Default datasources when none are configured.
+        ip_navigator = settings.get('ip_navigator')
+        if ip_navigator is None:
+            ip_navigator = SmartMunch()
+            settings['ip_navigator'] = ip_navigator
+        if 'datasources' not in ip_navigator:
+            ip_navigator['datasources'] = ', '.join(DEFAULT_DATASOURCES)
+
         # Add some global settings
         settings['software_version'] = __version__
 
@@ -103,28 +152,38 @@ class GlobalSettings:
             'total': SmartMunch.munchify({'fulltext_countries': [], 'details_countries': []}),
         })
 
-        # Read datasource settings from configuration.
-        datasource_settings.datasources = read_list(self.application_settings.get('ip_navigator', {}).get('datasources'))
+        # Read datasource settings from configuration, falling back to built-in defaults.
+        configured_datasources = self.application_settings.get('ip_navigator', {}).get('datasources')
+        if configured_datasources is None:
+            datasource_settings.datasources = list(DEFAULT_DATASOURCES)
+        else:
+            datasource_settings.datasources = read_list(configured_datasources)
 
         for datasource in datasource_settings.datasources:
-            datasource_info = SmartMunch()
             if vendor is None:
                 settings_key = 'datasource:{name}'.format(name=datasource)
             else:
                 settings_key = 'datasource:{name}:{vendor}'.format(name=datasource, vendor=vendor)
 
             ds_settings = self.application_settings.get(settings_key, {})
-            datasource_info.setdefault('fulltext_enabled', asbool(ds_settings.get('fulltext_enabled', False)))
-            datasource_info.setdefault('fulltext_countries', read_list(ds_settings.get('fulltext_countries', '')))
-            datasource_info.setdefault('details_enabled', asbool(ds_settings.get('details_enabled', False)))
-            datasource_info.setdefault('details_countries', read_list(ds_settings.get('details_countries', '')))
-            for key, value in ds_settings.items():
+            merged_settings = deepcopy(DEFAULT_DATASOURCE_SETTINGS.get(datasource, {}))
+            merged_settings.update(ds_settings)
+
+            datasource_info = SmartMunch()
+            datasource_info['fulltext_enabled'] = asbool(merged_settings.get('fulltext_enabled', False))
+            datasource_info['fulltext_countries'] = read_list(merged_settings.get('fulltext_countries', ''))
+            datasource_info['details_enabled'] = asbool(merged_settings.get('details_enabled', False))
+            datasource_info['details_countries'] = read_list(merged_settings.get('details_countries', ''))
+            for key, value in merged_settings.items():
                 datasource_info.setdefault(key, value)
 
             datasource_settings.datasource[datasource] = SmartMunch.munchify(datasource_info)
 
-            # Aggregate data for all countries.
-            datasource_settings.total.fulltext_countries += datasource_info['fulltext_countries']
+            # Aggregate data for enabled capabilities only.
+            if datasource_info['fulltext_enabled']:
+                datasource_settings.total.fulltext_countries += datasource_info['fulltext_countries']
+            if datasource_info['details_enabled']:
+                datasource_settings.total.details_countries += datasource_info['details_countries']
 
         return datasource_settings
 

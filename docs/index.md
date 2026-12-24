@@ -69,7 +69,7 @@ Install the Python package, run the container image, or set up a sandbox.
 :::{grid-item-card} Configuration
 :link: configure
 :link-type: ref
-Create a configuration file and configure MongoDB and user accounts.
+Run without configuration, or configure MongoDB and user accounts.
 :::
 
 :::{grid-item-card} Connect data sources

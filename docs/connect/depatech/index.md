@@ -36,18 +36,31 @@ sending an email to [marc.haus@mtc.berlin](mailto:marc.haus@mtc.berlin) or by vi
 
 ## Configuration
 
-Add `depatech` to the `[ip_navigator]` data sources and configure the API
-connection in the `[datasource:depatech]` section.
+MTC depa.tech is optional and not enabled by default. Add `depatech` to the
+`[ip_navigator]` data sources in an advanced configuration file, and provide
+the API connection settings using environment variables:
+
+```bash
+export DEPATECH_API_URI=https://api.depa.tech
+export DEPATECH_API_USERNAME=acme
+export DEPATECH_API_PASSWORD=secret
+```
+
+## Advanced configuration
 
 (connect-depatech-system-wide)=
 
 ### System-wide
 
 For configuring PatZilla with system-wide [depa.tech api] authentication
-credentials, configure the `api_uri`, `api_username`, and `api_password`
-settings in the PatZilla configuration file:
+credentials in a configuration file, configure the `api_uri`,
+`api_username`, and `api_password` settings in the
+`[datasource:depatech]` section:
 
-```
+```ini
+[ip_navigator]
+datasources = ops, depatisnet, depatech
+
 [datasource:depatech]
 
 # API connection settings
@@ -56,8 +69,9 @@ api_username = {depatech_api_username}
 api_password = {depatech_api_password}
 ```
 
-Alternatively, provide the settings using the `DEPATECH_API_URI`,
-`DEPATECH_API_USERNAME`, and `DEPATECH_API_PASSWORD` environment variables.
+The `DEPATECH_API_URI`, `DEPATECH_API_USERNAME`, and `DEPATECH_API_PASSWORD`
+environment variables also work with a configuration file when the settings
+are not configured there.
 
 (connect-depatech-per-user)=
 

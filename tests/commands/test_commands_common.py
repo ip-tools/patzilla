@@ -9,6 +9,25 @@ import pytest
 from patzilla.commands import cli
 
 
+def test_command_serve_without_configfile(monkeypatch):
+    """`patzilla serve` runs without a configuration file."""
+    from click.testing import CliRunner
+    from patzilla.web import server
+
+    monkeypatch.delenv("PATZILLA_CONFIG", raising=False)
+    calls = {}
+
+    def fake_serve(configfile=None, **kwargs):
+        calls["configfile"] = configfile
+        calls.update(kwargs)
+
+    monkeypatch.setattr(server, "serve", fake_serve)
+    result = CliRunner().invoke(cli, ["serve"])
+
+    assert result.exit_code == 0, result.output
+    assert calls["configfile"] is None
+
+
 def test_command_make_config(capsys):
     """
     Proof that `patzilla make-config ... --flavor=docker-compose` works as intended.

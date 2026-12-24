@@ -29,14 +29,18 @@ API URI.
 
 ## Configuration
 
-Add `depatisconnect` to the `[ip_navigator]` data sources and configure the
-service in the `[datasource:depatisconnect]` section.
+DEPATISconnect is optional and not enabled by default. Add `depatisconnect` to
+the `[ip_navigator]` data sources and configure the endpoint in an advanced
+configuration file. Full texts are enabled by default for `DE, US` when the
+data source is configured.
+
+## Advanced configuration
 
 (connect-depatisconnect-system-wide)=
 
 ### System-wide
 
-```
+```ini
 [ip_navigator]
 datasources = ops, depatisnet, depatisconnect, espacenet
 

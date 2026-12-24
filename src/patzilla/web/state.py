@@ -48,7 +48,7 @@ def build_state(settings: WebSettings) -> AppState:
     from patzilla.model.identity import provision_users, setup_mongoengine
     from patzilla.navigator.opaquelinks import create_signer
 
-    global_settings = GlobalSettings(str(settings.configfile))
+    global_settings = GlobalSettings(str(settings.configfile) if settings.configfile else None)
 
     # Per-user usage accounting needs the identity database, so it is only
     # enabled when MongoDB is configured. Minimal flavor (CLI, tests) measures

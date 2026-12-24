@@ -33,8 +33,11 @@ No credentials are required. DPMAregister is free to access.
 
 ## Configuration
 
-DPMAregister is an auxiliary register service. It does not use an entry in
-`[ip_navigator] datasources` and has no `[datasource:...]` section.
+DPMAregister is an auxiliary register service available without configuration.
+It does not use an entry in `[ip_navigator] datasources` and has no
+`[datasource:...]` section.
+
+## Advanced configuration
 
 (connect-dpmaregister-system-wide)=
 

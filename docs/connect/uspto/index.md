@@ -38,14 +38,21 @@ supplied only conditionally.
 
 ## Configuration
 
-Add `uspto` to the `[ip_navigator]` data sources and configure the API key in
-the `[datasource:uspto]` section.
+The USPTO Open Data Portal adapter is optional and not enabled by default. Add
+`uspto` to the `[ip_navigator]` data sources in an advanced configuration file,
+and provide the API key using an environment variable:
+
+```bash
+export USPTO_API_KEY=your-api-key
+```
+
+## Advanced configuration
 
 (connect-uspto-system-wide)=
 
 ### System-wide
 
-```
+```ini
 [ip_navigator]
 datasources = ops, depatisnet, espacenet, uspto
 
@@ -56,10 +63,10 @@ api_key = {uspto_api_key}
 #api_uri = https://api.uspto.gov
 ```
 
-Alternatively, provide the key using the `USPTO_API_KEY` environment variable.
-For development or an alternative ODP-compatible endpoint, set `api_uri` in
-the `[datasource:uspto]` section, or the `USPTO_PATENT_DATA_BASE_URL`
-environment variable.
+The `USPTO_API_KEY` environment variable also works with a configuration file
+when the key is not configured there. For development or an alternative
+ODP-compatible endpoint, set `api_uri` in the `[datasource:uspto]` section, or
+the `USPTO_PATENT_DATA_BASE_URL` environment variable.
 
 (connect-uspto-per-user)=
 

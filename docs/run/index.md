@@ -7,7 +7,9 @@ Run locally, in containers, or behind a proxy.
 :::
 
 This section covers running MongoDB and the PatZilla web application, and using
-the command line interface.
+the command line interface. PatZilla starts without a configuration file using
+`patzilla serve` and built-in defaults; see {ref}`configure` for the defaults
+and advanced configuration options.
 
 ## MongoDB
 

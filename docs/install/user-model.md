@@ -5,16 +5,20 @@
 
 # Users
 
+User accounts are stored in MongoDB. Enable the database using
+`PATZILLA_DATABASE_URI`, or use an advanced configuration file as described
+below.
+
 (user-add)=
 
 ## Add user
 
-After PatZilla is installed, there is the `patzilla-user` command line program for adding users.
+After PatZilla is installed, there is the `patzilla-user` command line program
+for adding users. Configure the database connection without a configuration
+file:
 
-Configure path to application configuration:
-
-```
-export PATZILLA_CONFIG=/path/to/patzilla.ini
+```bash
+export PATZILLA_DATABASE_URI=mongodb://localhost:27017/patzilla
 ```
 
 Simple add:
@@ -43,6 +47,15 @@ patzilla-user add \
 :::{note}
 For possible values of `--tags` and `--modules`, please refer to the next section.
 :::
+
+## Advanced configuration
+
+Alternatively, configure the path to an application configuration file:
+
+```bash
+export PATZILLA_CONFIG=/path/to/patzilla.ini
+patzilla-user add --fullname "John Doe" --username "john.doe@example.org" --password "john123"
+```
 
 (user-import)=
 

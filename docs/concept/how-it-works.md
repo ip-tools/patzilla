@@ -38,9 +38,11 @@ combines them instead of forcing every feature through one backend:
 - **Register services** such as DPMAregister add legal and procedural status.
 - **Media services** supply drawings and full document PDFs.
 
-The `[ip_navigator] datasources` setting selects which backends are active.
-Each backend has a `[datasource:<identifier>]` section for credentials and
-capabilities. See {ref}`connect` for details.
+Without a configuration file, PatZilla enables EPO OPS and DEPATISnet by
+default. The `[ip_navigator] datasources` setting selects additional backends.
+Each backend has built-in capability defaults and can be tuned in a
+`[datasource:<identifier>]` section for credentials and overrides. See
+{ref}`connect` for details.
 
 ## Projects and storage
 
@@ -63,7 +65,8 @@ workspaces.
   DEPATISnet, DEPATISconnect, DPMAregister, IFI CLAIMS Direct, MTC depa.tech,
   and the USPTO Open Data Portal.
 - **MongoDB.** Stores user accounts, sessions, and application cache data when
-  configured. A minimal Docker deployment can run without MongoDB.
+  configured. Without MongoDB, PatZilla runs with a local filesystem cache and
+  keeps research projects in browser-local storage.
 - **Authentication.** PatZilla supports password sign-in, HTTP Basic
   authentication, and passwordless email magic links. See {ref}`auth` for the
   authentication architecture.

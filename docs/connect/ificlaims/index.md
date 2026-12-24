@@ -50,18 +50,36 @@ Please follow up at: <https://www.ificlaims.com/contact-us/>
 
 ## Configuration
 
-Add `ificlaims` to the `[ip_navigator]` data sources and configure the API
-connection in the `[datasource:ificlaims]` section.
+IFI CLAIMS Direct is optional and not enabled by default. Add `ificlaims` to
+the `[ip_navigator]` data sources in an advanced configuration file, and
+provide the API connection settings using environment variables:
+
+```bash
+export IFICLAIMS_API_URI=https://cdws21.ificlaims.com
+export IFICLAIMS_API_URI_JSON=https://cdws21.ificlaims.com
+export IFICLAIMS_API_USERNAME=acme
+export IFICLAIMS_API_PASSWORD=secret
+```
+
+IFI CLAIMS full texts are disabled by default even when the data source is
+enabled; details are enabled by default for `CN, IN, KR`. Override the
+capabilities in the `[datasource:ificlaims]` section when needed.
+
+## Advanced configuration
 
 (connect-ificlaims-system-wide)=
 
 ### System-wide
 
 For configuring PatZilla with system-wide CLAIMS® Direct authentication
-credentials, configure the `api_uri`, `api_uri_json`, `api_username`, and
-`api_password` settings in the PatZilla configuration file:
+credentials in a configuration file, configure the `api_uri`, `api_uri_json`,
+`api_username`, and `api_password` settings in the
+`[datasource:ificlaims]` section:
 
-```
+```ini
+[ip_navigator]
+datasources = ops, depatisnet, ificlaims
+
 [datasource:ificlaims]
 
 # API connection settings
@@ -77,9 +95,11 @@ details_enabled    = true
 details_countries  = CN, IN, KR
 ```
 
-Alternatively, provide the settings using the `IFICLAIMS_API_URI`,
-`IFICLAIMS_API_URI_JSON`, `IFICLAIMS_API_USERNAME`, and
-`IFICLAIMS_API_PASSWORD` environment variables.
+The `IFICLAIMS_API_URI`, `IFICLAIMS_API_URI_JSON`, `IFICLAIMS_API_USERNAME`,
+and `IFICLAIMS_API_PASSWORD` environment variables also work with a
+configuration file when the settings are not configured there.
+The `fulltext_countries` and `details_countries` defaults match the lists
+above and only need to be specified when changing them.
 
 (connect-ificlaims-per-user)=
 

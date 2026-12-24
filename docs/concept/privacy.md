@@ -25,8 +25,9 @@ search or open a document:
 - Search expressions and document lookups are sent through the PatZilla server
   to the selected data source backends. Those requests are subject to the
   upstream provider's terms and privacy policy.
-- When MongoDB is configured, the server stores user accounts, sessions, and
-  application cache data there. Project metadata remains in the browser.
+- The server caches upstream responses in a local filesystem cache by default.
+  When MongoDB is configured, user accounts, sessions, and application cache
+  data are stored there instead. Project metadata remains in the browser.
 - Exporting a report or creating a share link is an explicit action. Shared
   links contain only plain document numbers, not ratings or comments.
 
