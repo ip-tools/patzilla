@@ -9,6 +9,7 @@ from fastapi.responses import FileResponse, RedirectResponse
 from mongoengine.errors import NotUniqueError
 
 from patzilla.navigator import views
+from patzilla.util.render.pdf import PdfRendererError, PdfRendererUnavailable
 
 
 def test_navigator_standalone(monkeypatch):
@@ -71,6 +72,50 @@ def test_opspdf_elmyra_host(monkeypatch):
 
     views.opspdf(request)
     assert render_pdf.call_args.args[0] == "https://patentsearch.elmyra.de/?mode=print"
+
+
+def test_opspdf_renderer_unavailable(monkeypatch):
+    """A missing browser is reported as a service limitation."""
+    def render_pdf(url):
+        raise PdfRendererUnavailable("Chromium is not installed")
+
+    monkeypatch.setattr(views, "render_pdf", render_pdf)
+    request = cast(
+        Any,
+        SimpleNamespace(
+            query_params={},
+            url="http://example.org/navigator?pdf=true",
+            headers={"Host": "example.org"},
+        ),
+    )
+
+    with pytest.raises(HTTPException) as ex:
+        views.opspdf(request)
+
+    assert ex.value.status_code == 503
+    assert ex.value.detail == "Chromium is not installed"
+
+
+def test_opspdf_renderer_error_bounded(monkeypatch):
+    """Internal renderer diagnostics stay out of the public response."""
+    def render_pdf(url):
+        raise PdfRendererError("navigation failed: internal details")
+
+    monkeypatch.setattr(views, "render_pdf", render_pdf)
+    request = cast(
+        Any,
+        SimpleNamespace(
+            query_params={},
+            url="http://example.org/navigator?pdf=true",
+            headers={"Host": "example.org"},
+        ),
+    )
+
+    with pytest.raises(HTTPException) as ex:
+        views.opspdf(request)
+
+    assert ex.value.status_code == 503
+    assert ex.value.detail == "PDF rendering failed"
 
 
 @pytest.mark.parametrize(

@@ -20,9 +20,14 @@
 # import sys
 # sys.path.insert(0, os.path.abspath('.'))
 
+import sys
 from pathlib import Path
 
 import versioningit
+
+# Local documentation modules: redirects and the MyST include extension.
+sys.path.insert(0, str(Path(__file__).parent))
+from redirects import redirects as redirects  # noqa: E402
 
 
 # -- General configuration ------------------------------------------------
@@ -35,10 +40,18 @@ import versioningit
 # extensions coming with Sphinx (named 'sphinx.ext.*') or your custom
 # ones.
 extensions = [
+    'myst_includes',
     'myst_parser',
+    'sphinx_copybutton',
+    'sphinx_design',
+    'sphinx_llm.txt',
+    'sphinx_reredirects',
+    'sphinx_sitemap',
     'sphinx.ext.intersphinx',
     'sphinx.ext.todo',
     'sphinx.ext.ifconfig',
+    'sphinxcontrib.mermaid',
+    'sphinxext.opengraph',
 ]
 
 # Add any paths that contain templates here, relative to this directory.
@@ -51,7 +64,21 @@ templates_path = ['_templates']
 source_suffix = '.md'
 
 # Enable additional MyST Markdown syntax used by the documentation sources.
-myst_enable_extensions = ['colon_fence', 'deflist']
+myst_heading_anchors = 3
+myst_enable_extensions = [
+    'attrs_block',
+    'attrs_inline',
+    'colon_fence',
+    'deflist',
+    'fieldlist',
+    'html_admonition',
+    'html_image',
+    'linkify',
+    'replacements',
+    'strikethrough',
+    'substitution',
+    'tasklist',
+]
 
 # The master toctree document.
 master_doc = 'index'
@@ -100,6 +127,7 @@ linkcheck_ignore = [
 
 # The name of the Pygments (syntax highlighting) style to use.
 pygments_style = 'sphinx'
+pygments_dark_style = 'nord'
 
 # If true, `todo` and `todoList` produce output, else they produce nothing.
 todo_include_todos = True
@@ -117,6 +145,11 @@ html_theme = "furo"
 # documentation.
 
 html_title = "PatZilla"
+html_logo = "_static/icons/patzilla.svg"
+html_favicon = "_static/brand/patzilla-favicon.ico"
+
+# Where the documentation is published. Needed for sphinx-sitemap and OpenGraph.
+html_baseurl = "https://patzilla.readthedocs.io/"
 
 # Theme options are theme-specific and customize the look and feel of a theme
 # further.  For a list of options available for each theme, see the
@@ -127,7 +160,136 @@ html_theme_options = {
     "source_repository": "https://github.com/ip-tools/patzilla/",
     "source_branch": "main",
     "source_directory": "docs/",
+    # "Deep Sea Compass": icy teal surfaces with a deep-sea dark mode, inspired
+    # by the compass mark and social card. Headings use a serif face to echo the
+    # editorial, human-oriented side of patent research. See Furo's colour
+    # variables at
     # https://github.com/pradyunsg/furo/blob/main/src/furo/assets/styles/variables/_colors.scss
+    "light_css_variables": {
+        "color-brand-primary": "#176F92",
+        "color-brand-content": "#146C8F",
+        "color-brand-visited": "#6D4AA3",
+        "color-foreground-primary": "#0B1F29",
+        "color-foreground-secondary": "#3F5C6A",
+        "color-foreground-muted": "#5C7885",
+        "color-foreground-border": "#7C98A5",
+        "color-background-primary": "#FFFFFF",
+        "color-background-secondary": "#F2F9FB",
+        "color-background-hover": "#E3F3F8",
+        "color-background-hover--transparent": "#E3F3F800",
+        "color-background-border": "#D3E7ED",
+        "color-background-item": "#B8D4DD",
+        "color-announcement-background": "#081C26EE",
+        "color-announcement-text": "#D7EEF5",
+        "color-api-background": "transparent",
+        "color-api-background-hover": "#E3F3F8",
+        "color-api-overall": "#5C7885",
+        "color-api-name": "#146C8F",
+        "color-api-pre-name": "#176F92",
+        "color-api-paren": "#5C7885",
+        "color-api-keyword": "#0B1F29",
+        "color-highlight-on-target": "#FDF0C8",
+        "color-inline-code-background": "#EAF6FA",
+        "color-code-background": "#F2F9FB",
+        "color-highlighted-background": "#CBEAF3",
+        "color-highlighted-text": "#08212B",
+        "color-guilabel-background": "#DCF2F880",
+        "color-guilabel-border": "#B7E0EC80",
+        "color-guilabel-text": "#0B1F29",
+        "color-admonition-background": "transparent",
+        "color-admonition-title--note": "#1A7B9F",
+        "color-admonition-title-background--note": "#1A7B9F33",
+        "color-sidebar-background": "#F2F9FB",
+        "color-sidebar-background-border": "#D3E7ED",
+        "color-sidebar-brand-text": "#0B1F29",
+        "color-sidebar-caption-text": "#5C7885",
+        "color-sidebar-link-text": "#3F5C6A",
+        "color-sidebar-link-text--top-level": "#146C8F",
+        "color-sidebar-item-background": "#F2F9FB",
+        "color-sidebar-item-background--current": "#DCEEF4",
+        "color-sidebar-search-text": "#0B1F29",
+        "color-sidebar-search-background": "#FFFFFF",
+        "color-sidebar-search-background--focus": "#FFFFFF",
+        "color-sidebar-search-border": "#C4DDE5",
+        "color-sidebar-search-icon": "#5C7885",
+        "color-toc-background": "#FFFFFF",
+        "color-toc-title-text": "#5C7885",
+        "color-toc-item-text": "#3F5C6A",
+        "color-toc-item-text--hover": "#0B1F29",
+        "color-toc-item-text--active": "#176F92",
+        "color-content-foreground": "#0B1F29",
+        "color-header-background": "#FFFFFF",
+        "color-header-border": "#D3E7ED",
+        "color-header-text": "#0B1F29",
+        "color-table-header-background": "#EAF6FA",
+        "color-table-border": "#D3E7ED",
+        "color-card-border": "#C7E0E8",
+        "color-card-marginals-background": "#F2F9FB",
+        "font-stack--headings": '"Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif',
+        "font-stack--monospace": '"SFMono-Regular", "Cascadia Code", Menlo, Consolas, monospace',
+    },
+    "dark_css_variables": {
+        "color-brand-primary": "#49B6C9",
+        "color-brand-content": "#78D5EE",
+        "color-brand-visited": "#C2A6F5",
+        "color-foreground-primary": "#D7E9F0",
+        "color-foreground-secondary": "#A6C2CE",
+        "color-foreground-muted": "#7F9FAC",
+        "color-foreground-border": "#587784",
+        "color-background-primary": "#081C26",
+        "color-background-secondary": "#0C2C3A",
+        "color-background-hover": "#123A4A",
+        "color-background-hover--transparent": "#123A4A00",
+        "color-background-border": "#1B4050",
+        "color-background-item": "#355360",
+        "color-announcement-background": "#081C26EE",
+        "color-announcement-text": "#D7EEF5",
+        "color-api-background": "transparent",
+        "color-api-background-hover": "#123A4A",
+        "color-api-overall": "#A6C2CE",
+        "color-api-name": "#78D5EE",
+        "color-api-pre-name": "#49B6C9",
+        "color-api-paren": "#A6C2CE",
+        "color-api-keyword": "#D7E9F0",
+        "color-highlight-on-target": "#3B3200",
+        "color-inline-code-background": "#0C2C3A",
+        "color-code-background": "#0B232F",
+        "color-highlighted-background": "#124B61",
+        "color-highlighted-text": "#E6F7FC",
+        "color-guilabel-background": "#124B6180",
+        "color-guilabel-border": "#1F799680",
+        "color-guilabel-text": "#D7E9F0",
+        "color-admonition-background": "#0B232F",
+        "color-admonition-title--note": "#78D5EE",
+        "color-admonition-title-background--note": "#78D5EE33",
+        "color-sidebar-background": "#0C2C3A",
+        "color-sidebar-background-border": "#1B4050",
+        "color-sidebar-brand-text": "#F1FAFD",
+        "color-sidebar-caption-text": "#7F9FAC",
+        "color-sidebar-link-text": "#B1CDD8",
+        "color-sidebar-link-text--top-level": "#78D5EE",
+        "color-sidebar-item-background": "#0C2C3A",
+        "color-sidebar-item-background--current": "#163E50",
+        "color-sidebar-search-text": "#F1FAFD",
+        "color-sidebar-search-background": "#081C26",
+        "color-sidebar-search-background--focus": "#081C26",
+        "color-sidebar-search-border": "#255367",
+        "color-sidebar-search-icon": "#7F9FAC",
+        "color-toc-background": "#081C26",
+        "color-toc-title-text": "#7F9FAC",
+        "color-toc-item-text": "#A6C2CE",
+        "color-toc-item-text--hover": "#F1FAFD",
+        "color-toc-item-text--active": "#78D5EE",
+        "color-content-foreground": "#D7E9F0",
+        "color-header-background": "#081C26",
+        "color-header-border": "#1B4050",
+        "color-header-text": "#F1FAFD",
+        "color-table-header-background": "#0C2C3A",
+        "color-table-border": "#1B4050",
+        "color-card-border": "#1B4050",
+        "color-card-background": "#0B232F",
+        "color-card-marginals-background": "#123A4A",
+    },
 }
 
 # Add any paths that contain custom static files (such as style sheets) here,
@@ -144,6 +306,54 @@ html_sidebars = {
 }
 
 html_show_sourcelink = True
+
+
+# -- Extension configuration ----------------------------------------------
+
+# Configure sphinx-copybutton.
+copybutton_remove_prompts = True
+copybutton_line_continuation_character = "\\"
+
+# Configure sphinx-llm.
+llms_txt_full_build = True
+llms_txt_build_parallel = True
+
+# The Markdown builder preserves these node types as source text. Suppress its
+# warnings because documentation builds treat warnings as errors.
+llms_txt_suppress_unknown_node_warnings = [
+    "meta",
+    "PassthroughTextElement",
+]
+
+# Configure sphinxext-opengraph
+#
+# Static social preview card (1200x630), rendered from
+# docs/_static/social/patzilla.svg with the PatZilla logo. Explicit dimensions
+# and MIME type help Signal, Telegram, and Discourse render a large preview
+# card.
+ogp_site_url = "https://patzilla.readthedocs.io/"
+ogp_site_name = "PatZilla"
+ogp_image = "_static/social/patzilla.webp"
+ogp_image_alt = (
+    "PatZilla compass mark on a white tile beside the PatZilla wordmark and the "
+    "tagline Patent information research for humans."
+)
+ogp_use_first_image = False
+ogp_type = "website"
+ogp_enable_meta_description = True
+ogp_custom_meta_tags = [
+    '<meta property="og:image:width" content="1200" />',
+    '<meta property="og:image:height" content="630" />',
+    '<meta property="og:image:type" content="image/webp" />',
+    '<meta name="twitter:card" content="summary_large_image" />',
+]
+
+# Configure sphinx-sitemap.
+sitemap_url_scheme = "{link}"
+sitemap_excludes = [
+    "search.html",
+    "genindex.html",
+]
 
 
 # -- Options for HTMLHelp output ------------------------------------------

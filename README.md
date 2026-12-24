@@ -57,7 +57,7 @@ Currently, PatZilla powers [Europatent PATOffice Navigator] and
 
 A picture says a thousand words.
 
-[![PatZilla](https://raw.githubusercontent.com/ip-tools/patzilla/main/patzilla-screenshot.png)](https://github.com/ip-tools/patzilla)
+[![PatZilla](https://raw.githubusercontent.com/ip-tools/patzilla/main/patzilla-screenshot.webp)](https://github.com/ip-tools/patzilla)
 
 ### Command line interface
 
@@ -203,13 +203,13 @@ continuity for the project.
 
 If you are using PatZilla in your company, and you need support or custom
 development, feel free to get in touch with us by sending corresponding
-inquiries to <mailto:info@elmyra.de>.
+inquiries to [info@elmyra.de](mailto:info@elmyra.de).
 
 In this way, you are contributing to the ongoing maintenance and further
 development of PatZilla.
 
 [cipo]: https://ised-isde.canada.ca/site/canadian-intellectual-property-office/en
-[cli documentation]: https://patzilla.readthedocs.io/running/cli.html
+[cli documentation]: https://patzilla.readthedocs.io/run/cli.html
 [connect documentation]: https://patzilla.readthedocs.io/connect/
 [document view demo]: https://patentview.ip-tools.io/view/pn/EP0666666A2
 [dpma/depatisnet]: https://depatisnet.dpma.de/DepatisNet/depatisnet?window=1&space=menu&content=index&action=index&switchToLang=en

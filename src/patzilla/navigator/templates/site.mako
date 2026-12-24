@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html xmlns="http://www.w3.org/1999/xhtml">
+<html xmlns="http://www.w3.org/1999/xhtml" data-pdf-mode="${h.runtime_settings.config.get('mode', '')}">
 <head>
 
     <title><%block name="title">

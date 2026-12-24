@@ -22,7 +22,7 @@ behavior.
 User accounts are stored in the same MongoDB database. Provision them with the
 `patzilla-user` command:
 
-```
+```bash
 export PATZILLA_CONFIG=/path/to/patzilla.ini
 patzilla-user add --fullname "John Doe" --username "john.doe@example.org" --password "john123"
 ```
@@ -34,7 +34,11 @@ per-user data source credentials.
 When running PatZilla in development mode, you might want to skip this step.
 :::
 
+## Backups
+
+See {ref}`mongodb-backup` for a backup recipe using backupninja.
+
 ## Operations
 
-- To install and start MongoDB, see {ref}`running`.
+- To install and start MongoDB, see the {ref}`MongoDB guide <run-mongodb>`.
 - To back up the database, see {ref}`mongodb-backup`.

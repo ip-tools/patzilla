@@ -1,18 +1,125 @@
-```{include} ../../resources.md
-```
-
 (install-container)=
 
-# Installation using containers
+# Container
 
 PatZilla publishes official OCI container images to the GitHub Container
 Registry. The images ship with a minimal configuration and run standalone, so
-you can start researching immediately.
+you can start researching without additional services. Images are published as
+`ghcr.io/ip-tools/patzilla:latest` for releases, with event-specific tags on
+pull requests and nightly builds.
 
-The following section describes how to run PatZilla with Docker.
+The image ships with a minimal `/etc/patzilla/patzilla.ini` that requires no
+external cache or database. It enables EPO/OPS, DEPATISnet, Espacenet, IFI
+CLAIMS Direct, MTC depa.tech, and the USPTO Open Data Portal, reading
+credentials from environment variables. PatZilla therefore runs standalone,
+without additional services.
 
-```{toctree}
-:maxdepth: 1
+The image runs with Docker or Podman. To build the image from source, see
+{ref}`build-docker-image`.
 
-docker
+## PDF rendering
+
+The print-to-PDF export uses [Playwright](https://playwright.dev/python/) with
+headless Chromium. The image includes the Chromium headless shell, so the
+export works without additional setup. Set `PATZILLA_CHROMIUM_EXECUTABLE` to
+use a system browser instead.
+
+## Run PatZilla
+
+Provide your EPO/OPS credentials and pass them to the container:
+
+```bash
+export OPS_API_CONSUMER_KEY=...
+export OPS_API_CONSUMER_SECRET=...
+
+docker run --rm \
+    --env OPS_API_CONSUMER_KEY \
+    --env OPS_API_CONSUMER_SECRET \
+    --publish=6543:6543 \
+    ghcr.io/ip-tools/patzilla:latest
 ```
+
+The `--env NAME` form forwards the variable from your shell into the container.
+Use `--env NAME=value` to set it explicitly, or `--env-file` to read it from a
+file.
+
+Then, navigate to <http://localhost:6543/navigator/> in your browser.
+
+## More data sources
+
+The built-in configuration enables EPO/OPS, IFI CLAIMS Direct, MTC depa.tech,
+DEPATISnet, Espacenet, and the USPTO Open Data Portal. Provide credentials for
+the data sources you have access to, and forward them to the container:
+
+```bash
+export OPS_API_CONSUMER_KEY=...
+export OPS_API_CONSUMER_SECRET=...
+
+export IFICLAIMS_API_URI=https://cdws21.ificlaims.com
+# Required for claims and description full text.
+# The base URI suffices for other IFI operations.
+export IFICLAIMS_API_URI_JSON=...
+export IFICLAIMS_API_USERNAME=...
+export IFICLAIMS_API_PASSWORD=...
+
+export DEPATECH_API_URI=https://api.depa.tech
+export DEPATECH_API_USERNAME=...
+export DEPATECH_API_PASSWORD=...
+
+export USPTO_API_KEY=...
+
+docker run --rm \
+    --env OPS_API_CONSUMER_KEY \
+    --env OPS_API_CONSUMER_SECRET \
+    --env IFICLAIMS_API_URI \
+    --env IFICLAIMS_API_URI_JSON \
+    --env IFICLAIMS_API_USERNAME \
+    --env IFICLAIMS_API_PASSWORD \
+    --env DEPATECH_API_URI \
+    --env DEPATECH_API_USERNAME \
+    --env DEPATECH_API_PASSWORD \
+    --env USPTO_API_KEY \
+    --publish=6543:6543 \
+    ghcr.io/ip-tools/patzilla:latest
+```
+
+Credential-protected data sources stay unavailable without the required
+credentials. Instead of exporting and forwarding each variable, you can use
+`--env-file` to read them from a file. `release/oci/.env.example` provides a
+blueprint for Docker Compose. See {ref}`Data source settings
+<connect-data-source-settings>` for the complete list of environment variables.
+
+## Configure
+
+The image starts `patzilla serve /etc/patzilla/patzilla.ini`. To use a full
+configuration with MongoDB, persistent caching, additional data sources, or
+user accounts, generate a blueprint and mount it:
+
+```bash
+docker run --rm ghcr.io/ip-tools/patzilla:latest make-config production > patzilla.ini
+```
+
+Edit `patzilla.ini` for your environment, especially the data source
+credentials. The blueprint enables EPO/OPS, DEPATISnet, and Espacenet; add any
+other data sources to `datasources` and configure their options. It expects
+MongoDB at `mongodb://localhost:27017`; adjust `mongodb.patzilla.uri` and
+`cache.url` as needed. See {ref}`connect-ops-system-wide` for the EPO OPS
+settings.
+
+Then mount the configuration into the container:
+
+```bash
+docker run --rm \
+    --env OPS_API_CONSUMER_KEY \
+    --env OPS_API_CONSUMER_SECRET \
+    --volume=$PWD/patzilla.ini:/etc/patzilla/patzilla.ini:ro \
+    --publish=6543:6543 \
+    ghcr.io/ip-tools/patzilla:latest
+```
+
+:::{note}
+The built-in configuration does not connect to MongoDB, so user accounts,
+sessions, and usage metrics are unavailable. Projects can still be created and
+reloaded using browser-local storage. Mount a configuration with
+`mongodb.patzilla.uri` to enable the server-side features.
+:::

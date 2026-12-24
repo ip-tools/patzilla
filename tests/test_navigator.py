@@ -18,6 +18,18 @@ def test_navigator_standalone(web_client):
     assert "var navigator_configuration" in response.text
 
 
+def test_navigator_exposes_resolved_pdf_mode(web_client):
+    """Expose the server-resolved navigator mode before the frontend bundle."""
+    response = web_client.get("/navigator/?mode=print")
+    assert 'data-pdf-mode="print"' in response.text
+
+    response = web_client.get("/navigator/?mode=print&mode=")
+    assert 'data-pdf-mode=""' in response.text
+
+    response = web_client.get("/navigator/?mode=liveview&mode=print")
+    assert 'data-pdf-mode="print"' in response.text
+
+
 def test_navigator_app(app_environment):
     assert app_environment["settings"].flavor == "minimal"
 
