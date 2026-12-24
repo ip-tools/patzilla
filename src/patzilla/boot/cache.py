@@ -138,6 +138,9 @@ def configure_cache_regions(settings):
         # binary attachments, matching the production blueprint.
         if environment_cache_url:
             cache_settings["type"] = "ext:mongodb"
+            for key in list(cache_settings.keys()):
+                if key.endswith(".type"):
+                    cache_settings[key] = "ext:mongodb"
             cache_settings["search.type"] = "ext:mongodb"
             for region in ("medium", "longer", "static"):
                 cache_settings["%s.type" % region] = "mongodb_gridfs"

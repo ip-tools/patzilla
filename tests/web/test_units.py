@@ -323,6 +323,24 @@ def test_config_file_without_datasources_has_no_defaults(tmp_path, monkeypatch):
     assert global_settings.datasource_settings.datasources == []
 
 
+def test_mongodb_cache_environment_overrides_custom_region(monkeypatch):
+    """A MongoDB environment URI also overrides custom region types and URLs."""
+    clear_patzilla_environment(monkeypatch)
+    monkeypatch.setenv("PATZILLA_CACHE_URI", "mongodb://cache.example/beaker.cache")
+    snapshot = snapshot_cache_regions()
+    try:
+        configure_cache_regions({
+            "cache.regions": "custom",
+            "cache.custom.type": "memory",
+            "cache.custom.url": "memory://",
+        })
+
+        assert cache_regions["custom"]["type"] == "ext:mongodb"
+        assert cache_regions["custom"]["url"] == "mongodb://cache.example/beaker.cache"
+    finally:
+        restore_cache_regions(snapshot)
+
+
 def test_cache_region_overrides_avoid_platform_directory(monkeypatch, tmp_path):
     """Region-specific backends do not create the platform cache directory."""
     clear_patzilla_environment(monkeypatch)
