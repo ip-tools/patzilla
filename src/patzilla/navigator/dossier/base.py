@@ -281,7 +281,7 @@ class Dossier:
             # TODO: Add more TEXT formats (.abstract.txt, .biblio.txt, .register.txt)
             # TODO: Add ST.36 XML; e.g. from https://register.epo.org/download?number=EP08835045&tab=main&xml=st36
             # via https://register.epo.org/application?number=EP08835045
-            # TODO: Add equivalents, e.g. https://ops.epo.org/3.2/rest-services/published-data/publication/epodoc/EP1000000/equivalents/biblio
+            # TODO: Add equivalents, e.g. http://ops.epo.org/3.1/rest-services/published-data/publication/epodoc/EP1000000/equivalents/biblio
             status = OrderedDict()
             for document in documents:
 

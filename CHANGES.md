@@ -50,7 +50,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the client. The register service now defaults to the `biblio` constituent
   instead of the invalid `biblio,legal` combination. Client-side validation
   failures on the family, register, and image routes are returned as structured
-  HTTP 400 errors. OPS example and family links now point to the OPS 3.2 API.
+  HTTP 400 errors.
 - **Core:** Migrated to Python 3.
 - **Core:** Updated backend dependency packages.
 - **Core:** Updated `mongodb-gridfs-beaker` to v0.6 and resolved it from PyPI

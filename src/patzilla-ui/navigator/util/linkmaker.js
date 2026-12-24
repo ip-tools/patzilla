@@ -25,8 +25,8 @@
     _.extend(LinkMaker.prototype, {
 
         drawing_url: function() {
-            // https://ops.epo.org/3.2/rest-services/published-data/images/EP/1000000/PA/firstpage.png?Range=1
-            // https://ops.epo.org/3.2/rest-services/published-data/images/US/20130311929/A1/thumbnail.tiff?Range=1
+            // http://ops.epo.org/3.1/rest-services/published-data/images/EP/1000000/PA/firstpage.png?Range=1
+            // http://ops.epo.org/3.1/rest-services/published-data/images/US/20130311929/A1/thumbnail.tiff?Range=1
             var url_tpl = _.template('/api/drawing/<%= document_number %>');
             var url = url_tpl({document_number: this.document_number});
             //var url = url_tpl({document_number: 'abc'});
@@ -34,7 +34,7 @@
         },
 
         fullimage_url: function() {
-            // https://ops.epo.org/3.2/rest-services/published-data/images/EP/1000000/A1/fullimage.pdf?Range=1
+            // http://ops.epo.org/3.1/rest-services/published-data/images/EP/1000000/A1/fullimage.pdf?Range=1
             var url_tpl = _.template('/api/ops/<%= patent_number %>/image/full');
             var url = url_tpl({patent_number: this.get_patent_number()});
             return url;
@@ -161,8 +161,8 @@
         },
 
         ops_family_url: function() {
-            // https://ops.epo.org/3.2/rest-services/family/publication/docdb/EP.2070806.B1/biblio,legal
-            var url_tpl = _.template('https://ops.epo.org/3.2/rest-services/family/publication/docdb/<%= country %>.<%= docnumber %>.<%= kind %>/biblio,legal');
+            // http://ops.epo.org/3.0/rest-services/family/publication/docdb/EP.2070806.B1/biblio,legal
+            var url_tpl = _.template('http://ops.epo.org/3.1/rest-services/family/publication/docdb/<%= country %>.<%= docnumber %>.<%= kind %>/biblio,legal');
             var url = url_tpl(this);
             return url;
         },
