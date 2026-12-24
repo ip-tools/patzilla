@@ -41,11 +41,12 @@ def test_client_cache_region_excludes_client_from_key():
     assert calls == [("client-1", "EP666666", False), ("client-1", "EP666666", True)]
 
 
-def test_build_state_without_mongodb_uses_memory_cache(tmp_path):
+def test_build_state_without_mongodb_uses_memory_cache(tmp_path, monkeypatch):
     """
     Proof that the web application starts without MongoDB, using the in-memory
     cache, and disables per-user usage accounting.
     """
+    clear_patzilla_environment(monkeypatch)
     configfile = tmp_path / "patzilla.ini"
     configfile.write_text(
         "\n".join([
@@ -250,23 +251,56 @@ def test_file_cache_preserves_data_dir_lock_derivation(monkeypatch, tmp_path):
         restore_cache_regions(snapshot)
 
 
-def test_cache_uri_overrides_explicit_region_types():
-    """A recognized cache URI selects the backend regardless of explicit region types."""
+def test_cache_uri_overrides_explicit_region_types(monkeypatch):
+    """An environment cache URI selects the backend regardless of explicit region types."""
+    clear_patzilla_environment(monkeypatch)
+    monkeypatch.setenv("PATZILLA_CACHE_URI", "memory://")
     snapshot = snapshot_cache_regions()
     try:
         configure_cache_regions({
-            "cache.url": "memory://",
+            "cache.url": "mongodb://ini.example/beaker",
+            "beaker.cache.url": "mongodb://alias.example/beaker",
             "cache.regions": "search, medium",
             "cache.search.type": "ext:mongodb",
             "cache.medium.type": "mongodb_gridfs",
+            "cache.search.url": "mongodb://region.example/beaker",
             "cache.search.expire": "10",
         })
 
         assert cache_regions["search"]["type"] == "memory"
         assert cache_regions["medium"]["type"] == "memory"
+        assert cache_regions["search"]["url"] == "memory://"
         assert cache_regions["search"]["expire"] == 10
     finally:
         restore_cache_regions(snapshot)
+
+
+def test_cache_ini_preserves_explicit_region_types(monkeypatch):
+    """Configuration-file region types remain authoritative without an environment override."""
+    clear_patzilla_environment(monkeypatch)
+    snapshot = snapshot_cache_regions()
+    try:
+        configure_cache_regions({
+            "cache.url": "mongodb://ini.example/beaker",
+            "cache.regions": "search, medium",
+            "cache.search.type": "memory",
+        })
+
+        assert cache_regions["search"]["type"] == "memory"
+        assert cache_regions["medium"]["type"] == "mongodb_gridfs"
+    finally:
+        restore_cache_regions(snapshot)
+
+
+def test_config_file_without_datasources_has_no_defaults(tmp_path, monkeypatch):
+    """Configuration files keep explicit datasource selection without no-file defaults."""
+    clear_patzilla_environment(monkeypatch)
+    configfile = tmp_path / "patzilla.ini"
+    configfile.write_text("[app:main]\nflavor = web\n", encoding="utf-8")
+
+    global_settings = GlobalSettings(str(configfile))
+
+    assert global_settings.datasource_settings.datasources == []
 
 
 def test_cache_region_overrides_avoid_platform_directory(monkeypatch, tmp_path):
@@ -295,9 +329,14 @@ def test_cache_region_overrides_avoid_platform_directory(monkeypatch, tmp_path):
 
 
 def test_mongodb_cache_environment(monkeypatch):
-    """A MongoDB cache URI selects MongoDB cache backends automatically."""
+    """A MongoDB cache URI selects MongoDB cache backends and initializes GridFS."""
     clear_patzilla_environment(monkeypatch)
     monkeypatch.setenv("PATZILLA_CACHE_URI", "mongodb://cache.example/beaker.cache")
+    patches = []
+    monkeypatch.setattr(
+        "patzilla.util.database.beaker_mongodb_gridfs.patch_gridfs_backend",
+        lambda: patches.append(True),
+    )
     snapshot = snapshot_cache_regions()
     try:
         settings = WebSettings.from_environment()
@@ -307,6 +346,7 @@ def test_mongodb_cache_environment(monkeypatch):
         for region in ("medium", "longer", "static"):
             assert cache_regions[region]["type"] == "mongodb_gridfs"
             assert cache_regions[region]["url"] == "mongodb://cache.example/beaker.cache"
+        assert patches == [True]
     finally:
         restore_cache_regions(snapshot)
 

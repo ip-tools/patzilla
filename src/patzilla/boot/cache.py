@@ -17,6 +17,8 @@ from beaker.util import (
     parse_cache_config_options,
 )
 
+from patzilla.boot.config import environment_application_settings
+
 logger = logging.getLogger(__name__)
 
 
@@ -100,11 +102,19 @@ def configure_cache_regions(settings):
     with built-in defaults for running without a configuration file.
     """
     cache_settings = {"regions": []}
-    for key, value in settings.items():
-        for prefix in ("beaker.cache.", "cache."):
-            if key.startswith(prefix):
-                name = key[len(prefix):].strip()
-                cache_settings[name] = value.strip() if isinstance(value, str) else value
+
+    def apply_settings(source):
+        """Map `cache.*` and `beaker.cache.*` keys into Beaker settings."""
+        for key, value in source.items():
+            for prefix in ("beaker.cache.", "cache."):
+                if key.startswith(prefix):
+                    name = key[len(prefix):].strip()
+                    cache_settings[name] = value.strip() if isinstance(value, str) else value
+
+    apply_settings(settings)
+    environment_settings = environment_application_settings()
+    apply_settings(environment_settings)
+    environment_cache_url = environment_settings.get("cache.url")
 
     # Baseline defaults for regions, expiration, and key length.
     if not cache_settings.get("regions"):
@@ -120,28 +130,38 @@ def configure_cache_regions(settings):
     cache_settings.setdefault("key_length", 512)
     cache_settings.setdefault("enabled", True)
 
-    # A recognized cache URI selects the backend coherently, overriding
-    # explicit region types inherited from a configuration file.
+    # A recognized cache URI selects default backends. Environment overrides
+    # apply the selected backend to all explicit region types as well.
     url = cache_settings.get("url")
     if isinstance(url, str) and url.startswith(("mongodb://", "mongodb+srv://")):
         # Use the document backend for search caches and GridFS for
         # binary attachments, matching the production blueprint.
-        cache_settings["type"] = "ext:mongodb"
-        cache_settings["search.type"] = "ext:mongodb"
-        for region in ("medium", "longer", "static"):
-            cache_settings["%s.type" % region] = "mongodb_gridfs"
+        if environment_cache_url:
+            cache_settings["type"] = "ext:mongodb"
+            cache_settings["search.type"] = "ext:mongodb"
+            for region in ("medium", "longer", "static"):
+                cache_settings["%s.type" % region] = "mongodb_gridfs"
+        else:
+            cache_settings.setdefault("type", "ext:mongodb")
+            cache_settings.setdefault("search.type", "ext:mongodb")
+            for region in ("medium", "longer", "static"):
+                cache_settings.setdefault("%s.type" % region, "mongodb_gridfs")
         cache_settings.setdefault("sparse_collection", True)
     elif isinstance(url, str) and url.startswith("memory://"):
-        cache_settings["type"] = "memory"
-        for key in list(cache_settings.keys()):
-            if key.endswith(".type"):
-                cache_settings[key] = "memory"
+        if environment_cache_url:
+            cache_settings["type"] = "memory"
+            for key in list(cache_settings.keys()):
+                if key.endswith(".type"):
+                    cache_settings[key] = "memory"
+        else:
+            cache_settings.setdefault("type", "memory")
     elif "type" not in cache_settings:
         cache_settings["type"] = "file"
 
     coerce_cache_params(cache_settings)
 
     default_cache_directory = None
+    configured_regions = []
     for region in cache_settings["regions"]:
         if not region:
             continue
@@ -160,6 +180,8 @@ def configure_cache_regions(settings):
         for key in list(cache_settings.keys()):
             if key.startswith(region_prefix):
                 region_settings[key[len(region_prefix):]] = cache_settings.pop(key)
+        if environment_cache_url:
+            region_settings["url"] = environment_cache_url
 
         # Only create the platform cache directory for effective file regions
         # that did not configure their own directory paths.
@@ -175,6 +197,11 @@ def configure_cache_regions(settings):
 
         coerce_cache_params(region_settings)
         cache_regions[region] = region_settings
+        configured_regions.append(region_settings)
+
+    if any(region.get("type") == "mongodb_gridfs" for region in configured_regions):
+        from patzilla.util.database.beaker_mongodb_gridfs import patch_gridfs_backend
+        patch_gridfs_backend()
 
 
 def client_cache_region(region, *deco_args):

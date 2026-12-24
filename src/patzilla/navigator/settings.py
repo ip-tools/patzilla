@@ -125,12 +125,13 @@ class GlobalSettings:
             settings['app:main'] = app_settings
         app_settings.update(environment_application_settings())
 
-        # Default datasources when none are configured.
+        # Default datasources only for configuration-less startup. Existing
+        # configuration files keep their explicit backend selection.
         ip_navigator = settings.get('ip_navigator')
         if ip_navigator is None:
             ip_navigator = SmartMunch()
             settings['ip_navigator'] = ip_navigator
-        if 'datasources' not in ip_navigator:
+        if self.configfile is None and 'datasources' not in ip_navigator:
             ip_navigator['datasources'] = ', '.join(DEFAULT_DATASOURCES)
 
         # Add some global settings
@@ -155,7 +156,7 @@ class GlobalSettings:
         # Read datasource settings from configuration, falling back to built-in defaults.
         configured_datasources = self.application_settings.get('ip_navigator', {}).get('datasources')
         if configured_datasources is None:
-            datasource_settings.datasources = list(DEFAULT_DATASOURCES)
+            datasource_settings.datasources = list(DEFAULT_DATASOURCES) if self.configfile is None else []
         else:
             datasource_settings.datasources = read_list(configured_datasources)
 
