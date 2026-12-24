@@ -68,9 +68,8 @@ The zero-configuration variant provides these defaults:
 - Espacenet and IFI CLAIMS Direct full texts are disabled by default. Other
   capability defaults for full texts and details come from the application and
   can be overridden per data source.
-- No MongoDB database is configured, so user accounts, sessions, usage metrics,
-  and server-side projects are unavailable. Projects remain in browser-local
-  storage.
+- No MongoDB database is configured, so user accounts, sessions, and usage
+  metrics are unavailable. Projects remain in browser-local storage.
 - Upstream responses are cached in a local filesystem cache in the user's
   platform cache directory, discovered with `platformdirs`, for example
   `~/.cache/patzilla/cache` on Linux or `~/Library/Caches/patzilla/cache` on
