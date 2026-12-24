@@ -193,7 +193,7 @@ optional-dependencies.test = [
   "pytest-forked>=1,<2",
   "pytest-mock<4",
   "pytest-xdist<4",
-  "testcontainers==4.15.0", # The MongoDB extra requires PyMongo 4.
+  "testcontainers==4.16.0", # The MongoDB extra requires PyMongo 4.
   "testfixtures>=6,<13",
   "types-lxml",
 ]
