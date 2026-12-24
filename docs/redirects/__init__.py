@@ -24,4 +24,5 @@ redirects = {
     "running/cli": "/run/cli.html",
     # Feature pages moved
     "feature/document-view": "/feature/view.html",
+    "feature/printing-room": "/feature/print.html",
 }

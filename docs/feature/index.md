@@ -44,7 +44,7 @@ Create reports, download document bundles, and share numberlists.
 :::
 
 :::{grid-item-card} Printing room
-:link: feature-printing-room
+:link: feature-print
 :link-type: ref
 :img-top: /_static/icons/export.svg
 :class-img-top: patzilla-card-icon
@@ -68,6 +68,6 @@ search
 view
 collection
 export
-printing-room
+print
 keywords
 ```
