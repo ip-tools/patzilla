@@ -3,7 +3,6 @@
 import logging
 
 from patzilla.access.generic.credentials import DatasourceCredentialsManager
-from patzilla.util.config import read_list
 
 logger = logging.getLogger(__name__)
 
@@ -19,7 +18,7 @@ def create_pools(global_settings, metrics_manager=None):
     from patzilla.access.uspto import clientpool as uspto
 
     datasource_settings = global_settings.datasource_settings
-    datasources = read_list(global_settings.application_settings.get('ip_navigator', {}).get('datasources'))
+    datasources = datasource_settings.datasources
     if datasources:
         logger.info('Enabling data sources: {}'.format(datasources))
     else:

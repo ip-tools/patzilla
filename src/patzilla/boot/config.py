@@ -1,7 +1,34 @@
 # -*- coding: utf-8 -*-
-# (c) 2014-2022 Andreas Motl <andreas.motl@ip-tools.org>
+# (c) 2014-2026 Andreas Motl <andreas.motl@ip-tools.org>
+import os
 import tempfile
+import typing as t
 from copy import copy
+
+# Built-in defaults for running PatZilla without a configuration file.
+DEFAULT_DATASOURCES = ("ops", "depatisnet")
+
+# Environment variables for essential application settings, mapped to their
+# corresponding `[app:main]` keys.
+ENVIRONMENT_SETTINGS = {
+    "PATZILLA_DATABASE_URI": "mongodb.patzilla.uri",
+    "PATZILLA_CACHE_URI": "cache.url",
+}
+
+
+def environment_application_settings(environ: t.Optional[t.Mapping[str, str]] = None) -> t.Dict[str, str]:
+    """
+    Return application settings supplied through environment variables.
+
+    Only non-empty variables are returned, so absent or empty values keep the
+    configured or built-in defaults.
+    """
+    environ = os.environ if environ is None else environ
+    return {
+        setting: environ[variable]
+        for variable, setting in ENVIRONMENT_SETTINGS.items()
+        if environ.get(variable)
+    }
 
 
 class BootConfiguration:
@@ -73,7 +100,7 @@ format = %(asctime)s %(levelname)-8.8s [%(name)-40s] %(message)s
 
     def __init__(self, flavor=None, datasources=None):
         self.flavor = flavor or "minimal"
-        self.datasources = datasources or []
+        self.datasources = list(DEFAULT_DATASOURCES if datasources is None else datasources)
         self._tmpfiles = []
 
     @property

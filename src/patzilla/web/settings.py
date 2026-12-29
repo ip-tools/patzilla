@@ -11,6 +11,7 @@ from pathlib import Path
 
 from pydantic import BaseModel, Field
 
+from patzilla.boot.config import environment_application_settings
 from patzilla.util.config import asbool
 
 
@@ -21,13 +22,13 @@ class ProxySettings(BaseModel):
 
 
 class ServerSettings(BaseModel):
-    host: str = "0.0.0.0"
+    host: str = "127.0.0.1"
     port: int = 6543
     threads: t.Optional[int] = None
 
 
 class WebSettings(BaseModel):
-    configfile: Path
+    configfile: t.Optional[Path] = None
     flavor: t.Literal["web", "minimal"] = "web"
     mongodb_uri: t.Optional[str] = None
     reload_templates: bool = False
@@ -48,6 +49,7 @@ class WebSettings(BaseModel):
         parser.read(path)
 
         app = _section(parser, "app:main")
+        app.update(environment_application_settings())
         flavor = app.pop("flavor", "web")
 
         proxy_options = _section(parser, "proxy")
@@ -73,10 +75,21 @@ class WebSettings(BaseModel):
 
     @classmethod
     def from_environment(cls) -> "WebSettings":
+        """
+        Read settings from `PATZILLA_CONFIG`, or use built-in defaults when it is not set.
+
+        Essential application settings can be supplied using environment
+        variables, see `patzilla.boot.config.ENVIRONMENT_SETTINGS`.
+        """
         configfile = os.environ.get("PATZILLA_CONFIG")
-        if not configfile:
-            raise ValueError("Configuration file missing, please set the PATZILLA_CONFIG environment variable")
-        return cls.from_ini(configfile)
+        if configfile:
+            return cls.from_ini(configfile)
+
+        app = environment_application_settings()
+        return cls(
+            mongodb_uri=app.get("mongodb.patzilla.uri"),
+            app=app,
+        )
 
 
 def _section(parser: ConfigParser, name: str) -> t.Dict[str, str]:

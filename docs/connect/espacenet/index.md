@@ -33,14 +33,18 @@ respect the EPO Fair use charter.
 
 ## Configuration
 
-Add `espacenet` to the `[ip_navigator]` data sources and enable full texts for
-the desired countries in the `[datasource:espacenet]` section.
+Espacenet is optional and not enabled by default. Add `espacenet` to the
+`[ip_navigator]` data sources in an advanced configuration file. Espacenet
+full texts are disabled by default even when the data source is enabled; set
+`fulltext_enabled = true` to enable them for the desired countries.
+
+## Advanced configuration
 
 (connect-espacenet-system-wide)=
 
 ### System-wide
 
-```
+```ini
 [ip_navigator]
 datasources = ops, depatisnet, espacenet
 
@@ -49,6 +53,9 @@ datasources = ops, depatisnet, espacenet
 fulltext_enabled   = true
 fulltext_countries = DE, US
 ```
+
+The `fulltext_countries` default is `DE, US`, so it only needs to be set when
+you need a different country list.
 
 PatZilla drives a headless Microsoft Edge through Playwright. Install the
 browser once:

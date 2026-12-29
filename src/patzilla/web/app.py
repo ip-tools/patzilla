@@ -105,11 +105,12 @@ def create_app(settings: WebSettings) -> FastAPI:
 
 def app_factory() -> FastAPI:
     """
-    ASGI application factory, reading the configuration file from `PATZILLA_CONFIG`::
+    ASGI application factory, reading the optional configuration file from `PATZILLA_CONFIG`::
 
+        uvicorn --factory patzilla.web.app:app_factory
         PATZILLA_CONFIG=patzilla.ini uvicorn --factory patzilla.web.app:app_factory
     """
     settings = WebSettings.from_environment()
-    if settings.has_logging:
+    if settings.has_logging and settings.configfile:
         logging.config.fileConfig(settings.configfile, disable_existing_loggers=False)
     return create_app(settings)

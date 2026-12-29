@@ -33,7 +33,7 @@ Install PatZilla with uv, run the container image, or build a sandbox.
 :link-type: ref
 :img-top: /_static/icons/configure.svg
 :class-img-top: patzilla-card-icon
-Create a configuration file and configure MongoDB and user accounts.
+Run without configuration, or configure MongoDB and user accounts.
 :::
 
 :::{grid-item-card} Connect data sources

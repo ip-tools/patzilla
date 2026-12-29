@@ -13,6 +13,15 @@ shared by all of them.
 Application-level configuration, including MongoDB and user accounts, is
 covered in {ref}`configure`.
 
+## Zero configuration
+
+Without a configuration file, PatZilla enables `ops` and `depatisnet`. EPO OPS
+credentials are obligatory for searching and can be provided using
+`OPS_API_CONSUMER_KEY` and `OPS_API_CONSUMER_SECRET`. Capability defaults for
+all data sources come from the application. Additional backends are enabled
+through an advanced configuration file and read credentials from environment
+variables where available.
+
 ## Data sources
 
 ::::{grid} 1 2 2 3
@@ -109,10 +118,10 @@ Some services are used alongside a search backend and do not need an entry in
 
 ## Enable data sources
 
-Enable the backends you want to use in the `[ip_navigator]` section of the
-configuration file:
+PatZilla enables `ops` and `depatisnet` by default. To enable other backends,
+configure the `[ip_navigator]` section of an advanced configuration file:
 
-```
+```ini
 [ip_navigator]
 datasources = ops, depatisnet, espacenet
 ```
@@ -137,7 +146,9 @@ each backend lists its complete settings.
 
 PatZilla reads credentials from environment variables when a variable is not
 configured in the configuration file. This is also how the official container
-image receives credentials.
+image receives credentials. Application-level environment variables such as
+`PATZILLA_DATABASE_URI` and `PATZILLA_CACHE_URI` are described in
+{ref}`configure`.
 
 | Variable | Data source | Description |
 | --- | --- | --- |
@@ -165,6 +176,12 @@ return data.
 | `fulltext_countries` | Comma-separated country codes with full texts. |
 | `details_enabled` | Whether the backend provides additional details. |
 | `details_countries` | Comma-separated country codes with additional details. |
+
+These capabilities have built-in defaults, so they do not need to be repeated
+in a configuration file. EPO OPS full texts are enabled by default. Espacenet
+and IFI CLAIMS Direct full texts are disabled by default; enable them in their
+`[datasource:<identifier>]` sections when required. Configuration values
+override individual defaults.
 
 Only these fields are published to the browser. Credentials and upstream API
 URIs remain on the server side.

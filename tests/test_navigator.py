@@ -62,8 +62,12 @@ api_consumer_secret = consumer-secret
     payload = json.loads(match.group(1))
 
     assert payload["system"]["datasource"]["ops"] == {
-        "fulltext_enabled": False,
-        "fulltext_countries": [],
+        "fulltext_enabled": True,
+        "fulltext_countries": [
+            "EP", "WO", "AT", "BE", "BG", "CA", "CH", "CY", "CZ", "DK", "EE",
+            "ES", "FR", "GB", "GR", "HR", "IE", "IT", "LT", "LU", "MC", "MD",
+            "ME", "NO", "PL", "PT", "RO", "RS", "SE", "SK",
+        ],
         "details_enabled": False,
         "details_countries": [],
     }

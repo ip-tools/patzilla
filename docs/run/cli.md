@@ -8,16 +8,8 @@ application.
 
 ## Configuration
 
-You can use the command line interface with a PatZilla configuration file:
-
-```bash
-export PATZILLA_CONFIG=/path/to/patzilla.ini
-patzilla ops usage
-patzilla ops search "txt=(wind or solar) and energy"
-```
-
-You can also invoke it without a configuration file by providing credentials
-through environment variables.
+You can invoke the command line interface without a configuration file by
+providing credentials through environment variables.
 
 ### EPO OPS
 
@@ -46,6 +38,22 @@ export USPTO_API_KEY=your-api-key
 
 patzilla uspto search --limit 5 'inventorNameText:Smith'
 patzilla uspto document 2021138233
+```
+
+For database-backed commands, provide the MongoDB connection using
+`PATZILLA_DATABASE_URI`. The cache URI can be provided using
+`PATZILLA_CACHE_URI`; otherwise the command line uses its local filesystem
+cache.
+
+## Advanced configuration
+
+You can also use the command line interface with a PatZilla configuration
+file:
+
+```bash
+export PATZILLA_CONFIG=/path/to/patzilla.ini
+patzilla ops usage
+patzilla ops search "txt=(wind or solar) and energy"
 ```
 
 When `PATZILLA_CONFIG` is set, it takes precedence over environment variables

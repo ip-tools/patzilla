@@ -27,17 +27,21 @@ No credentials are required. DEPATISnet is accessible without registration.
 
 ## Configuration
 
-Add `depatisnet` to the `[ip_navigator]` data sources:
-
-```
-[ip_navigator]
-datasources = ops, depatisnet, espacenet
-```
-
-No `[datasource:depatisnet]` section is required.
+DEPATISnet is enabled by default together with EPO OPS, so no configuration
+file is required. No `[datasource:depatisnet]` section is needed.
 
 For full texts and PDFs, configure the companion data source
 {ref}`DPMA DEPATISconnect <connect-depatisconnect>` separately.
+
+## Advanced configuration
+
+Use the `[ip_navigator]` section when combining DEPATISnet with other
+backends:
+
+```ini
+[ip_navigator]
+datasources = ops, depatisnet, espacenet
+```
 
 (connect-depatisnet-system-wide)=
 

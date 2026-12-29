@@ -24,6 +24,21 @@ assert settings.mongodb_uri is None
 print('Configuration flavor:', settings.flavor)
 "
 
+echo "Verifying configuration-less startup"
+python -c "
+import os
+os.environ.pop('PATZILLA_CONFIG', None)
+from patzilla.web.settings import WebSettings
+from patzilla.navigator.settings import GlobalSettings
+
+settings = WebSettings.from_environment()
+assert settings.configfile is None
+assert settings.flavor == 'web'
+global_settings = GlobalSettings()
+assert global_settings.datasource_settings.datasources == ['ops', 'depatisnet']
+print('Configuration-less defaults verified')
+"
+
 echo "Loading application"
 python -c "import patzilla.web.app"
 

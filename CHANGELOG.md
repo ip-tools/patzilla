@@ -23,6 +23,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and validated using CSRF and redirect checks. Configure it in the `[auth]`
   section, and set `public_base_url` and the `[smtp]` settings for email
   delivery.
+- **Configuration:** Enabled running PatZilla without a configuration file.
+  Built-in defaults enable EPO OPS and DEPATISnet, read database and cache URIs
+  from `PATZILLA_DATABASE_URI` and `PATZILLA_CACHE_URI`, use a local filesystem
+  cache by default, and provide capability defaults for data sources. Full
+  texts are disabled by default for Espacenet and IFI CLAIMS.
 - **Docker:** Shipped a minimal `/etc/patzilla/patzilla.ini` in the container
   image, which requires no external cache or database and reads credentials for
   all data sources from the environment, so the image runs standalone. Usage
@@ -74,6 +79,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Development mode expects unminified JavaScript assets that are only available
   in the development sandbox, not in installations from PyPI or Docker. Thanks,
   @papoteur-mga and @think-nice-things.
+- **Docs:** Documented configuration-less operation first, including
+  environment variables and caching considerations, and moved configuration
+  file instructions into advanced configuration sections.
 - **Export:** Replaced the `unoconv` based PDF report export with a native
   ReportLab implementation, removing the LibreOffice/OpenOffice dependency.
 - **Export:** Replaced PhantomJS with Playwright's headless Chromium for the
@@ -139,7 +147,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **UI:** Updated UI dependency packages.
 - **UI:** Used generic PatZilla branding when no vendor theme is configured.
 - **Web:** Replaced the Pyramid/Cornice stack with FastAPI and uvicorn. Start
-  the web application using `patzilla serve /path/to/patzilla.ini`. The INI
+  the web application using `patzilla serve`, optionally with a configuration
+  file path. The INI
   configuration format is retained, with reverse-proxy headers and path
   prefixes configured natively in the `[proxy]` section. Behaviour changes:
   HTTP errors of API endpoints use the JSON error envelope, endpoints do not
